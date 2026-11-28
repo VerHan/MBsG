@@ -65,6 +65,7 @@ import {
   damageEnemy,
   damageEnemyDetailed,
   updateEnemyAI,
+  updateEnemyMeleeContact,
   type EnemyInstance,
 } from '../entities/Enemy';
 import {
@@ -2191,6 +2192,10 @@ export class GameEngine {
         }
       }
 
+      if (e.meleeWindupTimer > 0 && !(e.behavior === 'dash_lancer' && e.attackPhase === 'executing')) {
+        speedFactor *= 0.3;
+      }
+
       e.x += e.vx * speedFactor * dt;
 
       const isFlyer =
@@ -2323,8 +2328,14 @@ export class GameEngine {
         this.particles.emit('hit_spark', e.x + e.width / 2, e.y + e.height / 2);
       }
 
-      if (_aabb(e.x, e.y, e.width, e.height, p.x, p.y, p.width, p.height)) {
+      const meleeHit = updateEnemyMeleeContact(e, dt, p);
+      if (meleeHit.didStrike) {
         if (!p.isInvincible && this._manaShieldTimer <= 0) {
+          this.particles.emit(
+            'hit_spark',
+            (e.x + e.width / 2 + p.x + p.width / 2) * 0.5,
+            (e.y + e.height / 2 + p.y + p.height / 2) * 0.5
+          );
           this._damagePlayer(e.damage);
         }
       }
@@ -3817,15 +3828,43 @@ export class GameEngine {
         1,
         flash
       );
+      const meleeWindupActive = e.meleeWindupTimer > 0;
+      const drawScaleX = meleeWindupActive ? scaleX * 1.08 : scaleX;
+      const drawScaleY = meleeWindupActive ? scaleY * 0.92 : scaleY;
+
       this.sprites.draw(
         ctx,
         frame,
         e.x + e.width / 2,
         e.y + e.height,
         !e.facingRight,
-        scaleX,
-        scaleY
+        drawScaleX,
+        drawScaleY
       );
+
+      // Crisp close-range melee windup telegraph arc right before strike lands
+      if (meleeWindupActive) {
+        const progress = Math.max(
+          0,
+          Math.min(1, 1 - e.meleeWindupTimer / Math.max(0.05, e.meleeWindupDuration))
+        );
+        const dir = e.facingRight ? 1 : -1;
+        const cx = e.x + e.width / 2 + dir * (e.width * 0.35);
+        const cy = e.y + e.height * 0.45;
+        ctx.save();
+        ctx.strokeStyle =
+          progress > 0.65
+            ? `rgba(239, 68, 68, ${0.65 + progress * 0.35})`
+            : `rgba(250, 204, 21, ${0.55 + progress * 0.4})`;
+        ctx.lineWidth = 1.8;
+        const arcR = 9 - progress * 2.5;
+        const startA = e.facingRight ? -Math.PI * 0.45 : Math.PI * 0.55;
+        const endA = e.facingRight ? Math.PI * 0.45 : Math.PI * 1.45;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(4, arcR), startA, endA);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (e.shieldHp > 0) {
         ctx.fillStyle = '#F97316';

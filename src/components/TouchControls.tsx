@@ -532,25 +532,25 @@ export function TouchControls({
         {renderUtilityButtons()}
       </div>
 
-      {/* Ergonomic Right-Thumb Combat Arc (All 4 Core Actions Always Accessible) */}
+      {/* Ergonomic Right-Thumb Combat Arc (Enlarged ATK & THRUST + Close DASH & JUMP) */}
       <div
         className={`relative ${
-          isDeck ? 'h-[146px] w-[198px]' : 'h-[138px] w-[194px]'
+          isDeck ? 'h-[128px] w-[202px]' : 'h-[126px] w-[202px]'
         }`}
       >
-        {/* DASH — Upper Right */}
+        {/* DASH — Positioned Closely Above JUMP for Effortless Jump-Dash Combos */}
         <TouchBtn
           action="dash"
           onAction={onAction}
           ariaLabel="Dash"
           testId="mobile-btn-dash"
-          className="absolute right-1 top-0 h-12 w-12 flex-col rounded-full border-mana-purple/85 bg-abyss-950/85 text-mana-purple shadow-md active:bg-mana-purple/35"
+          className="absolute bottom-[70px] right-[4px] h-[52px] w-[52px] flex-col rounded-full border-mana-purple/85 bg-abyss-950/85 text-mana-purple shadow-md active:bg-mana-purple/35"
         >
-          <Wind className="h-4 w-4" />
-          <span className="mt-0.5 text-[8px] font-bold leading-none">DASH</span>
+          <Wind className="h-[18px] w-[18px]" />
+          <span className="mt-0.5 text-[8px] font-extrabold leading-none">DASH</span>
         </TouchBtn>
 
-        {/* RIGHT-CLICK SKILL / LONG THRUST / G-SLAM / DUAL X / GUN — Always Visible Upper-Left of ATK */}
+        {/* RIGHT-CLICK SKILL / LONG THRUST / G-SLAM / DUAL X / GUN — Enlarged Upper-Left of ATK */}
         <TouchBtn
           action={rightSkillKind === 'dual_combo' ? undefined : 'ranged'}
           onAction={rightSkillKind === 'dual_combo' ? undefined : onAction}
@@ -564,7 +564,7 @@ export function TouchControls({
                 : 'Klik Kanan Long Thrust (Khusus Sword, Katana, Spear)'
           }
           testId="mobile-btn-skill"
-          className={`absolute left-0 bottom-[42px] h-[54px] w-[54px] flex-col rounded-full shadow-md ${
+          className={`absolute bottom-[56px] right-[138px] h-[62px] w-[62px] flex-col rounded-full shadow-md ${
             !hasActiveRightSkill
               ? 'border-slate-600/75 bg-abyss-950/75 text-slate-400 active:bg-slate-800/80'
               : !canAffordSkill
@@ -578,8 +578,8 @@ export function TouchControls({
                       : 'border-rose-400/90 bg-rose-500/20 text-rose-200 shadow-[0_0_14px_rgba(244,63,94,0.28)] active:bg-rose-500/40'
           }`}
         >
-          {canRanged ? <Crosshair className="h-4 w-4" /> : <Zap className="h-4 w-4" />}
-          <span className="mt-0.5 text-[8px] font-extrabold leading-none">
+          {canRanged ? <Crosshair className="h-[18px] w-[18px]" /> : <Zap className="h-[18px] w-[18px]" />}
+          <span className="mt-0.5 text-[9px] font-extrabold leading-none">
             {rightButtonLabel}
           </span>
           <span className="text-[7px] leading-none opacity-85 tabular-nums">
@@ -587,29 +587,29 @@ export function TouchControls({
           </span>
         </TouchBtn>
 
-        {/* JUMP — Lower Right (Independent Dual Jump & Double Jump Source!) */}
+        {/* JUMP — Lower Right, Tightly Paired Under DASH & Next to ATK */}
         <TouchBtn
           action="jump"
           sourceId="btn"
           onAction={onAction}
           ariaLabel="Lompat dan Double Jump"
           testId="mobile-btn-jump"
-          className="absolute bottom-2 right-0 h-[56px] w-[56px] flex-col rounded-full border-loot-gold/90 bg-abyss-950/85 text-loot-gold shadow-lg active:bg-loot-gold/35"
+          className="absolute bottom-[4px] right-0 h-[58px] w-[58px] flex-col rounded-full border-loot-gold/90 bg-abyss-950/85 text-loot-gold shadow-lg active:bg-loot-gold/35"
         >
           <span className="text-[11px] font-extrabold tracking-wide leading-none">JUMP</span>
-          <span className="mt-0.5 text-[7px] opacity-75 leading-none">2X FLIP</span>
+          <span className="mt-0.5 text-[7px] opacity-80 leading-none">2X FLIP</span>
         </TouchBtn>
 
-        {/* PRIMARY ATTACK / HOLD BLOCK — Bottom Center-Right Anchor (Largest Target) */}
+        {/* PRIMARY ATTACK / HOLD BLOCK — Enlarged Dominant Anchor */}
         <TouchBtn
           action="melee"
           onAction={onAction}
           ariaLabel="Serang dan Blok"
           testId="mobile-btn-attack"
-          className="absolute bottom-0 right-[66px] h-[62px] w-[62px] flex-col rounded-full border-slayer-orange bg-slayer-orange/25 text-white shadow-[0_0_18px_rgba(249,115,22,0.3)] active:bg-slayer-orange/50"
+          className="absolute bottom-0 right-[68px] h-[74px] w-[74px] flex-col rounded-full border-slayer-orange bg-slayer-orange/25 text-white shadow-[0_0_20px_rgba(249,115,22,0.34)] active:bg-slayer-orange/50"
         >
-          <Sword className="h-5 w-5 text-slayer-orange" />
-          <span className="mt-0.5 text-[9px] font-extrabold leading-none text-white">ATK</span>
+          <Sword className="h-6 w-6 text-slayer-orange" />
+          <span className="mt-0.5 text-[10px] font-extrabold leading-none text-white">ATK</span>
           <span className="text-[7px] leading-none text-slayer-orange">HOLD BLK</span>
         </TouchBtn>
       </div>
@@ -676,7 +676,7 @@ export function TouchControls({
         {/* Main Ergonomic Thumb Zone: Left = Larger 6-Function Analog Stick, Right = All Actions (including 2nd Jump) */}
         <div className="mt-auto mb-2 flex items-end justify-between gap-2 pt-3">
           <div className="pb-0.5">
-            <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={150} showLabel />
+            <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={144} showLabel />
           </div>
           {renderActionCluster()}
         </div>

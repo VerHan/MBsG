@@ -50,6 +50,12 @@ export interface EnemyInstance {
   spawnY: number;
   /** Whether killed enemy respawns after stage timer */
   canRespawn: boolean;
+  /** Short melee strike windup delay before dealing close-range hit (seconds) */
+  meleeWindupTimer: number;
+  /** Total duration of active melee strike windup (for visual telegraph progress) */
+  meleeWindupDuration: number;
+  /** Cooldown between melee strikes so contact doesn't spam damage */
+  meleeCooldownTimer: number;
 }
 
 let _instanceCounter = 0;
@@ -115,6 +121,9 @@ export function createEnemy(
     spawnX: x,
     spawnY: y,
     canRespawn: options?.canRespawn ?? false,
+    meleeWindupTimer: 0,
+    meleeWindupDuration: 0.32,
+    meleeCooldownTimer: 0,
   };
 }
 
@@ -135,10 +144,11 @@ export function updateEnemyAI(
 
   if (enemy.hitFlashTimer > 0) enemy.hitFlashTimer -= dt;
 
-  // Stun interrupts normal motion & resets telegraph if stunned
+  // Stun interrupts normal motion & resets telegraph / melee windup if stunned
   if (enemy.stunTimer > 0) {
     enemy.stunTimer -= dt;
     enemy.vx = 0;
+    enemy.meleeWindupTimer = 0;
     if (enemy.attackPhase === 'telegraph') {
       enemy.attackPhase = 'idle';
       enemy.telegraphTimer = 0;
@@ -588,4 +598,97 @@ export function damageEnemy(
   damageType: 'slash' | 'pierce' | 'impact' = 'slash'
 ): boolean {
   return damageEnemyDetailed(enemy, amount, isArmorBreak, damageType).killed;
+}
+
+export interface PlayerHitbox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Compute tight close-combat melee hit radii so melee monsters must get
+ * genuinely very close (core-to-core) before they can strike the player.
+ * Does NOT affect projectiles.
+ */
+export function getEnemyMeleeHitRadii(enemy: EnemyInstance, player: PlayerHitbox): {
+  radiusX: number;
+  radiusY: number;
+} {
+  return {
+    radiusX: Math.max(6, Math.round((enemy.width + player.width) * 0.3)),
+    radiusY: Math.max(8, Math.round((enemy.height + player.height) * 0.34)),
+  };
+}
+
+/**
+ * Returns true ONLY when the player is within the monster's tightened
+ * very-close melee strike radius.
+ */
+export function isWithinEnemyMeleeRange(enemy: EnemyInstance, player: PlayerHitbox): boolean {
+  const ecx = enemy.x + enemy.width / 2;
+  const ecy = enemy.y + enemy.height / 2;
+  const pcx = player.x + player.width / 2;
+  const pcy = player.y + player.height / 2;
+  const { radiusX, radiusY } = getEnemyMeleeHitRadii(enemy, player);
+  return Math.abs(ecx - pcx) <= radiusX && Math.abs(ecy - pcy) <= radiusY;
+}
+
+/**
+ * Windup duration (seconds) before a melee monster's close-range strike lands.
+ */
+export function getEnemyMeleeWindupDuration(enemy: EnemyInstance): number {
+  if (enemy.behavior === 'dash_lancer' && enemy.attackPhase === 'executing') {
+    return 0.12; // Already telegraphed with 0.62s crimson laser line
+  }
+  if (enemy.behavior === 'heavy') return 0.38;
+  if (enemy.behavior === 'suicide') return 0.24;
+  if (enemy.behavior === 'agile') return 0.28;
+  return 0.32;
+}
+
+/**
+ * Update close-range melee strike windup & hit detection for an enemy.
+ * Instead of instant contact damage on outer AABB touch, the enemy:
+ * 1) Requires very close proximity (tightened melee radius)
+ * 2) Winds up for a brief readable delay before striking
+ * 3) Only deals damage if the player is still inside close range when the strike lands
+ */
+export function updateEnemyMeleeContact(
+  enemy: EnemyInstance,
+  dt: number,
+  player: PlayerHitbox
+): { didStrike: boolean; isWindingUp: boolean } {
+  if (!enemy.alive || enemy.stunTimer > 0) {
+    enemy.meleeWindupTimer = 0;
+    return { didStrike: false, isWindingUp: false };
+  }
+
+  if (enemy.meleeCooldownTimer > 0) {
+    enemy.meleeCooldownTimer = Math.max(0, enemy.meleeCooldownTimer - dt);
+  }
+
+  const inCloseRange = isWithinEnemyMeleeRange(enemy, player);
+
+  if (enemy.meleeWindupTimer > 0) {
+    enemy.facingRight = player.x + player.width / 2 >= enemy.x + enemy.width / 2;
+    enemy.meleeWindupTimer -= dt;
+    if (enemy.meleeWindupTimer <= 0) {
+      enemy.meleeWindupTimer = 0;
+      enemy.meleeCooldownTimer = 0.72;
+      return { didStrike: inCloseRange, isWindingUp: false };
+    }
+    return { didStrike: false, isWindingUp: true };
+  }
+
+  if (inCloseRange && enemy.meleeCooldownTimer <= 0) {
+    const duration = getEnemyMeleeWindupDuration(enemy);
+    enemy.meleeWindupDuration = duration;
+    enemy.meleeWindupTimer = duration;
+    enemy.facingRight = player.x + player.width / 2 >= enemy.x + enemy.width / 2;
+    return { didStrike: false, isWindingUp: true };
+  }
+
+  return { didStrike: false, isWindingUp: false };
 }
