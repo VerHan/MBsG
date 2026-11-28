@@ -38,10 +38,12 @@ import {
 } from '../engine/GameEngine';
 import type { InputAction } from '../engine/InputManager';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
+import { getStudyGuideForMode } from '../data/studyGuides';
 import { HUD } from './HUD';
 import { PuzzleModal } from './PuzzleModal';
 import { InventoryModal } from './InventoryModal';
 import { PauseMenu } from './PauseMenu';
+import { StudyGuideModal } from './StudyGuideModal';
 import { TouchControls } from './TouchControls';
 
 interface GameCanvasProps {
@@ -104,6 +106,7 @@ export function GameCanvas({
   );
   const [puzzleReq, setPuzzleReq] = useState<PuzzleRequest | null>(null);
   const [showInventory, setShowInventory] = useState(false);
+  const [showStudyGuide, setShowStudyGuide] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [clearSummary, setClearSummary] = useState<{
     kills: number;
@@ -378,6 +381,10 @@ export function GameCanvas({
               setPlayerSnapshot({ ...engine.player.state });
               setShowInventory(true);
             }}
+            onOpenStudyGuide={() => {
+              engineRef.current?.pauseForModal();
+              setShowStudyGuide(true);
+            }}
             onPause={() => engineRef.current?.pause()}
           />
         )}
@@ -411,7 +418,19 @@ export function GameCanvas({
           />
         )}
 
-        {isPaused && !puzzleReq && !showInventory && (
+        {showStudyGuide && (
+          <StudyGuideModal
+            initialStage={getStudyGuideForMode(modeKey).stageKey}
+            closeLabel="Lanjutkan Permainan"
+            onClose={() => {
+              setShowStudyGuide(false);
+              setIsPaused(false);
+              engineRef.current?.resumeFromModal();
+            }}
+          />
+        )}
+
+        {isPaused && !puzzleReq && !showInventory && !showStudyGuide && (
           <PauseMenu
             currentMode={modeKey}
             completedStages={student?.completedStages ?? []}
@@ -420,6 +439,11 @@ export function GameCanvas({
               engineRef.current?.resume();
             }}
             onRestart={() => switchMode(modeKey)}
+            onOpenStudyGuide={() => {
+              setIsPaused(false);
+              engineRef.current?.pauseForModal();
+              setShowStudyGuide(true);
+            }}
             onSwitchMode={(m) => switchMode(m)}
             onExitToTitle={onExitToTitle}
           />
@@ -557,6 +581,7 @@ export function GameCanvas({
         hud &&
         !puzzleReq &&
         !showInventory &&
+        !showStudyGuide &&
         !isPaused &&
         !clearSummary &&
         !gameOverReason && (

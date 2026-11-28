@@ -141,7 +141,27 @@ export interface EnemyDef {
 }
 
 // ── BOSSES ──────────────────────────────────────────────────
-export type BossId = 'mana_colossus' | 'forge_titan' | 'aetherion';
+export type BossId =
+  | 'mana_colossus'
+  | 'forge_titan'
+  | 'aetherion'
+  | 'sky_seraph'
+  | 'iron_juggernaut'
+  | 'quake_behemoth'
+  | 'pyro_demolisher'
+  | 'crimson_berserker'
+  | 'aegis_warden'
+  | 'void_artillery';
+
+export type BossArchetype =
+  | 'classic'
+  | 'flying'
+  | 'armored'
+  | 'leap_slam'
+  | 'bomber'
+  | 'aggressive'
+  | 'blocker'
+  | 'ranged';
 
 export interface BossPhase {
   hpThreshold: number; // e.g. 0.5 = activates when HP drops below 50%
@@ -157,7 +177,15 @@ export interface BossDef {
   id: BossId;
   name: string;
   title: string;
+  archetype: BossArchetype;
+  archetypeLabel: string;
   maxHp: number;
+  /** Optional heavy armor plating that reduces HP damage until shattered */
+  armorHp?: number;
+  /** Base horizontal patrol/stalk/kite speed (px/s) */
+  moveSpeed?: number;
+  /** Multiplier on idle delay between attacks (<1 = faster/more aggressive) */
+  attackCadenceScale?: number;
   contactDamage: number;
   phases: BossPhase[];
   hasRunicPillar: boolean;

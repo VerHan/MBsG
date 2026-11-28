@@ -3,7 +3,17 @@
 // Enforces sequential Stage 1 -> 2 -> 3 locks inside Pause too.
 // ============================================================
 
-import { Play, RotateCcw, Home, Shield, Timer, Compass, Lock, CheckCircle2 } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  Home,
+  Lock,
+  Play,
+  RotateCcw,
+  Shield,
+  Timer,
+} from 'lucide-react';
 import type { StageKey } from '../types';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
 
@@ -12,6 +22,7 @@ interface PauseMenuProps {
   completedStages: StageKey[];
   onResume: () => void;
   onRestart: () => void;
+  onOpenStudyGuide: () => void;
   onSwitchMode: (mode: PlayableModeKey) => void;
   onExitToTitle: () => void;
 }
@@ -39,6 +50,7 @@ export function PauseMenu({
   completedStages,
   onResume,
   onRestart,
+  onOpenStudyGuide,
   onSwitchMode,
   onExitToTitle,
 }: PauseMenuProps) {
@@ -47,7 +59,7 @@ export function PauseMenu({
       <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto border-2 border-ancient-stone bg-abyss-900 p-4 sm:p-6 shadow-2xl">
         <h2 className="mb-4 font-pixel text-sm sm:text-base text-mana-cyan">GAME PAUSED</h2>
 
-        <div className="mb-4 grid gap-2 sm:grid-cols-2">
+        <div className="mb-3 grid gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={onResume}
@@ -63,6 +75,14 @@ export function PauseMenu({
             <RotateCcw className="h-4 w-4" /> Ulangi Stage/Mode Ini
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenStudyGuide}
+          className="mb-4 min-h-[44px] flex w-full items-center justify-center gap-2 border border-mana-cyan/70 bg-mana-cyan/10 px-3 py-2 text-xs font-bold text-mana-cyan hover:bg-mana-cyan/20"
+        >
+          <BookOpen className="h-4 w-4" /> Buka Panduan Materi Stage Ini
+        </button>
 
         <div className="mb-4 border border-ancient-stone bg-abyss-950/80 p-3">
           <div className="mb-2 text-[10px] font-bold tracking-wider text-slate-400">

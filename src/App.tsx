@@ -1,7 +1,10 @@
 // ============================================================
-// RIFTBOUND: SLAYER CORPS — Root App State Router
-// Manages Firestore-synced StudentProgress, per-student gear,
-// and sequential Stage 1 -> Stage 2 -> Stage 3 progression.
+// MBsG PLATFORM (Mari Belajar sambil Gaming) — Root App Router
+// Routes cleanly between:
+//   - 'platform' : Outer Steam-style MBsG Multi-Game Hub
+//   - 'title'    : Riftbound: Slayer Corps Detailed Entry Lobby
+//   - 'lore'     : Riftbound Story Intro
+//   - 'playing'  : Live Gameplay Canvas (with ?autostart=1 support)
 // ============================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,24 +16,29 @@ import {
   recordPuzzleAttempts,
   syncStudentGear,
 } from './services/progressService';
+import { MBsGPlatform } from './components/MBsGPlatform';
 import { TitleScreen } from './components/TitleScreen';
 import { LoreIntro } from './components/LoreIntro';
 import { GameCanvas } from './components/GameCanvas';
 import { LearningReportModal } from './components/LearningReportModal';
+import { StudyGuideModal } from './components/StudyGuideModal';
 import type { PlayableModeKey } from './engine/LevelBuilder';
 
-type Screen = 'title' | 'lore' | 'playing';
+type Screen = 'platform' | 'title' | 'lore' | 'playing';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(() => {
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('autostart') === '1') {
-      return 'playing';
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') return 'playing';
+      if (params.get('game') === 'riftbound') return 'title';
     }
-    return 'title';
+    return 'platform';
   });
   const [selectedMode, setSelectedMode] = useState<PlayableModeKey>('stage_1');
   const [student, setStudent] = useState<StudentProgress | null>(() => getActiveStudentLocal());
   const [showReport, setShowReport] = useState(false);
+  const [studyGuideStage, setStudyGuideStage] = useState<StageKey | null>(null);
   const [, setConfigTick] = useState(0);
 
   useEffect(() => {
@@ -95,6 +103,15 @@ export default function App() {
 
   return (
     <>
+      {screen === 'platform' && (
+        <MBsGPlatform
+          student={student}
+          onOpenRiftbound={() => setScreen('title')}
+          onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
+          onOpenReport={() => setShowReport(true)}
+        />
+      )}
+
       {screen === 'lore' && (
         <LoreIntro
           onFinish={() => {
@@ -121,8 +138,26 @@ export default function App() {
           student={student}
           onStudentUpdate={setStudent}
           onOpenReport={() => setShowReport(true)}
+          onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
+          onBackToPlatform={() => setScreen('platform')}
           onStartWithLore={() => setScreen('lore')}
           onStartMode={handleStartMode}
+        />
+      )}
+
+      {studyGuideStage && (
+        <StudyGuideModal
+          initialStage={studyGuideStage}
+          onClose={() => setStudyGuideStage(null)}
+          onPlayStage={
+            screen === 'title'
+              ? (stageKey) => {
+                  setStudyGuideStage(null);
+                  handleStartMode(stageKey);
+                }
+              : undefined
+          }
+          isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
         />
       )}
 

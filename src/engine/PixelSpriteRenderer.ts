@@ -2153,7 +2153,7 @@ export const ENEMY_PALETTES: Record<string, SpritePalette> = {
   },
 };
 
-// ── 3 DETAILED PIXEL-ART BOSS RENDERERS ─────────────────────
+// ── 10 DETAILED PIXEL-ART BOSS RENDERERS ────────────────────
 export function drawBossSprite(
   ctx: CanvasRenderingContext2D,
   bossId: BossId,
@@ -2174,6 +2174,7 @@ export function drawBossSprite(
   if (!facingRight) ctx.scale(-1, 1);
 
   const bob = Math.round(Math.sin(animTime * 4) * 2);
+  const wingFlap = Math.round(Math.sin(animTime * 9) * 5);
   const rimColor = telegraph ? '#EF4444' : stunned ? '#00F0FF' : '#A855F7';
 
   if (bossId === 'mana_colossus') {
@@ -2219,7 +2220,225 @@ export function drawBossSprite(
     ctx.fillRect(-8, -h + 26, 4, 10);
     ctx.fillRect(-2, -h + 26, 4, 10);
     ctx.fillRect(4, -h + 26, 4, 10);
+  } else if (bossId === 'sky_seraph') {
+    // Boss Terbang — Radiant Winged Seraph
+    const floatY = Math.round(Math.sin(animTime * 4.5) * 3);
+    ctx.translate(0, floatY);
+    // Radiant golden halo
+    ctx.strokeStyle = stunned ? '#00F0FF' : '#FACC15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, -h - 3, 12, 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Large sweeping dual wings
+    ctx.fillStyle = flash ? '#FFFFFF' : '#0284C7';
+    ctx.fillRect(-34, -h + 8 + wingFlap, 20, 10);
+    ctx.fillRect(14, -h + 8 + wingFlap, 20, 10);
+    ctx.fillStyle = flash ? '#FFFFFF' : '#38BDF8';
+    ctx.fillRect(-30, -h + 18 + Math.round(wingFlap * 0.7), 16, 10);
+    ctx.fillRect(14, -h + 18 + Math.round(wingFlap * 0.7), 16, 10);
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillRect(-36, -h + 10 + wingFlap, 8, 6);
+    ctx.fillRect(28, -h + 10 + wingFlap, 8, 6);
+    // Sleek armored body & flowing tail robes
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1E3A8A';
+    ctx.fillRect(-12, -h + 10, 24, h - 18);
+    ctx.fillStyle = flash ? '#FFFFFF' : '#E2E8F0';
+    ctx.fillRect(-9, -h + 1, 18, 12);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-10, -h + 14, 20, 4);
+    ctx.fillRect(-4, -h + 18, 8, 12);
+    // Glowing cyan visor
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(1, -h + 5, 7, 3);
+    // Wing-blade talons
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(-10, -10 + bob, 6, 10);
+    ctx.fillRect(4, -10 - bob, 6, 10);
+  } else if (bossId === 'iron_juggernaut') {
+    // Boss Memiliki Armor — Heavy Riveted Dreadnought
+    // Heavy legs
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1E293B';
+    ctx.fillRect(-20, -14, 15, 14);
+    ctx.fillRect(5, -14, 15, 14);
+    // Broad steel torso
+    ctx.fillStyle = flash ? '#FFFFFF' : '#334155';
+    ctx.fillRect(-24, -h + 10, 48, h - 22);
+    // Thick riveted brass/amber armor plating
+    ctx.fillStyle = flash ? '#FFFFFF' : '#B45309';
+    ctx.fillRect(-22, -h + 14, 44, 16);
+    ctx.fillRect(-28, -h + 8 + bob, 12, 20);
+    ctx.fillRect(16, -h + 8 - bob, 12, 20);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(-20, -h + 16, 40, 3);
+    ctx.fillRect(-26, -h + 10 + bob, 8, 3);
+    ctx.fillRect(18, -h + 10 - bob, 8, 3);
+    // Dreadnought armored helm
+    ctx.fillStyle = flash ? '#FFFFFF' : '#475569';
+    ctx.fillRect(-14, -h, 28, 14);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-2, -h + 5, 12, 3);
+    // Oversized piston gauntlets
+    ctx.fillStyle = flash ? '#FFFFFF' : '#64748B';
+    ctx.fillRect(-31, -30 - bob, 12, 18);
+    ctx.fillRect(19, -30 + bob, 12, 18);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(-29, -16 - bob, 8, 4);
+    ctx.fillRect(21, -16 + bob, 8, 4);
+  } else if (bossId === 'quake_behemoth') {
+    // Boss Lompat Slam — Hulking Volcanic Leaper
+    // Powerful spring-loaded hind legs
+    ctx.fillStyle = flash ? '#FFFFFF' : '#292524';
+    ctx.fillRect(-21, -16, 14, 16);
+    ctx.fillRect(7, -16, 14, 16);
+    // Craggy obsidian torso
+    ctx.fillStyle = flash ? '#FFFFFF' : '#44403C';
+    ctx.fillRect(-22, -h + 12, 44, h - 24);
+    // Glowing magma fissure cracks
+    ctx.fillStyle = '#EA580C';
+    ctx.fillRect(-12, -h + 18, 24, 6);
+    ctx.fillRect(-6, -h + 24, 12, 12);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-4, -h + 20, 8, 10);
+    // Horned beast head
+    ctx.fillStyle = flash ? '#FFFFFF' : '#57534E';
+    ctx.fillRect(-14, -h + 2, 28, 14);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(-16, -h - 6, 5, 10);
+    ctx.fillRect(11, -h - 6, 5, 10);
+    ctx.fillStyle = '#FDE047';
+    ctx.fillRect(2, -h + 6, 8, 3);
+    // Massive crushing slam-fists
+    ctx.fillStyle = flash ? '#FFFFFF' : '#292524';
+    ctx.fillRect(-31, -32 + bob, 13, 22);
+    ctx.fillRect(18, -32 - bob, 13, 22);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(-29, -14 + bob, 9, 4);
+    ctx.fillRect(20, -14 - bob, 9, 4);
+  } else if (bossId === 'pyro_demolisher') {
+    // Boss Bomb — Furnace Demolitionist Mech
+    // Sturdy hazard boots
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1F2937';
+    ctx.fillRect(-16, -12, 12, 12);
+    ctx.fillRect(4, -12, 12, 12);
+    // Twin shoulder mortar cannons
+    ctx.fillStyle = flash ? '#FFFFFF' : '#374151';
+    ctx.fillRect(-23, -h - 6, 10, 18);
+    ctx.fillRect(13, -h - 6, 10, 18);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(-21, -h - 8, 6, 3);
+    ctx.fillRect(15, -h - 8, 6, 3);
+    // Round demolition furnace body
+    ctx.fillStyle = flash ? '#FFFFFF' : '#7C2D12';
+    ctx.fillRect(-20, -h + 10, 40, h - 20);
+    // Yellow/black hazard belt with glowing bombs
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-20, -24, 40, 5);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-14, -24, 5, 5);
+    ctx.fillRect(-2, -24, 5, 5);
+    ctx.fillRect(10, -24, 5, 5);
+    // Furnace core & bomb-holding arms
+    ctx.fillStyle = '#FB923C';
+    ctx.fillRect(-8, -h + 18, 16, 10);
+    ctx.fillStyle = flash ? '#FFFFFF' : '#4B5563';
+    ctx.fillRect(-12, -h, 24, 12);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(1, -h + 4, 8, 4);
+    // Holding a live bomb in front hand
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(18, -32 + bob, 11, 11);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(22, -35 + bob, 3, 4);
+  } else if (bossId === 'crimson_berserker') {
+    // Boss Agresif — Predatory Twin-Blade Warlord
+    // Fast agile crimson legs
+    ctx.fillStyle = flash ? '#FFFFFF' : '#450A0A';
+    ctx.fillRect(-14, -14, 9, 14);
+    ctx.fillRect(5, -14, 9, 14);
+    // Lean hunched crimson-black armor
+    ctx.fillStyle = flash ? '#FFFFFF' : '#7F1D1D';
+    ctx.fillRect(-16, -h + 10, 32, h - 22);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(-12, -h + 16, 24, 6);
+    // Spiked berserker helm & blazing eyes
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1C1917';
+    ctx.fillRect(-11, -h + 1, 22, 13);
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(-13, -h - 5, 5, 8);
+    ctx.fillRect(8, -h - 5, 5, 8);
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(2, -h + 5, 7, 3);
+    // Twin jagged blood-crimson scythes/blades
+    ctx.fillStyle = flash ? '#FFFFFF' : '#EF4444';
+    ctx.fillRect(14, -h + 14 + bob, 16, 5);
+    ctx.fillRect(26, -h + 10 + bob, 5, 16);
+    ctx.fillRect(-26, -28 - bob, 12, 4);
+    ctx.fillStyle = '#FCA5A5';
+    ctx.fillRect(16, -h + 15 + bob, 12, 2);
+  } else if (bossId === 'aegis_warden') {
+    // Boss Block — Royal Paladin Sentinel with Tower Shield
+    // Armored greaves
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1E293B';
+    ctx.fillRect(-15, -14, 11, 14);
+    ctx.fillRect(4, -14, 11, 14);
+    // Royal navy & gold torso
+    ctx.fillStyle = flash ? '#FFFFFF' : '#1E3A8A';
+    ctx.fillRect(-16, -h + 12, 32, h - 24);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-16, -h + 12, 32, 4);
+    ctx.fillRect(-3, -h + 16, 6, 16);
+    // Plumed knight helm
+    ctx.fillStyle = flash ? '#FFFFFF' : '#E2E8F0';
+    ctx.fillRect(-10, -h + 2, 20, 12);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(-4, -h - 6, 8, 8);
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(1, -h + 6, 7, 3);
+    // Back halberd spear
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(-20, -h - 4, 3, h - 6);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(-24, -h - 6, 10, 8);
+    // Giant ornate frontal Tower Shield
+    ctx.fillStyle = flash ? '#FFFFFF' : '#B45309';
+    ctx.fillRect(12, -h + 10 + bob, 13, h - 16);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(14, -h + 12 + bob, 9, h - 20);
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(17, -h + 20 + bob, 4, 16);
+  } else if (bossId === 'void_artillery') {
+    // Boss Ranged — Hovering Arcane Railgun Construct
+    const floatY = Math.round(Math.sin(animTime * 3.5) * 2);
+    ctx.translate(0, floatY);
+    // Floating capacitor rings behind body
+    ctx.fillStyle = '#7E22CE';
+    ctx.fillRect(-22, -h + 12, 8, 26);
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(-20, -h + 16, 4, 18);
+    // Sleek dark chassis
+    ctx.fillStyle = flash ? '#FFFFFF' : '#0F172A';
+    ctx.fillRect(-14, -h + 8, 28, h - 16);
+    ctx.fillStyle = '#3B0764';
+    ctx.fillRect(-10, -h + 14, 20, 18);
+    // Targeting optic head
+    ctx.fillStyle = flash ? '#FFFFFF' : '#334155';
+    ctx.fillRect(-9, -h, 18, 10);
+    ctx.fillStyle = '#F43F5E';
+    ctx.fillRect(2, -h + 3, 6, 4);
+    // Elongated twin-rail sniper cannon aimed forward
+    ctx.fillStyle = flash ? '#FFFFFF' : '#475569';
+    ctx.fillRect(8, -h + 18, 24, 10);
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(12, -h + 21, 22, 4);
+    ctx.fillStyle = '#F43F5E';
+    ctx.fillRect(30, -h + 20, 4, 6);
+    // Hover thrusters
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(-10, -8, 6, 6);
+    ctx.fillRect(4, -8, 6, 6);
   } else {
+    // aetherion (Stage 3 Archon)
     const floatY = Math.round(Math.sin(animTime * 3) * 3);
     ctx.translate(0, floatY);
     ctx.strokeStyle = stunned ? '#00F0FF' : '#FACC15';

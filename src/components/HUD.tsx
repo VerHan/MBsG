@@ -6,6 +6,7 @@
 // ============================================================
 
 import {
+  BookOpen,
   Crosshair,
   Gamepad2,
   Heart,
@@ -28,6 +29,7 @@ interface HUDProps {
   compactMobile?: boolean;
   onToggleTouchControls: () => void;
   onOpenInventory: () => void;
+  onOpenStudyGuide: () => void;
   onPause: () => void;
 }
 
@@ -49,6 +51,7 @@ export function HUD({
   compactMobile = false,
   onToggleTouchControls,
   onOpenInventory,
+  onOpenStudyGuide,
   onPause,
 }: HUDProps) {
   const hpPct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
@@ -259,12 +262,24 @@ export function HUD({
           </div>
 
           {hud.boss && (
-            <div className="w-[200px] sm:w-72 border-2 border-slayer-red/80 bg-abyss-950/95 px-2.5 py-1 shadow-xl">
-              <div className="mb-0.5 flex items-center justify-between text-[9px] font-bold tabular-nums">
-                <span className="truncate text-slayer-red uppercase">
-                  {hud.boss.name}
-                  {hud.boss.stunned ? ' [STUN]' : ''}
-                </span>
+            <div className="w-[210px] sm:w-76 border-2 border-slayer-red/80 bg-abyss-950/95 px-2.5 py-1 shadow-xl">
+              <div className="mb-0.5 flex items-center justify-between gap-1 text-[9px] font-bold tabular-nums">
+                <div className="flex min-w-0 items-center gap-1">
+                  <span className="truncate text-slayer-red uppercase">
+                    {hud.boss.name}
+                  </span>
+                  <span className="shrink-0 border border-mana-purple/60 bg-mana-purple/20 px-1 text-[7px] font-pixel tracking-tight text-purple-200 uppercase">
+                    {hud.boss.archetypeLabel}
+                  </span>
+                  {hud.boss.isBlocking && (
+                    <span className="shrink-0 border border-amber-400/80 bg-amber-500/25 px-1 text-[7px] font-pixel text-amber-200">
+                      GUARD
+                    </span>
+                  )}
+                  {hud.boss.stunned && (
+                    <span className="shrink-0 text-[8px] text-mana-cyan">[STUN]</span>
+                  )}
+                </div>
                 <span className="shrink-0 text-slate-200">
                   {hud.boss.hp}/{hud.boss.maxHp}
                 </span>
@@ -275,6 +290,27 @@ export function HUD({
                   style={{ width: `${Math.max(0, (hud.boss.hp / hud.boss.maxHp) * 100)}%` }}
                 />
               </div>
+              {hud.boss.armorMaxHp > 0 && hud.boss.armorHp > 0 && (
+                <div className="mt-0.5">
+                  <div className="flex justify-between text-[8px] font-bold text-amber-300 tabular-nums">
+                    <span>ARMOR PLATE</span>
+                    <span>
+                      {hud.boss.armorHp}/{hud.boss.armorMaxHp}
+                    </span>
+                  </div>
+                  <div className="h-1 w-full bg-abyss-900">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all duration-100"
+                      style={{
+                        width: `${Math.max(
+                          0,
+                          (hud.boss.armorHp / Math.max(1, hud.boss.armorMaxHp)) * 100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
               {hud.boss.shieldActive && (
                 <div className="mt-0.5">
                   <div className="flex justify-between text-[8px] font-bold text-mana-cyan tabular-nums">
@@ -352,7 +388,22 @@ export function HUD({
             </div>
           )}
 
-          <div className="pointer-events-auto flex items-center gap-1">
+          <div className="pointer-events-auto flex items-center gap-1 font-mono">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Buka Panduan Materi Stage"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onOpenStudyGuide();
+              }}
+              className={`flex items-center justify-center gap-1 border border-mana-cyan/60 bg-abyss-950/90 text-[10px] font-bold text-mana-cyan hover:border-mana-cyan active:scale-95 ${
+                compactMobile ? 'h-9 w-9' : 'min-h-[40px] px-2.5'
+              }`}
+            >
+              <BookOpen className="h-4 w-4" />
+              {!compactMobile && <span>MATERI</span>}
+            </button>
             <button
               type="button"
               tabIndex={-1}

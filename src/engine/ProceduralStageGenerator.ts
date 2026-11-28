@@ -10,6 +10,7 @@
 // ============================================================
 
 import type { BossId, ChestDef, EnemyId, WeaponId } from '../types';
+import { BOSSES, STAGE_BOSS_POOLS } from '../data/bosses';
 import { createEnemy, type EnemyInstance } from '../entities/Enemy';
 import {
   createChest,
@@ -676,10 +677,13 @@ export function generateProceduralStage(
     { type: 'arch', x: bossStartX + 515, y: GROUND_Y, scale: 1.35, color: cfg.archColor },
     { type: 'bell', x: bossStartX + 515, y: 245, scale: 1.25, color: '#FACC15' }
   );
+  const chosenBossId: BossId = rng.pick(STAGE_BOSS_POOLS[stageNumber]);
+  const chosenBoss = BOSSES[chosenBossId];
+
   areas.push({
     id: `s${stageNumber}_boss`,
-    name: `BOSS SANCTUM: ${cfg.bossName.toUpperCase()}`,
-    subtitle: 'Gunakan Runic Pillar untuk menghancurkan perisai Boss!',
+    name: `BOSS SANCTUM: ${chosenBoss.name.toUpperCase()}`,
+    subtitle: `Tipe: ${chosenBoss.archetypeLabel} · ${chosenBoss.title}`,
     startX: bossStartX,
     endX: worldWidth,
   });
@@ -770,7 +774,7 @@ export function generateProceduralStage(
       mode: 'traverse',
       name: meta.title,
       width: worldWidth,
-      bossId: cfg.bossId,
+      bossId: chosenBossId,
     },
     worldWidth,
     worldHeight: WORLD_HEIGHT,
@@ -789,9 +793,9 @@ export function generateProceduralStage(
     interactables,
     spawnPortals: [],
     bossSpawn: {
-      id: cfg.bossId,
+      id: chosenBossId,
       x: bossStartX + 860,
-      y: 344,
+      y: chosenBoss.archetype === 'flying' ? 200 : 344,
       triggerX: bossStartX + 80,
       arenaMinX: bossStartX,
     },

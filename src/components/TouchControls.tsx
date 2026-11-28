@@ -532,10 +532,10 @@ export function TouchControls({
         {renderUtilityButtons()}
       </div>
 
-      {/* Ergonomic Right-Thumb Combat Arc (Enlarged ATK & THRUST + Close DASH & JUMP) */}
+      {/* Ergonomic Right-Thumb Combat Arc (Extra-Large ATK, Enlarged THRUST + Close DASH & JUMP) */}
       <div
         className={`relative ${
-          isDeck ? 'h-[128px] w-[202px]' : 'h-[126px] w-[202px]'
+          isDeck ? 'h-[130px] w-[212px]' : 'h-[130px] w-[212px]'
         }`}
       >
         {/* DASH — Positioned Closely Above JUMP for Effortless Jump-Dash Combos */}
@@ -564,7 +564,7 @@ export function TouchControls({
                 : 'Klik Kanan Long Thrust (Khusus Sword, Katana, Spear)'
           }
           testId="mobile-btn-skill"
-          className={`absolute bottom-[56px] right-[138px] h-[62px] w-[62px] flex-col rounded-full shadow-md ${
+          className={`absolute bottom-[64px] right-[148px] h-[62px] w-[62px] flex-col rounded-full shadow-md ${
             !hasActiveRightSkill
               ? 'border-slate-600/75 bg-abyss-950/75 text-slate-400 active:bg-slate-800/80'
               : !canAffordSkill
@@ -600,17 +600,17 @@ export function TouchControls({
           <span className="mt-0.5 text-[7px] opacity-80 leading-none">2X FLIP</span>
         </TouchBtn>
 
-        {/* PRIMARY ATTACK / HOLD BLOCK — Enlarged Dominant Anchor */}
+        {/* PRIMARY ATTACK / HOLD BLOCK — Extra-Large Dominant Anchor */}
         <TouchBtn
           action="melee"
           onAction={onAction}
           ariaLabel="Serang dan Blok"
           testId="mobile-btn-attack"
-          className="absolute bottom-0 right-[68px] h-[74px] w-[74px] flex-col rounded-full border-slayer-orange bg-slayer-orange/25 text-white shadow-[0_0_20px_rgba(249,115,22,0.34)] active:bg-slayer-orange/50"
+          className="absolute bottom-0 right-[66px] h-[86px] w-[86px] flex-col rounded-full border-slayer-orange bg-slayer-orange/25 text-white shadow-[0_0_24px_rgba(249,115,22,0.38)] active:bg-slayer-orange/50"
         >
-          <Sword className="h-6 w-6 text-slayer-orange" />
-          <span className="mt-0.5 text-[10px] font-extrabold leading-none text-white">ATK</span>
-          <span className="text-[7px] leading-none text-slayer-orange">HOLD BLK</span>
+          <Sword className="h-7 w-7 text-slayer-orange" />
+          <span className="mt-0.5 text-[11px] font-extrabold leading-none text-white">ATK</span>
+          <span className="mt-0.5 text-[8px] leading-none text-slayer-orange">HOLD BLK</span>
         </TouchBtn>
       </div>
     </div>
@@ -676,7 +676,7 @@ export function TouchControls({
         {/* Main Ergonomic Thumb Zone: Left = Larger 6-Function Analog Stick, Right = All Actions (including 2nd Jump) */}
         <div className="mt-auto mb-2 flex items-end justify-between gap-2 pt-3">
           <div className="pb-0.5">
-            <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={144} showLabel />
+            <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={140} showLabel />
           </div>
           {renderActionCluster()}
         </div>

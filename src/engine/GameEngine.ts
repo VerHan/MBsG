@@ -56,7 +56,7 @@ import { Player } from '../entities/Player';
 import {
   breakShieldViaRunicPillar,
   createBoss,
-  damageBoss,
+  damageBossDetailed,
   updateBoss,
   type BossInstance,
 } from '../entities/Boss';
@@ -199,6 +199,18 @@ interface GroundDrop {
   life: number;
 }
 
+interface BossBomb {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  fuse: number;
+  maxFuse: number;
+  radius: number;
+  damage: number;
+}
+
 const GEAR_STORAGE_KEY = 'riftbound_gear_save_v1';
 
 export interface HudSnapshot {
@@ -251,8 +263,12 @@ export interface HudSnapshot {
   boss?: {
     name: string;
     title: string;
+    archetypeLabel: string;
     hp: number;
     maxHp: number;
+    armorHp: number;
+    armorMaxHp: number;
+    isBlocking: boolean;
     shieldActive: boolean;
     shieldHp: number;
     shieldMaxHp: number;
@@ -306,6 +322,8 @@ export class GameEngine {
   private _bossTriggered = false;
   private _bossContactCooldown = 0;
   private _bossFlashTimer = 0;
+  private _bossBlinkCooldown = 0;
+  private _bossBombs: BossBomb[] = [];
   private _kills = 0;
   private _hudSyncCounter = 0;
 
@@ -457,6 +475,8 @@ export class GameEngine {
     this._bossTriggered = false;
     this._bossContactCooldown = 0;
     this._bossFlashTimer = 0;
+    this._bossBlinkCooldown = 0;
+    this._bossBombs = [];
     this.interactables = built.interactables;
     this.projectiles = [];
     this._slashes = [];
@@ -1663,22 +1683,16 @@ export class GameEngine {
       if (_aabb(hx, hy, boxW, boxH, b.x, b.y, b.width, b.height)) {
         this._activeSwingHitIds.add('__boss__');
         hitSomething = true;
-        this._bossFlashTimer = 0.09;
-        const killed = damageBoss(b, finalDmg);
         p.onMeleeHit();
-        const bHitX = b.x + b.width / 2;
-        const bHitY = b.y + b.height / 2;
-        this.particles.emit('hit_spark', bHitX, bHitY);
-        this._spawnHitEffect(bHitX, bHitY, isCrit ? '#FACC15' : strike.color, 20, dmgType);
-        this._spawnFloatingText(
-          bHitX,
-          b.y - 8,
-          b.shieldActive ? `SHIELD -${finalDmg}` : isCrit ? `${finalDmg} CRIT!` : `${finalDmg}`,
-          b.shieldActive ? '#00F0FF' : '#FACC15',
-          isCrit
-        );
-        if (killed) this._onBossDefeated();
-        else this.sound.play('enemy_hit');
+        this._applyBossHit(b, finalDmg, {
+          fromX: p.x + p.width / 2,
+          isArmorBreak: strike.armorBreak,
+          damageType: dmgType,
+          isCrit,
+          effectColor: isCrit ? '#FACC15' : strike.color,
+          hitX: b.x + b.width / 2,
+          hitY: b.y + b.height / 2,
+        });
       }
     }
 
@@ -2355,7 +2369,74 @@ export class GameEngine {
     }
   }
 
+  private _applyBossHit(
+    b: BossInstance,
+    amount: number,
+    opts: {
+      fromX?: number;
+      isArmorBreak?: boolean;
+      damageType?: 'slash' | 'pierce' | 'impact';
+      isCrit?: boolean;
+      effectColor?: string;
+      hitX?: number;
+      hitY?: number;
+    }
+  ) {
+    this._bossFlashTimer = 0.09;
+    const res = damageBossDetailed(b, amount, {
+      fromX: opts.fromX,
+      isArmorBreak: opts.isArmorBreak,
+      damageType: opts.damageType,
+    });
+    const bHitX = opts.hitX ?? b.x + b.width / 2;
+    const bHitY = opts.hitY ?? b.y + b.height / 2;
+    this.particles.emit('hit_spark', bHitX, bHitY);
+    this._spawnHitEffect(
+      bHitX,
+      bHitY,
+      res.blocked ? '#FACC15' : res.hitArmor ? '#F59E0B' : opts.effectColor ?? '#FACC15',
+      res.armorBroken ? 28 : 20,
+      res.blocked ? 'parry' : opts.damageType ?? 'slash'
+    );
+
+    if (res.hitShield) {
+      this._spawnFloatingText(bHitX, b.y - 8, `SHIELD -${res.finalDamage}`, '#00F0FF');
+    } else if (res.blocked) {
+      this._spawnFloatingText(bHitX, b.y - 10, `BLOCKED! -${res.finalDamage}`, '#FACC15');
+      this.sound.play('block_clang');
+      // Push melee attacker gently back when hitting frontal tower shield
+      if (opts.fromX !== undefined && Math.abs(opts.fromX - (b.x + b.width / 2)) < 90) {
+        const pushDir = this.player.x + this.player.width / 2 >= b.x + b.width / 2 ? 1 : -1;
+        this.player.vx = pushDir * 135;
+      }
+    } else if (res.armorBroken) {
+      this._spawnFloatingText(bHitX, b.y - 16, 'ARMOR BROKEN!', '#F59E0B', true);
+      this.particles.emit('explosion', bHitX, bHitY);
+      this.sound.play('boss_stun');
+      this.triggerShake(4.5, 0.25);
+      this.onToast?.(`Armor ${b.def.name} HANCUR! Boss Stun 2.4 detik!`);
+    } else if (res.hitArmor) {
+      this._spawnFloatingText(bHitX, b.y - 8, `ARMOR -${res.finalDamage}`, '#FBBF24');
+    } else if (res.flankedBlock) {
+      this._spawnFloatingText(bHitX, b.y - 10, `FLANK CRIT! ${res.finalDamage}`, '#38BDF8', true);
+    } else {
+      this._spawnFloatingText(
+        bHitX,
+        b.y - 8,
+        opts.isCrit ? `${res.finalDamage} CRIT!` : `${res.finalDamage}`,
+        '#FACC15',
+        opts.isCrit
+      );
+    }
+
+    if (res.killed) this._onBossDefeated();
+    else if (!res.blocked) this.sound.play('enemy_hit');
+  }
+
   private _updateBoss(dt: number) {
+    this._bossBlinkCooldown = Math.max(0, this._bossBlinkCooldown - dt);
+    this._updateBossBombs(dt);
+
     if (!this.level?.bossSpawn) return;
     const bs = this.level.bossSpawn;
     const p = this.player;
@@ -2363,9 +2444,14 @@ export class GameEngine {
     if (!this._bossTriggered && p.x >= bs.triggerX) {
       this._bossTriggered = true;
       this.boss = createBoss(bs.id, bs.x, bs.y);
+      if (this.boss.archetype !== 'flying') {
+        this.boss.y = 400 - this.boss.height;
+      }
       this.sound.play('boss_roar');
       this.triggerShake(5, 0.4);
-      this.onToast?.(`BOSS BANGKIT: ${this.boss.def.name} (${this.boss.def.title})!`);
+      this.onToast?.(
+        `BOSS BANGKIT: ${this.boss.def.name} [${this.boss.def.archetypeLabel}] — ${this.boss.def.title}!`
+      );
     }
 
     if (!this.boss || this.boss.hp <= 0) return;
@@ -2386,20 +2472,153 @@ export class GameEngine {
       }
     );
 
-    // Apply horizontal dash lunge velocity & keep inside arena
-    b.x += b.vx * dt;
-    b.vx *= Math.pow(0.05, dt);
-    b.x = Math.max(bs.arenaMinX + 20, Math.min(this.level.worldWidth - b.width - 50, b.x));
+    // Ranged boss emergency kite blink when player corners it near arena edges
+    const arenaLeft = bs.arenaMinX + 24;
+    const arenaRight = this.level.worldWidth - b.width - 54;
+    if (
+      b.archetype === 'ranged' &&
+      this._bossBlinkCooldown <= 0 &&
+      b.stunTimer <= 0 &&
+      !b.shieldActive &&
+      Math.abs(p.x + p.width / 2 - (b.x + b.width / 2)) < 95 &&
+      (b.x < arenaLeft + 85 || b.x > arenaRight - 85)
+    ) {
+      this.particles.emit('mana_dust', b.x + b.width / 2, b.y + b.height / 2);
+      const midArena = (arenaLeft + arenaRight) / 2;
+      b.x = b.x < midArena ? arenaRight - 40 : arenaLeft + 40;
+      b.vx = 0;
+      this._bossBlinkCooldown = 5.5;
+      this.particles.emit('mana_dust', b.x + b.width / 2, b.y + b.height / 2);
+      this._spawnFloatingText(b.x + b.width / 2, b.y - 10, 'WARP!', '#38BDF8');
+    }
 
-    // Contact damage
+    // Apply horizontal motion & arena bounds
+    b.x += b.vx * dt;
+    b.vx *= b.isAirborne ? Math.pow(0.45, dt) : Math.pow(0.05, dt);
+    b.x = Math.max(arenaLeft, Math.min(arenaRight, b.x));
+
+    // Apply vertical physics (Flying hover vs Ground & Parabolic Leap Slam)
+    const floorY = 400 - b.height;
+    if (b.archetype === 'flying') {
+      if (b.stunTimer > 0) {
+        b.vy += 420 * dt;
+        b.y = Math.min(floorY - 8, b.y + b.vy * dt);
+      } else {
+        b.y += b.vy * dt;
+        b.vy *= Math.pow(0.14, dt);
+        b.y = Math.max(110, Math.min(310, b.y));
+      }
+    } else if (b.y < floorY || b.vy < 0 || b.isAirborne) {
+      b.vy += 900 * dt;
+      b.y += b.vy * dt;
+      if (b.y >= floorY) {
+        b.y = floorY;
+        b.vy = 0;
+        b.isAirborne = false;
+        if (b.pendingSlamImpact) {
+          b.pendingSlamImpact = false;
+          this._triggerBossLeapSlamImpact(b);
+        }
+      }
+    } else {
+      b.y = floorY;
+      b.vy = 0;
+    }
+
+    // Contact damage (slightly inset horizontally for fairer player spacing)
     if (
       this._bossContactCooldown <= 0 &&
       !p.isInvincible &&
       this._manaShieldTimer <= 0 &&
-      _aabb(b.x, b.y, b.width, b.height, p.x, p.y, p.width, p.height)
+      _aabb(b.x + 6, b.y + 4, Math.max(12, b.width - 12), b.height - 4, p.x, p.y, p.width, p.height)
     ) {
       this._bossContactCooldown = 0.85;
       this._damagePlayer(b.def.contactDamage);
+    }
+  }
+
+  private _triggerBossLeapSlamImpact(b: BossInstance) {
+    const cx = b.x + b.width / 2;
+    const floorY = b.y + b.height - 6;
+    this.triggerShake(6, 0.35);
+    this.sound.play('boss_roar');
+    this.particles.emit('explosion', cx, floorY);
+    // Twin fast seismic shockwaves along the arena floor
+    this.projectiles.push(
+      createProjectile('boss', cx - 12, floorY, Math.PI, 245, 17, {
+        color: '#F97316',
+        trailColor: '#EF4444',
+        life: 2.4,
+        size: 7,
+      }),
+      createProjectile('boss', cx + 12, floorY, 0, 245, 17, {
+        color: '#F97316',
+        trailColor: '#EF4444',
+        life: 2.4,
+        size: 7,
+      })
+    );
+    // Seismic Crush phase-2 slam also shakes loose 3 ceiling debris rocks!
+    if (b.currentAttack === 'seismic_crush') {
+      const minX = this.level?.bossSpawn?.arenaMinX ?? 3650;
+      for (let i = 0; i < 3; i++) {
+        const rx = minX + 120 + Math.random() * 760;
+        this.projectiles.push(
+          createProjectile('boss', rx, 108, Math.PI / 2, 185, 14, {
+            color: '#F59E0B',
+            trailColor: '#EF4444',
+            life: 2.5,
+            size: 6,
+          })
+        );
+      }
+    }
+  }
+
+  private _updateBossBombs(dt: number) {
+    if (this._bossBombs.length === 0) return;
+    const p = this.player;
+    const px = p.x + p.width / 2;
+    const py = p.y + p.height / 2;
+    const arenaLeft = (this.level?.bossSpawn?.arenaMinX ?? 0) + 16;
+    const arenaRight = (this.level?.worldWidth ?? 5000) - 20;
+
+    for (let i = this._bossBombs.length - 1; i >= 0; i--) {
+      const bomb = this._bossBombs[i];
+      bomb.vy += 620 * dt;
+      bomb.x += bomb.vx * dt;
+      bomb.y += bomb.vy * dt;
+
+      if (bomb.x < arenaLeft) {
+        bomb.x = arenaLeft;
+        bomb.vx = Math.abs(bomb.vx) * 0.6;
+      } else if (bomb.x > arenaRight) {
+        bomb.x = arenaRight;
+        bomb.vx = -Math.abs(bomb.vx) * 0.6;
+      }
+
+      if (bomb.y >= 394) {
+        bomb.y = 394;
+        if (Math.abs(bomb.vy) > 40) {
+          bomb.vy = -bomb.vy * 0.45;
+          bomb.vx *= 0.72;
+        } else {
+          bomb.vy = 0;
+          bomb.vx *= 0.85;
+        }
+      }
+
+      bomb.fuse -= dt;
+      if (bomb.fuse <= 0) {
+        this.particles.emit('explosion', bomb.x, bomb.y);
+        this.triggerShake(4.2, 0.22);
+        this.sound.play('boss_roar');
+        const dist = Math.hypot(px - bomb.x, py - bomb.y);
+        if (dist <= bomb.radius && !p.isInvincible && this._manaShieldTimer <= 0) {
+          this._damagePlayer(bomb.damage);
+        }
+        this._bossBombs.splice(i, 1);
+      }
     }
   }
 
@@ -2407,9 +2626,140 @@ export class GameEngine {
     const p = this.player;
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
+    const dir = p.x + p.width / 2 >= cx ? 1 : -1;
     const angle = Math.atan2(p.y + p.height / 2 - cy, p.x + p.width / 2 - cx);
 
-    if (attack === 'dash_cleave' || attack === 'teleport_slash') {
+    if (attack === 'leap_slam' || attack === 'seismic_crush') {
+      // Parabolic boss jump toward player; landing triggers seismic shockwave!
+      const dx = p.x + p.width / 2 - cx;
+      b.vx = Math.max(-270, Math.min(270, dx * 1.15));
+      b.vy = attack === 'seismic_crush' ? -470 : -430;
+      b.isAirborne = true;
+      b.pendingSlamImpact = true;
+      this.sound.play('boss_roar');
+      this.particles.emit('mana_dust', cx, b.y + b.height);
+    } else if (attack === 'bomb_toss' || attack === 'cluster_bombs' || attack === 'mine_carpet') {
+      const count = attack === 'mine_carpet' ? 4 : attack === 'cluster_bombs' ? 3 : 1;
+      const dx = p.x + p.width / 2 - cx;
+      for (let i = 0; i < count; i++) {
+        const offset = count === 1 ? 0 : (i - (count - 1) / 2) * 85;
+        const targetVx = Math.max(-260, Math.min(260, (dx + offset) * 0.95));
+        const maxFuse = attack === 'mine_carpet' ? 1.85 + i * 0.14 : 1.5 + i * 0.15;
+        this._bossBombs.push({
+          id: `bomb_${Date.now()}_${Math.random()}`,
+          x: cx + dir * 12,
+          y: cy - 8,
+          vx: targetVx,
+          vy: -245 - (i % 2) * 45,
+          fuse: maxFuse,
+          maxFuse,
+          radius: 44,
+          damage: 16,
+        });
+      }
+      this.sound.play('axe_hit');
+    } else if (attack === 'guard_stance') {
+      b.isBlocking = true;
+      b.blockTimer = 2.4;
+      b.vx = 0;
+      b.facingRight = dir > 0;
+      this.particles.emit('mana_dust', cx + dir * 20, cy);
+      this._spawnFloatingText(cx, b.y - 10, 'GUARD UP!', '#FACC15');
+      this.sound.play('boss_shield');
+    } else if (attack === 'shield_bash') {
+      b.isBlocking = true;
+      b.blockTimer = 0.85;
+      b.vx = dir * 275;
+      this.sound.play('axe_hit');
+      this.projectiles.push(
+        createProjectile('boss', cx + dir * 18, cy + 4, dir > 0 ? 0 : Math.PI, 210, 15, {
+          color: '#FACC15',
+          trailColor: '#00F0FF',
+          life: 1.4,
+          size: 7,
+        })
+      );
+    } else if (attack === 'counter_wave') {
+      this.sound.play('boss_roar');
+      for (const offsetY of [-10, 10]) {
+        this.projectiles.push(
+          createProjectile('boss', cx + dir * 16, cy + offsetY, dir > 0 ? 0 : Math.PI, 235, 15, {
+            color: '#FACC15',
+            trailColor: '#38BDF8',
+            life: 2.2,
+            size: 6,
+          })
+        );
+      }
+    } else if (attack === 'armored_charge') {
+      b.vx = dir * 355;
+      this.triggerShake(3.5, 0.22);
+      this.particles.emit('mana_dust', cx, b.y + b.height);
+      this.sound.play('boss_roar');
+    } else if (attack === 'frenzy_combo') {
+      b.vx = dir * 365;
+      this.sound.play('axe_hit');
+      this.projectiles.push(
+        createProjectile('boss', cx + dir * 14, cy, angle, 255, 14, {
+          color: '#EF4444',
+          trailColor: '#FCA5A5',
+          life: 1.4,
+          size: 6,
+        })
+      );
+    } else if (attack === 'sky_dive') {
+      b.vx = dir * 305;
+      b.vy = 195;
+      this.sound.play('axe_hit');
+      for (const spread of [-0.24, 0.24]) {
+        this.projectiles.push(
+          createProjectile('boss', cx, cy, angle + spread, 195, 13, {
+            color: '#38BDF8',
+            trailColor: '#E0F2FE',
+            life: 2.2,
+            size: 5,
+          })
+        );
+      }
+    } else if (attack === 'aerial_barrage') {
+      this.sound.play('boss_roar');
+      const count = 5;
+      const spread = 1.05;
+      for (let i = 0; i < count; i++) {
+        const a = angle - spread / 2 + (spread / (count - 1)) * i;
+        this.projectiles.push(
+          createProjectile('boss', cx, cy + 8, a, 185, 13, {
+            color: '#38BDF8',
+            trailColor: '#FACC15',
+            life: 2.6,
+            size: 5,
+          })
+        );
+      }
+    } else if (attack === 'sniper_laser') {
+      this.triggerShake(2.8, 0.14);
+      this.sound.play('boss_roar');
+      this.projectiles.push(
+        createProjectile('boss', cx + dir * 18, cy - 4, angle, 395, 18, {
+          color: '#F43F5E',
+          trailColor: '#00F0FF',
+          life: 2.2,
+          size: 6,
+        })
+      );
+    } else if (attack === 'homing_salvo') {
+      for (let i = 0; i < 4; i++) {
+        const a = angle + (i - 1.5) * 0.16;
+        this.projectiles.push(
+          createProjectile('boss', cx, cy - 6, a, 155 + i * 22, 13, {
+            color: '#A855F7',
+            trailColor: '#38BDF8',
+            life: 3.0,
+            size: 5,
+          })
+        );
+      }
+    } else if (attack === 'dash_cleave' || attack === 'teleport_slash') {
       if (attack === 'teleport_slash') {
         b.x = Math.max(
           (this.level?.bossSpawn?.arenaMinX ?? 3650) + 30,
@@ -2417,7 +2767,7 @@ export class GameEngine {
         );
         this.particles.emit('enemy_death', b.x + b.width / 2, cy);
       }
-      b.vx = (p.x > b.x ? 1 : -1) * 320;
+      b.vx = dir * 320;
       this.sound.play('axe_hit');
     } else if (
       attack === 'slam_attack' ||
@@ -2475,6 +2825,7 @@ export class GameEngine {
   private _onBossDefeated() {
     if (!this.boss) return;
     const b = this.boss;
+    this._bossBombs = [];
     this.sound.play('boss_roar');
     this.triggerShake(6, 0.45);
     this.particles.emit('explosion', b.x + b.width / 2, b.y + b.height / 2);
@@ -2786,12 +3137,14 @@ export class GameEngine {
           const b = this.boss;
           if (_aabb(proj.x, proj.y, proj.width, proj.height, b.x, b.y, b.width, b.height)) {
             proj.hitTargets.add('boss');
-            this._bossFlashTimer = 0.08;
-            const killed = damageBoss(b, proj.damage);
-            this.particles.emit('hit_spark', proj.x, proj.y);
-            this._spawnFloatingText(b.x + b.width / 2, b.y - 8, `${proj.damage}`, '#FACC15');
-            if (killed) this._onBossDefeated();
-            else this.sound.play('enemy_hit');
+            const projFromX = proj.x - Math.sign(proj.vx || 1) * 16;
+            this._applyBossHit(b, proj.damage, {
+              fromX: projFromX,
+              damageType: proj.piercing ? 'pierce' : 'impact',
+              effectColor: proj.color,
+              hitX: proj.x,
+              hitY: proj.y,
+            });
             if (!proj.piercing) proj.alive = false;
           }
         }
@@ -3887,11 +4240,56 @@ export class GameEngine {
   }
 
   private _renderBoss(ctx: CanvasRenderingContext2D) {
+    this._renderBossBombs(ctx);
+
     if (!this.boss || this.boss.hp <= 0) return;
     const b = this.boss;
     const flash = this._bossFlashTimer > 0;
     const isStunned = b.stunTimer > 0;
     const isTelegraph = b.attackState === 'telegraph';
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+
+    // Attack telegraphs drawn beneath/over boss for crisp readability
+    if (isTelegraph && b.currentAttack) {
+      ctx.save();
+      if (b.currentAttack === 'sniper_laser') {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 4);
+        ctx.lineTo(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2);
+        ctx.stroke();
+      } else if (b.currentAttack === 'leap_slam' || b.currentAttack === 'seismic_crush') {
+        const pulse = 0.55 + Math.sin(this._animTime * 22) * 0.35;
+        ctx.strokeStyle = `rgba(249, 115, 22, ${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, 398, b.width * 0.65, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (
+        b.currentAttack === 'bomb_toss' ||
+        b.currentAttack === 'cluster_bombs' ||
+        b.currentAttack === 'mine_carpet'
+      ) {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('BOMB!', cx, b.y - 10);
+      } else if (
+        b.currentAttack === 'armored_charge' ||
+        b.currentAttack === 'frenzy_combo' ||
+        b.currentAttack === 'shield_bash'
+      ) {
+        const dir = b.facingRight ? 1 : -1;
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(dir > 0 ? '>>>' : '<<<', cx + dir * (b.width * 0.65), cy);
+      }
+      ctx.restore();
+    }
 
     drawBossSprite(
       ctx,
@@ -3907,12 +4305,37 @@ export class GameEngine {
       this._animTime
     );
 
+    // Armored plating rim shimmer when armor is still intact
+    if (b.armorHp > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.round(b.x - 2), Math.round(b.y - 2), b.width + 4, b.height + 4);
+      ctx.restore();
+    }
+
+    // Frontal Aegis Guard barrier for Blocker boss
+    if (b.isBlocking && !isStunned) {
+      const shieldX = b.facingRight ? Math.round(b.x + b.width + 2) : Math.round(b.x - 8);
+      ctx.save();
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+      ctx.fillRect(shieldX, Math.round(b.y - 2), 6, b.height + 4);
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(shieldX, Math.round(b.y - 2), 6, b.height + 4);
+      ctx.fillStyle = '#FDE047';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GUARD', cx, b.y - 8);
+      ctx.restore();
+    }
+
     if (b.shieldActive) {
       ctx.save();
       ctx.strokeStyle = '#00F0FF';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(b.x + b.width / 2, b.y + b.height / 2, b.width * 0.72, 0, Math.PI * 2);
+      ctx.arc(cx, cy, b.width * 0.72, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -3921,8 +4344,43 @@ export class GameEngine {
       ctx.fillStyle = '#00F0FF';
       ctx.font = 'bold 8px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('STUNNED!', b.x + b.width / 2, b.y - 8);
+      ctx.fillText('STUNNED!', cx, b.y - 8);
     }
+  }
+
+  private _renderBossBombs(ctx: CanvasRenderingContext2D) {
+    if (this._bossBombs.length === 0) return;
+    ctx.save();
+    for (const bomb of this._bossBombs) {
+      const ratio = Math.max(0, bomb.fuse / Math.max(0.1, bomb.maxFuse));
+      const blinkRate = ratio < 0.35 ? 26 : 12;
+      const hot = Math.sin(this._animTime * blinkRate) > 0;
+
+      // Pulsing blast-radius warning ring
+      ctx.strokeStyle = hot ? 'rgba(239, 68, 68, 0.75)' : 'rgba(251, 146, 60, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(Math.round(bomb.x), Math.round(bomb.y), bomb.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Iron bomb casing
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(Math.round(bomb.x), Math.round(bomb.y), 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = hot ? '#EF4444' : '#F59E0B';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Blinking core + spark fuse
+      ctx.fillStyle = hot ? '#FEF08A' : '#EF4444';
+      ctx.fillRect(Math.round(bomb.x - 2), Math.round(bomb.y - 2), 4, 4);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(Math.round(bomb.x - 1), Math.round(bomb.y - 9), 2, 3);
+    }
+    ctx.restore();
   }
 
   private _renderGhostTrails(ctx: CanvasRenderingContext2D) {
@@ -4557,8 +5015,12 @@ export class GameEngine {
           ? {
               name: this.boss.def.name,
               title: this.boss.def.title,
+              archetypeLabel: this.boss.def.archetypeLabel,
               hp: this.boss.hp,
               maxHp: this.boss.maxHp,
+              armorHp: this.boss.armorHp,
+              armorMaxHp: this.boss.armorMaxHp,
+              isBlocking: this.boss.isBlocking,
               shieldActive: this.boss.shieldActive,
               shieldHp: this.boss.shieldHp,
               shieldMaxHp: this.boss.shieldMaxHp,
