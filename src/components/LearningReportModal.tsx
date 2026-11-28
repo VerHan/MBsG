@@ -1,7 +1,7 @@
 // ============================================================
 // RIFTBOUND: SLAYER CORPS — Learning Report & Leaderboard Modal
-// Displays student accuracy per category, recent attempts,
-// Firebase cloud sync status, and optional Firebase setup UI.
+// Bright white educational progress report displaying student
+// accuracy per category, recent answers, and leaderboard.
 // ============================================================
 
 import { useEffect, useMemo, useState } from 'react';
@@ -91,15 +91,17 @@ export function LearningReportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-abyss-950/85 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border-2 border-mana-cyan bg-abyss-900 p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-6">
         {/* Header */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-ancient-stone pb-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-mana-cyan" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="flex items-center gap-2.5">
+            <BarChart3 className="h-5 w-5 text-sky-600" />
             <div>
-              <h2 className="font-pixel text-sm text-white">CATATAN PROGRES BELAJAR</h2>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <h2 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+                Catatan Progres Belajar
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
                 {student
                   ? `Siswa: ${student.username}${student.className ? ` (${student.className})` : ''}`
                   : 'Belum ada profil siswa aktif'}
@@ -111,10 +113,10 @@ export function LearningReportModal({
             <button
               type="button"
               onClick={() => setShowConfig((s) => !s)}
-              className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[10px] font-bold ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 isFirebaseConfigured()
-                  ? 'border-loot-green/60 bg-loot-green/10 text-loot-green'
-                  : 'border-slayer-orange/60 bg-slayer-orange/10 text-slayer-orange'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
               }`}
             >
               {isFirebaseConfigured() ? (
@@ -130,7 +132,8 @@ export function LearningReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="border border-ancient-stone p-1.5 text-slate-300 hover:border-slayer-red hover:text-slayer-red"
+              aria-label="Tutup catatan progres"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
             >
               <X className="h-4 w-4" />
             </button>
@@ -141,15 +144,15 @@ export function LearningReportModal({
         {showConfig && (
           <form
             onSubmit={handleSaveFirebase}
-            className="mb-4 border border-mana-purple/60 bg-abyss-950 p-3.5 text-xs"
+            className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
           >
-            <div className="mb-2 flex items-center gap-1.5 font-bold text-mana-purple">
-              <Database className="h-4 w-4" /> Konfigurasi Firebase Firestore (Opsional)
+            <div className="mb-2 flex items-center gap-1.5 font-bold text-slate-900">
+              <Database className="h-4 w-4 text-sky-600" /> Konfigurasi Firebase Firestore (Opsional)
             </div>
-            <p className="mb-3 text-[11px] text-slate-400">
+            <p className="mb-3 text-xs text-slate-600">
               Tempel konfigurasi Web App dari Firebase Console (atau isi lewat file{' '}
-              <code>.env</code>). Progres siswa akan otomatis tersimpan ke koleksi{' '}
-              <code>students</code> di Firestore.
+              <code className="rounded bg-white px-1 py-0.5 text-sky-700">.env</code>). Progres siswa akan otomatis tersimpan ke koleksi{' '}
+              <code className="rounded bg-white px-1 py-0.5 text-sky-700">students</code> di Firestore.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               <input
@@ -157,7 +160,7 @@ export function LearningReportModal({
                 placeholder="VITE_FIREBASE_API_KEY *"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                className="border border-ancient-stone bg-abyss-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-mana-cyan"
+                className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
                 required
               />
               <input
@@ -165,7 +168,7 @@ export function LearningReportModal({
                 placeholder="VITE_FIREBASE_PROJECT_ID *"
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                className="border border-ancient-stone bg-abyss-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-mana-cyan"
+                className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
                 required
               />
               <input
@@ -173,20 +176,20 @@ export function LearningReportModal({
                 placeholder="VITE_FIREBASE_AUTH_DOMAIN"
                 value={authDomain}
                 onChange={(e) => setAuthDomain(e.target.value)}
-                className="border border-ancient-stone bg-abyss-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-mana-cyan"
+                className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
               />
               <input
                 type="text"
                 placeholder="VITE_FIREBASE_APP_ID"
                 value={appId}
                 onChange={(e) => setAppId(e.target.value)}
-                className="border border-ancient-stone bg-abyss-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-mana-cyan"
+                className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
               />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="submit"
-                className="border border-loot-green bg-loot-green/15 px-3 py-1 font-bold text-loot-green hover:bg-loot-green/25"
+                className="rounded-lg bg-emerald-600 px-3.5 py-2 font-bold text-white hover:bg-emerald-700"
               >
                 Simpan &amp; Hubungkan Firebase
               </button>
@@ -202,7 +205,7 @@ export function LearningReportModal({
                     setShowConfig(false);
                     onFirebaseConfigChanged?.();
                   }}
-                  className="border border-slayer-red/60 px-3 py-1 text-slayer-red hover:bg-slayer-red/10"
+                  className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-700 hover:bg-rose-100"
                 >
                   Hapus Config Lokal
                 </button>
@@ -214,54 +217,56 @@ export function LearningReportModal({
         {/* Student Stats Summary */}
         {student && (
           <>
-            <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="border border-ancient-stone bg-abyss-950 p-3">
-                <div className="text-[10px] text-slate-400">AKURASI JAWABAN</div>
-                <div className="mt-1 font-pixel text-base text-loot-green">{accuracy}%</div>
+            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-[11px] font-medium text-slate-500">Akurasi Jawaban</div>
+                <div className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                  {accuracy}%
+                </div>
               </div>
-              <div className="border border-ancient-stone bg-abyss-950 p-3">
-                <div className="text-[10px] text-slate-400">SOAL BENAR</div>
-                <div className="mt-1 font-pixel text-base text-mana-cyan">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-[11px] font-medium text-slate-500">Soal Benar</div>
+                <div className="mt-1 font-mono text-xl font-bold text-sky-700 tabular-nums">
                   {student.puzzlesCorrect}/{student.puzzlesAttempted}
                 </div>
               </div>
-              <div className="border border-ancient-stone bg-abyss-950 p-3">
-                <div className="text-[10px] text-slate-400">TOTAL KILLS</div>
-                <div className="mt-1 font-pixel text-base text-slayer-orange">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-[11px] font-medium text-slate-500">Total Kills</div>
+                <div className="mt-1 font-mono text-xl font-bold text-amber-700 tabular-nums">
                   {student.totalKills}
                 </div>
               </div>
-              <div className="border border-ancient-stone bg-abyss-950 p-3">
-                <div className="text-[10px] text-slate-400">SHARDS / STAGE</div>
-                <div className="mt-1 font-pixel text-sm text-loot-gold">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-[11px] font-medium text-slate-500">Shards · Stage</div>
+                <div className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
                   {student.totalShards} · {student.completedStages.length}/3
                 </div>
               </div>
             </div>
 
             {/* Category Breakdown */}
-            <div className="mb-4 grid gap-4 md:grid-cols-2">
-              <div className="border border-ancient-stone bg-abyss-950 p-3.5">
-                <div className="mb-2 text-xs font-bold text-mana-cyan">
-                  PENGUASAAN PER MATERI
+            <div className="mb-5 grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mb-2.5 text-xs font-bold text-slate-900">
+                  Penguasaan per Materi
                 </div>
                 {categoryStats.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">
-                    Belum ada soal yang dijawab. Buka Encrypted Chest di dalam game!
+                  <p className="text-xs text-slate-500">
+                    Belum ada soal yang dijawab. Buka chest soal di dalam game!
                   </p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {categoryStats.map((cat) => (
-                      <div key={cat.category} className="text-[11px]">
-                        <div className="mb-0.5 flex justify-between">
-                          <span className="text-slate-200">{cat.category}</span>
-                          <span className="text-loot-gold">
+                      <div key={cat.category} className="text-xs">
+                        <div className="mb-1 flex justify-between tabular-nums">
+                          <span className="font-medium text-slate-700">{cat.category}</span>
+                          <span className="font-semibold text-sky-700">
                             {cat.correct}/{cat.attempted} ({cat.pct}%)
                           </span>
                         </div>
-                        <div className="h-1.5 w-full bg-abyss-900">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                           <div
-                            className="h-full bg-mana-cyan"
+                            className="h-full rounded-full bg-sky-600"
                             style={{ width: `${cat.pct}%` }}
                           />
                         </div>
@@ -272,28 +277,30 @@ export function LearningReportModal({
               </div>
 
               {/* Recent Answer Log */}
-              <div className="border border-ancient-stone bg-abyss-950 p-3.5">
-                <div className="mb-2 text-xs font-bold text-slate-200">
-                  RIWAYAT JAWABAN TERBARU
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mb-2.5 text-xs font-bold text-slate-900">
+                  Riwayat Jawaban Terbaru
                 </div>
                 {student.recentAnswers.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">Belum ada riwayat jawaban.</p>
+                  <p className="text-xs text-slate-500">Belum ada riwayat jawaban.</p>
                 ) : (
-                  <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
+                  <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1 text-xs">
                     {student.recentAnswers.slice(0, 12).map((log, idx) => (
                       <li
                         key={`${log.questionId}_${idx}`}
-                        className="flex items-center justify-between border-b border-ancient-stone/50 pb-1"
+                        className="flex items-center justify-between border-b border-slate-200/70 pb-1.5"
                       >
-                        <span className="flex items-center gap-1.5 text-slate-300">
+                        <span className="flex items-center gap-1.5 text-slate-700">
                           {log.correct ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-loot-green" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                           ) : (
-                            <XCircle className="h-3.5 w-3.5 text-slayer-red" />
+                            <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
                           )}
-                          {log.questionId} · {log.category}
+                          <span>
+                            {log.questionId} · {log.category}
+                          </span>
                         </span>
-                        <span className="text-[10px] uppercase text-slate-500">
+                        <span className="text-[11px] font-medium capitalize text-slate-500">
                           {log.difficulty}
                         </span>
                       </li>
@@ -306,31 +313,31 @@ export function LearningReportModal({
         )}
 
         {/* Leaderboard */}
-        <div className="border border-ancient-stone bg-abyss-950 p-3.5">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-loot-gold">
-              <Trophy className="h-4 w-4" /> PAPAN SKOR SISWA
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+              <Trophy className="h-4 w-4 text-amber-600" /> Papan Skor Siswa
             </span>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[11px] text-slate-500">
               Sumber: {lbSource === 'firebase' ? 'Firebase Firestore (Cloud)' : 'Perangkat Lokal'}
             </span>
           </div>
           {leaderboard.length === 0 ? (
-            <p className="text-[11px] text-slate-500">Belum ada data siswa.</p>
+            <p className="text-xs text-slate-500">Belum ada data siswa.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[11px]">
-                <thead>
-                  <tr className="border-b border-ancient-stone text-slate-400">
-                    <th className="py-1 pr-2">#</th>
-                    <th className="py-1 pr-2">Username</th>
-                    <th className="py-1 pr-2">Kelas</th>
-                    <th className="py-1 pr-2">Benar</th>
-                    <th className="py-1 pr-2">Akurasi</th>
-                    <th className="py-1">Kills</th>
+            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">#</th>
+                    <th className="px-3 py-2 font-semibold">Username</th>
+                    <th className="px-3 py-2 font-semibold">Kelas</th>
+                    <th className="px-3 py-2 font-semibold">Benar</th>
+                    <th className="px-3 py-2 font-semibold">Akurasi</th>
+                    <th className="px-3 py-2 font-semibold">Kills</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100 tabular-nums">
                   {leaderboard.map((row, idx) => {
                     const rowAcc =
                       row.puzzlesAttempted > 0
@@ -340,18 +347,16 @@ export function LearningReportModal({
                     return (
                       <tr
                         key={row.usernameKey}
-                        className={`border-b border-ancient-stone/40 ${
-                          isSelf ? 'bg-mana-cyan/10 text-mana-cyan font-semibold' : 'text-slate-300'
-                        }`}
+                        className={isSelf ? 'bg-sky-50 font-semibold text-sky-900' : 'text-slate-700'}
                       >
-                        <td className="py-1.5 pr-2">{idx + 1}</td>
-                        <td className="py-1.5 pr-2">{row.username}</td>
-                        <td className="py-1.5 pr-2">{row.className || '-'}</td>
-                        <td className="py-1.5 pr-2">
+                        <td className="px-3 py-2">{idx + 1}</td>
+                        <td className="px-3 py-2">{row.username}</td>
+                        <td className="px-3 py-2">{row.className || '-'}</td>
+                        <td className="px-3 py-2">
                           {row.puzzlesCorrect}/{row.puzzlesAttempted}
                         </td>
-                        <td className="py-1.5 pr-2 text-loot-green">{rowAcc}%</td>
-                        <td className="py-1.5">{row.totalKills}</td>
+                        <td className="px-3 py-2 font-semibold text-emerald-700">{rowAcc}%</td>
+                        <td className="px-3 py-2">{row.totalKills}</td>
                       </tr>
                     );
                   })}

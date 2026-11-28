@@ -57,7 +57,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Action Platformer',
     status: 'playable',
     artworkKey: 'riftbound',
-    accentColor: '#38BDF8',
+    accentColor: '#0284C7',
     summary:
       'Jelajahi 3 stage prosedural, buka 30 chest soal per stage untuk mengumpulkan energi dan 1 senjata langka, lalu kalahkan 10 variasi Boss penjaga gerbang.',
     learningTopics: [
@@ -78,7 +78,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Puzzle RPG',
     status: 'coming_soon',
     artworkKey: 'math_quest',
-    accentColor: '#F59E0B',
+    accentColor: '#B45309',
     summary:
       'Tempa artefak bintang dengan menyeimbangkan rasio pecahan, menyusun persamaan aljabar, dan menghitung luas serta volume bangun ruang secara interaktif.',
     learningTopics: [
@@ -99,7 +99,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Strategy Defense',
     status: 'coming_soon',
     artworkKey: 'bio_lab',
-    accentColor: '#10B981',
+    accentColor: '#059669',
     summary:
       'Lindungi benteng sel dari serangan patogen sambil mengatur fungsi mitokondria, kloroplas, membran sel, dan aliran nutrisi dalam organisme hidup.',
     learningTopics: [
@@ -120,7 +120,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Story Adventure',
     status: 'coming_soon',
     artworkKey: 'chrono_lexicon',
-    accentColor: '#EAB308',
+    accentColor: '#A16207',
     summary:
       'Perbaiki garis waktu perpustakaan kuno dengan memilih struktur kalimat tenses yang tepat, memecahkan teka-teki kosakata, dan memahami teks cerita.',
     learningTopics: [
@@ -141,7 +141,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Arcade Lab Sim',
     status: 'coming_soon',
     artworkKey: 'atom_lab',
-    accentColor: '#A855F7',
+    accentColor: '#7C3AED',
     summary:
       'Gabungkan unsur kimia pada lintasan reaktor untuk membentuk molekul stabil, mengenali golongan tabel periodik, dan menyetarakan reaksi kimia.',
     learningTopics: [
@@ -162,7 +162,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     genre: 'Exploration Strategy',
     status: 'coming_soon',
     artworkKey: 'nusantara_voyage',
-    accentColor: '#F97316',
+    accentColor: '#C2410C',
     summary:
       'Berlayar menggunakan kapal Pinisi melintasi kepulauan Nusantara, mempelajari rute rempah, letak geografis provinsi, dan prinsip perdagangan maritim.',
     learningTopics: [

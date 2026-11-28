@@ -1,5 +1,5 @@
 // ============================================================
-// RIFTBOUND: SLAYER CORPS — Redesigned Detailed Entry Lobby
+// RIFTBOUND: SLAYER CORPS — Bright White Educational Entry Lobby
 // Guides students step-by-step from arrival:
 //   1. Student Identity & Progress Sync
 //   2. Per-Stage Study Guide (Panduan Materi) + Stage Launch
@@ -63,28 +63,32 @@ const STAGE_META: Record<
     bossSummary: string;
     accentText: string;
     accentBorder: string;
+    stageLabelColor: string;
   }
 > = {
   stage_1: {
     cardTitle: 'Berpikir Komputasional',
     lockHint: '',
     bossSummary: '1 Boss Acak (Colossus / Lompat Slam / Bomber / Agresif)',
-    accentText: 'text-amber-300',
-    accentBorder: 'border-amber-500/40 hover:border-amber-400',
+    accentText: 'text-amber-700',
+    accentBorder: 'border-amber-200 hover:border-amber-400',
+    stageLabelColor: 'text-amber-700',
   },
   stage_2: {
     cardTitle: 'Gerbang Logika & Boolean',
     lockHint: 'Selesaikan Stage 1 terlebih dahulu untuk membuka.',
     bossSummary: '1 Boss Acak (Armored / Blocker / Ranged / Forge Titan)',
-    accentText: 'text-sky-300',
-    accentBorder: 'border-sky-500/40 hover:border-sky-400',
+    accentText: 'text-sky-700',
+    accentBorder: 'border-sky-200 hover:border-sky-400',
+    stageLabelColor: 'text-sky-700',
   },
   stage_3: {
     cardTitle: 'Sistem Biner & Heksadesimal',
     lockHint: 'Selesaikan Stage 2 terlebih dahulu untuk membuka.',
     bossSummary: '1 Boss Acak (Terbang / Ranged / Agresif / Aetherion)',
-    accentText: 'text-purple-300',
-    accentBorder: 'border-purple-500/40 hover:border-purple-400',
+    accentText: 'text-violet-700',
+    accentBorder: 'border-violet-200 hover:border-violet-400',
+    stageLabelColor: 'text-violet-700',
   },
 };
 
@@ -151,7 +155,7 @@ export function TitleScreen({
         setLoginMsg(`Profil dimuat lokal (Cloud sync error: ${syncError}).`);
       } else {
         setLoginMsg(
-          `Profil "${profile.username}" aktif & tersimpan di perangkat ini. Selamat bermain!`
+          `Profil "${profile.username}" aktif & tersimpan di perangkat ini. Selamat belajar!`
         );
       }
       return profile;
@@ -202,14 +206,14 @@ export function TitleScreen({
   const fbConfigured = isFirebaseConfigured();
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#090D16] text-slate-100">
-      {/* Compact Game Lobby Navigation Strip */}
-      <div className="border-b border-slate-800/90 bg-[#0B0F1A]">
+    <div className="min-h-[100dvh] w-full bg-[#F8FAFC] text-slate-900">
+      {/* Compact White Lobby Navigation Strip */}
+      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <button
             type="button"
             onClick={onBackToPlatform}
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:text-white whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             Kembali ke MBsG Platform
@@ -219,7 +223,7 @@ export function TitleScreen({
             <button
               type="button"
               onClick={() => onOpenStudyGuide('stage_1')}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 whitespace-nowrap shrink-0"
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
               Panduan Materi
@@ -227,19 +231,19 @@ export function TitleScreen({
             <button
               type="button"
               onClick={onOpenReport}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 whitespace-nowrap shrink-0"
             >
-              <BarChart3 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <BarChart3 className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               Catatan Progres
             </button>
             <button
               type="button"
               onClick={() => setShowFbSetup((v) => !v)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 whitespace-nowrap shrink-0"
             >
               {fbConfigured ? (
                 <>
-                  <Cloud className="h-3.5 w-3.5 text-sky-400" /> Cloud Aktif
+                  <Cloud className="h-3.5 w-3.5 text-sky-600" /> Cloud Aktif
                 </>
               ) : (
                 <>
@@ -251,7 +255,7 @@ export function TitleScreen({
               <button
                 type="button"
                 onClick={handleInstall}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 Install App
@@ -264,26 +268,26 @@ export function TitleScreen({
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
         {/* Optional Collapsible Firestore Config Panel */}
         {showFbSetup && (
-          <section className="rounded-xl border border-slate-700 bg-[#111726] p-5 text-xs">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-bold text-white">
-                <Database className="h-4 w-4 text-sky-400" />
+              <div className="flex items-center gap-2 font-bold text-slate-900">
+                <Database className="h-4 w-4 text-sky-600" />
                 <span>Pengaturan Sinkronisasi Cloud (Firebase Firestore)</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFbSetup(false)}
-                className="text-slate-400 hover:text-white"
+                className="font-medium text-slate-500 hover:text-slate-900"
               >
                 Tutup
               </button>
             </div>
 
             <form onSubmit={handleSaveAndTestFirestore} className="mt-3 space-y-3">
-              <p className="text-slate-400">
+              <p className="text-slate-600">
                 Opsional untuk sekolah/guru: masukkan konfigurasi Firebase Web App agar progres
                 stage dan nilai chest siswa tersimpan lintas perangkat di koleksi{' '}
-                <code className="text-sky-300">students</code>.
+                <code className="rounded bg-slate-100 px-1 py-0.5 text-sky-700">students</code>.
               </p>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <input
@@ -291,7 +295,7 @@ export function TitleScreen({
                   placeholder="VITE_FIREBASE_API_KEY *"
                   value={fbApiKey}
                   onChange={(e) => setFbApiKey(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-700 bg-[#0B0F19] px-3 text-xs text-white outline-none focus:border-sky-500"
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
                   required
                 />
                 <input
@@ -299,7 +303,7 @@ export function TitleScreen({
                   placeholder="VITE_FIREBASE_PROJECT_ID *"
                   value={fbProjectId}
                   onChange={(e) => setFbProjectId(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-700 bg-[#0B0F19] px-3 text-xs text-white outline-none focus:border-sky-500"
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
                   required
                 />
                 <input
@@ -307,21 +311,21 @@ export function TitleScreen({
                   placeholder="VITE_FIREBASE_AUTH_DOMAIN"
                   value={fbAuthDomain}
                   onChange={(e) => setFbAuthDomain(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-700 bg-[#0B0F19] px-3 text-xs text-white outline-none focus:border-sky-500"
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
                 />
                 <input
                   type="text"
                   placeholder="VITE_FIREBASE_APP_ID"
                   value={fbAppId}
                   onChange={(e) => setFbAppId(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-700 bg-[#0B0F19] px-3 text-xs text-white outline-none focus:border-sky-500"
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="submit"
                   disabled={fbTesting}
-                  className="min-h-[38px] rounded-lg bg-emerald-500 px-4 py-1.5 font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="min-h-[38px] rounded-lg bg-emerald-600 px-4 py-1.5 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {fbTesting ? 'Menguji Koneksi...' : 'Simpan & Tes Koneksi'}
                 </button>
@@ -336,13 +340,13 @@ export function TitleScreen({
                       setFbAppId('');
                       setFbStatus({ ok: false, msg: 'Konfigurasi lokal dihapus.' });
                     }}
-                    className="min-h-[38px] rounded-lg border border-rose-500/50 px-3 py-1.5 text-rose-400 hover:bg-rose-500/10"
+                    className="min-h-[38px] rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
                   >
                     Putuskan Config
                   </button>
                 )}
                 {fbStatus && (
-                  <span className={fbStatus.ok ? 'text-emerald-400' : 'text-rose-400'}>
+                  <span className={fbStatus.ok ? 'font-medium text-emerald-700' : 'font-medium text-rose-700'}>
                     {fbStatus.msg}
                   </span>
                 )}
@@ -351,67 +355,61 @@ export function TitleScreen({
           </section>
         )}
 
-        {/* Atmospheric Key-Art Hero Banner */}
-        <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#101624]">
-          <img
-            src={riftboundHeroArt}
-            alt="Riftbound: Slayer Corps Key Art"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover object-right opacity-70"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#090D16] via-[#090D16]/90 to-[#090D16]/35" />
-
-          <div className="relative z-10 max-w-2xl p-6 sm:p-8 lg:p-10">
-            <div className="flex items-center gap-3">
-              {/* Custom inline SVG Slayer Corps Crest */}
-              <svg
-                viewBox="0 0 40 40"
-                className="h-11 w-11 shrink-0"
-                aria-hidden="true"
-                fill="none"
-              >
-                <rect
-                  x="2"
-                  y="2"
-                  width="36"
-                  height="36"
-                  rx="8"
-                  fill="#0B1120"
-                  stroke="#38BDF8"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M20 7L30 13V23C30 28.2 25.5 31.8 20 33.5C14.5 31.8 10 28.2 10 23V13L20 7Z"
-                  fill="#172033"
-                  stroke="#F97316"
-                  strokeWidth="1.8"
-                />
-                <path d="M14 19H26L23 23H17L14 19Z" fill="#00F0FF" />
-                <path d="M20 11V17" stroke="#FACC15" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-              <div>
-                <div className="text-xs font-semibold text-sky-400">
-                  MBsG Informatika · 3 Stage Prosedural · 90 Soal Chest · 10 Variasi Boss
+        {/* Crisp White 2-Column Educational Course Hero */}
+        <section className="grid items-stretch gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-12">
+          <div className="flex flex-col justify-between lg:col-span-7">
+            <div>
+              <div className="flex items-center gap-3.5">
+                {/* Custom inline SVG Slayer Corps Crest (Light Edition) */}
+                <svg
+                  viewBox="0 0 40 40"
+                  className="h-11 w-11 shrink-0"
+                  aria-hidden="true"
+                  fill="none"
+                >
+                  <rect
+                    x="2"
+                    y="2"
+                    width="36"
+                    height="36"
+                    rx="8"
+                    fill="#F0F9FF"
+                    stroke="#0284C7"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M20 7L30 13V23C30 28.2 25.5 31.8 20 33.5C14.5 31.8 10 28.2 10 23V13L20 7Z"
+                    fill="#FFFFFF"
+                    stroke="#EA580C"
+                    strokeWidth="1.8"
+                  />
+                  <path d="M14 19H26L23 23H17L14 19Z" fill="#0284C7" />
+                  <path d="M20 11V17" stroke="#D97706" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-sky-700">
+                    MBsG Informatika · 3 Stage Prosedural · 90 Soal Chest · 10 Variasi Boss
+                  </div>
+                  <h1 className="mt-1 font-pixel text-sm leading-snug text-slate-900 sm:text-lg">
+                    RIFTBOUND: <span className="text-sky-600">SLAYER CORPS</span>
+                  </h1>
                 </div>
-                <h1 className="mt-1 font-pixel text-sm leading-snug text-white sm:text-lg md:text-xl">
-                  RIFTBOUND: <span className="text-sky-400">SLAYER CORPS</span>
-                </h1>
               </div>
-            </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-slate-200">
-              Hadapi monster dan 1 Boss penjaga di akhir setiap stage. Pelajari{' '}
-              <strong className="text-white">Panduan Materi</strong> terlebih dahulu agar kamu
-              siap menjawab 30 chest soal untuk memulihkan HP/Energi dan menemukan 1 Senjata Langka
-              di setiap stage.
-            </p>
+              <p className="mt-4 text-sm leading-relaxed text-slate-600">
+                Pelajari <strong className="text-slate-900">Panduan Materi</strong> tiap stage
+                terlebih dahulu agar kamu siap menjawab 30 chest soal Informatika untuk memulihkan
+                HP/Energi, menemukan 1 Senjata Langka, dan menaklukkan 1 Boss penjaga di akhir
+                setiap stage.
+              </p>
+            </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 data-start="true"
                 onClick={() => ensureStudentThenRun(onStartWithLore)}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-orange-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-orange-400 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 whitespace-nowrap shrink-0"
               >
                 <Play className="h-4 w-4 shrink-0 fill-current" />
                 Mulai Stage 1 (+ Cerita)
@@ -419,49 +417,58 @@ export function TitleScreen({
               <button
                 type="button"
                 onClick={() => ensureStudentThenRun(() => onStartMode('stage_1'))}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-sky-400/60 bg-slate-950/75 px-4 py-3 text-sm font-semibold text-sky-300 transition hover:border-sky-300 hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-sky-500 hover:text-sky-700 whitespace-nowrap shrink-0"
               >
-                <Swords className="h-4 w-4 shrink-0" />
+                <Swords className="h-4 w-4 shrink-0 text-sky-600" />
                 Langsung Main Stage 1
               </button>
             </div>
           </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:col-span-5">
+            <img
+              src={riftboundHeroArt}
+              alt="Cuplikan dunia Riftbound: Slayer Corps"
+              referrerPolicy="no-referrer"
+              className="h-52 w-full object-cover sm:h-60 lg:h-full"
+            />
+          </div>
         </section>
 
         {/* STEP 1: Student Profile & Progress */}
-        <section className="rounded-xl border border-slate-800 bg-[#111726] p-5 sm:p-6">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-bold text-white">
-                <UserCheck className="h-4 w-4 text-sky-400" />
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <UserCheck className="h-4 w-4 text-sky-600" />
                 <span>01. Isi Identitas Siswa</span>
               </h2>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-600">
                 Masukkan nama/username agar progres stage, senjata yang ditemukan, dan nilai soal
                 otomatis tersimpan.
               </p>
             </div>
 
             {student && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
                 <span>
                   Stage Selesai:{' '}
-                  <strong className="text-sky-400">{completedStages.length}/3</strong>
+                  <strong className="text-sky-700">{completedStages.length}/3</strong>
                 </span>
-                <span aria-hidden="true" className="text-slate-700">
+                <span aria-hidden="true" className="text-slate-300">
                   ·
                 </span>
                 <span>
                   Akurasi Soal:{' '}
-                  <strong className="text-emerald-400">
+                  <strong className="text-emerald-700">
                     {student.puzzlesCorrect}/{student.puzzlesAttempted} ({accuracy}%)
                   </strong>
                 </span>
-                <span aria-hidden="true" className="text-slate-700">
+                <span aria-hidden="true" className="text-slate-300">
                   ·
                 </span>
                 <span>
-                  Total Kills: <strong className="text-amber-300">{student.totalKills}</strong>
+                  Total Kills: <strong className="text-amber-700">{student.totalKills}</strong>
                 </span>
               </div>
             )}
@@ -469,7 +476,7 @@ export function TitleScreen({
 
           <form onSubmit={handleLoginSubmit} className="mt-4 grid gap-3 sm:grid-cols-12">
             <div className="sm:col-span-5">
-              <label htmlFor="student-username" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="student-username" className="mb-1 block text-xs font-semibold text-slate-700">
                 Nama / Username Siswa
               </label>
               <input
@@ -478,11 +485,11 @@ export function TitleScreen({
                 placeholder="Contoh: Budi_10"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-[#0B0F19] px-3.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-sky-500"
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
               />
             </div>
             <div className="sm:col-span-4">
-              <label htmlFor="student-class" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="student-class" className="mb-1 block text-xs font-semibold text-slate-700">
                 Kelas (Opsional)
               </label>
               <input
@@ -491,31 +498,31 @@ export function TitleScreen({
                 placeholder="Contoh: VIII A / X RPL 1"
                 value={classInput}
                 onChange={(e) => setClassInput(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-[#0B0F19] px-3.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-sky-500"
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
               />
             </div>
             <div className="flex items-end sm:col-span-3">
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[44px] w-full rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50 sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 sm:text-sm"
               >
                 {saving ? 'Menyimpan...' : student ? 'Simpan / Ganti Profil' : 'Aktifkan Profil'}
               </button>
             </div>
           </form>
 
-          {loginMsg && <p className="mt-3 text-xs font-medium text-amber-300">{loginMsg}</p>}
+          {loginMsg && <p className="mt-3 text-xs font-semibold text-emerald-700">{loginMsg}</p>}
         </section>
 
         {/* STEP 2: 3 Stages with Per-Stage Study Guides */}
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-white sm:text-lg">
+              <h2 className="text-base font-bold text-slate-900 sm:text-lg">
                 02. Pelajari Materi &amp; Pilih Stage Petualangan
               </h2>
-              <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
+              <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
                 Baca panduan materi tiap stage sebelum bermain agar kamu lancar menjawab 30 chest
                 soal dan menaklukkan Boss.
               </p>
@@ -533,21 +540,21 @@ export function TitleScreen({
               return (
                 <article
                   key={stageKey}
-                  className={`flex flex-col rounded-xl border bg-[#111726] p-5 transition ${
-                    unlocked ? meta.accentBorder : 'border-slate-800/80 opacity-80'
+                  className={`flex flex-col rounded-xl border bg-white p-5 shadow-sm transition ${
+                    unlocked ? meta.accentBorder : 'border-slate-200 bg-slate-50/70'
                   }`}
                 >
                   {/* Stage Header */}
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-bold text-slate-300">
+                    <span className={`font-mono font-bold ${meta.stageLabelColor}`}>
                       STAGE {guide.stageNumber}
                     </span>
                     {cleared ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Selesai · Tersimpan
                       </span>
                     ) : unlocked ? (
-                      <span className="font-semibold text-sky-400">Terbuka</span>
+                      <span className="font-semibold text-sky-700">Terbuka</span>
                     ) : (
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
                         <Lock className="h-3.5 w-3.5" /> Terkunci
@@ -558,26 +565,26 @@ export function TitleScreen({
                   <h3 className={`mt-2 text-base font-bold ${meta.accentText}`}>
                     {meta.cardTitle}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {unlocked ? guide.intro : meta.lockHint}
                   </p>
 
                   {/* Key topics preview */}
-                  <div className="mt-3.5 space-y-1.5 border-t border-slate-800/80 pt-3 text-xs text-slate-400">
-                    <div className="font-semibold text-slate-300">Materi di 30 Chest Stage Ini:</div>
+                  <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                    <div className="font-semibold text-slate-800">Materi di 30 Chest Stage Ini:</div>
                     <ul className="space-y-1">
                       {guide.topics.map((t) => (
-                        <li key={t.title} className="truncate text-[11px] text-slate-400">
+                        <li key={t.title} className="truncate text-[11px] text-slate-600">
                           • {t.title.replace(/^\d+\.\s*/, '')}
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="mt-3 text-[11px] text-slate-400">
-                    <strong className="text-slate-300">Boss:</strong> {meta.bossSummary}
+                  <div className="mt-3 text-[11px] text-slate-500">
+                    <strong className="text-slate-700">Boss:</strong> {meta.bossSummary}
                     {cleared && bestKills !== undefined && (
-                      <span className="mt-1 block font-mono text-amber-300 tabular-nums">
+                      <span className="mt-1 block font-mono font-semibold text-amber-700 tabular-nums">
                         Rekor Kills Stage Ini: {bestKills}
                       </span>
                     )}
@@ -588,7 +595,7 @@ export function TitleScreen({
                     <button
                       type="button"
                       onClick={() => onOpenStudyGuide(stageKey)}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:border-sky-400 hover:text-white whitespace-nowrap"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-100 whitespace-nowrap"
                     >
                       <BookOpen className="h-3.5 w-3.5 shrink-0" />
                       Panduan Materi
@@ -597,7 +604,7 @@ export function TitleScreen({
                       type="button"
                       disabled={!unlocked}
                       onClick={() => ensureStudentThenRun(() => onStartMode(stageKey))}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 whitespace-nowrap"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 whitespace-nowrap"
                     >
                       {unlocked ? (
                         <>
@@ -624,12 +631,12 @@ export function TitleScreen({
             <button
               type="button"
               onClick={() => ensureStudentThenRun(() => onStartMode('survival'))}
-              className="flex items-start gap-3.5 rounded-xl border border-slate-800 bg-[#111726] p-4 text-left transition hover:border-rose-500/60"
+              className="flex items-start gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-rose-400"
             >
-              <Timer className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+              <Timer className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
               <div>
-                <div className="text-sm font-bold text-white">Mode Latihan: Survival (45s)</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                <div className="text-sm font-bold text-slate-900">Mode Latihan: Survival (45s)</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   Bertahan di arena bertingkat dengan Emergency Shield Terminal (Soal Stage 1).
                 </p>
               </div>
@@ -638,32 +645,32 @@ export function TitleScreen({
             <button
               type="button"
               onClick={() => ensureStudentThenRun(() => onStartMode('defense'))}
-              className="flex items-start gap-3.5 rounded-xl border border-slate-800 bg-[#111726] p-4 text-left transition hover:border-sky-500/60"
+              className="flex items-start gap-3.5 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-sky-400"
             >
-              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
+              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
               <div>
-                <div className="text-sm font-bold text-white">Mode Latihan: Hold the Fort</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                <div className="text-sm font-bold text-slate-900">Mode Latihan: Hold the Fort</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   Lindungi Pylon dengan Barricade &amp; Repair Turret (Soal Stage 2).
                 </p>
               </div>
             </button>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#111726] p-4 text-xs leading-relaxed text-slate-400 lg:col-span-5">
-            <div className="font-bold text-slate-200">Kontrol Bermain</div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600 shadow-sm lg:col-span-5">
+            <div className="font-bold text-slate-900">Kontrol Bermain</div>
             <p className="mt-1.5">
-              <strong className="text-slate-300">Desktop:</strong>{' '}
-              <code className="font-mono text-sky-300">A/D</code> Gerak ·{' '}
-              <code className="font-mono text-sky-300">Space/W</code> Lompat ·{' '}
-              <code className="font-mono text-sky-300">Shift</code> Dash ·{' '}
-              <code className="font-mono text-sky-300">J/LMB</code> Serang ·{' '}
-              <code className="font-mono text-sky-300">K/RMB</code> Skill ·{' '}
-              <code className="font-mono text-sky-300">E</code> Buka Chest ·{' '}
-              <code className="font-mono text-sky-300">I</code> Gear
+              <strong className="text-slate-800">Desktop:</strong>{' '}
+              <code className="font-mono font-semibold text-sky-700">A/D</code> Gerak ·{' '}
+              <code className="font-mono font-semibold text-sky-700">Space/W</code> Lompat ·{' '}
+              <code className="font-mono font-semibold text-sky-700">Shift</code> Dash ·{' '}
+              <code className="font-mono font-semibold text-sky-700">J/LMB</code> Serang ·{' '}
+              <code className="font-mono font-semibold text-sky-700">K/RMB</code> Skill ·{' '}
+              <code className="font-mono font-semibold text-sky-700">E</code> Buka Chest ·{' '}
+              <code className="font-mono font-semibold text-sky-700">I</code> Gear
             </p>
             <p className="mt-1">
-              <strong className="text-slate-300">Mobile:</strong> Analog 6-Arah Kiri (Gerak +
+              <strong className="text-slate-800">Mobile:</strong> Analog 6-Arah Kiri (Gerak +
               Lompat Arah) · Tombol Kanan: ATK / THRUST / JUMP 2x / DASH / VIAL / RELOAD.
             </p>
           </div>
