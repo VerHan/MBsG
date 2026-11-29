@@ -332,6 +332,166 @@ export const STAGE_STUDY_GUIDES: Record<StageKey, StageStudyGuide> = {
 
 export const STAGE_GUIDE_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
 
+export type StudyPageKind = 'overview' | 'lesson' | 'reference' | 'practice';
+
+export interface StudyBookPage {
+  id: string;
+  pageNumber: number;
+  totalPages: number;
+  kind: StudyPageKind;
+  shortTitle: string;
+  heading: string;
+  subtitle: string;
+  lessonIndex?: number;
+  topic?: StudyTopicBlock;
+}
+
+export interface StageVisualTheme {
+  accentHex: string;
+  accentText: string;
+  accentBg: string;
+  accentHoverBg: string;
+  accentSoftBg: string;
+  accentBorder: string;
+  progressBarBg: string;
+  label: string;
+}
+
+export const STAGE_STUDY_THEMES: Record<StageKey, StageVisualTheme> = {
+  stage_1: {
+    accentHex: '#B45309',
+    accentText: 'text-amber-700',
+    accentBg: 'bg-amber-600',
+    accentHoverBg: 'hover:bg-amber-700',
+    accentSoftBg: 'bg-amber-50',
+    accentBorder: 'border-amber-200',
+    progressBarBg: 'bg-amber-600',
+    label: 'Fondasi Logika & Algoritma',
+  },
+  stage_2: {
+    accentHex: '#0284C7',
+    accentText: 'text-sky-700',
+    accentBg: 'bg-sky-600',
+    accentHoverBg: 'hover:bg-sky-700',
+    accentSoftBg: 'bg-sky-50',
+    accentBorder: 'border-sky-200',
+    progressBarBg: 'bg-sky-600',
+    label: 'Sirkuit & Aljabar Boolean',
+  },
+  stage_3: {
+    accentHex: '#6D28D9',
+    accentText: 'text-violet-700',
+    accentBg: 'bg-violet-600',
+    accentHoverBg: 'hover:bg-violet-700',
+    accentSoftBg: 'bg-violet-50',
+    accentBorder: 'border-violet-200',
+    progressBarBg: 'bg-violet-600',
+    label: 'Representasi Bit & Memori',
+  },
+};
+
+/**
+ * Converts a StageStudyGuide into discrete, bite-sized workbook pages
+ * (Overview -> Individual Concept Lessons -> Reference Table -> Quick Check & Tips).
+ * Automatically scales whenever new stages or topics are added later.
+ */
+export function buildStagePages(guide: StageStudyGuide): StudyBookPage[] {
+  const rawPages: Omit<StudyBookPage, 'pageNumber' | 'totalPages'>[] = [
+    {
+      id: `${guide.stageKey}_overview`,
+      kind: 'overview',
+      shortTitle: 'Pengantar & Peta Misi',
+      heading: guide.subjectTopic,
+      subtitle: `${guide.stageTitle} · Peta Materi & Target Chest`,
+    },
+    ...guide.topics.map((topic, idx) => ({
+      id: `${guide.stageKey}_lesson_${idx + 1}`,
+      kind: 'lesson' as const,
+      shortTitle: topic.title.replace(/^\d+\.\s*/, ''),
+      heading: topic.title,
+      subtitle: `Materi Inti ${idx + 1} dari ${guide.topics.length} · ${guide.subjectTopic}`,
+      lessonIndex: idx,
+      topic,
+    })),
+    {
+      id: `${guide.stageKey}_reference`,
+      kind: 'reference',
+      shortTitle: 'Tabel Ringkas',
+      heading: guide.referenceTitle,
+      subtitle: `Lembar Contekan Cepat · Stage ${guide.stageNumber}`,
+    },
+    {
+      id: `${guide.stageKey}_practice`,
+      kind: 'practice',
+      shortTitle: 'Uji Cepat & Strategi',
+      heading: `Uji Cepat Pemahaman & Strategi Stage ${guide.stageNumber}`,
+      subtitle: 'Latihan 3 Soal Sebelum Membuka 30 Chest di Arena',
+    },
+  ];
+
+  const totalPages = rawPages.length;
+  return rawPages.map((p, i) => ({
+    ...p,
+    pageNumber: i + 1,
+    totalPages,
+  }));
+}
+
+export interface PageNavTarget {
+  stageKey: StageKey;
+  pageIndex: number;
+  changedStage: boolean;
+}
+
+/**
+ * Resolves Next/Previous page navigation within a stage, and seamlessly
+ * transitions across Stage 1 <-> Stage 2 <-> Stage 3 at chapter boundaries.
+ */
+export function getAdjacentPageTarget(
+  currentStage: StageKey,
+  currentPageIndex: number,
+  direction: 'prev' | 'next'
+): PageNavTarget | null {
+  const currentPages = buildStagePages(STAGE_STUDY_GUIDES[currentStage]);
+  const stageIdx = STAGE_GUIDE_ORDER.indexOf(currentStage);
+
+  if (direction === 'next') {
+    if (currentPageIndex + 1 < currentPages.length) {
+      return {
+        stageKey: currentStage,
+        pageIndex: currentPageIndex + 1,
+        changedStage: false,
+      };
+    }
+    if (stageIdx >= 0 && stageIdx + 1 < STAGE_GUIDE_ORDER.length) {
+      return {
+        stageKey: STAGE_GUIDE_ORDER[stageIdx + 1],
+        pageIndex: 0,
+        changedStage: true,
+      };
+    }
+    return null;
+  }
+
+  if (currentPageIndex - 1 >= 0) {
+    return {
+      stageKey: currentStage,
+      pageIndex: currentPageIndex - 1,
+      changedStage: false,
+    };
+  }
+  if (stageIdx > 0) {
+    const prevStage = STAGE_GUIDE_ORDER[stageIdx - 1];
+    const prevPages = buildStagePages(STAGE_STUDY_GUIDES[prevStage]);
+    return {
+      stageKey: prevStage,
+      pageIndex: prevPages.length - 1,
+      changedStage: true,
+    };
+  }
+  return null;
+}
+
 export function getStudyGuideForMode(mode: PlayableModeKey): StageStudyGuide {
   if (mode === 'stage_2' || mode === 'defense') return STAGE_STUDY_GUIDES.stage_2;
   if (mode === 'stage_3') return STAGE_STUDY_GUIDES.stage_3;

@@ -35,8 +35,8 @@ const GameCanvas = lazy(() =>
 const LearningReportModal = lazy(() =>
   import('./components/LearningReportModal').then((m) => ({ default: m.LearningReportModal }))
 );
-const StudyGuideModal = lazy(() =>
-  import('./components/StudyGuideModal').then((m) => ({ default: m.StudyGuideModal }))
+const StudyGuidePage = lazy(() =>
+  import('./components/StudyGuideModal').then((m) => ({ default: m.StudyGuidePage }))
 );
 const AdminDashboardModal = lazy(() =>
   import('./components/AdminDashboardModal').then((m) => ({ default: m.AdminDashboardModal }))
@@ -50,7 +50,7 @@ function ModuleLoadingFallback() {
   );
 }
 
-type Screen = 'platform' | 'title' | 'lore' | 'playing';
+type Screen = 'platform' | 'title' | 'study_guide' | 'lore' | 'playing';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(() => {
@@ -58,6 +58,7 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return 'playing';
       if (params.get('game') === 'riftbound') return 'title';
+      if (params.get('guide') === '1') return 'study_guide';
     }
     return 'platform';
   });
@@ -65,11 +66,15 @@ export default function App() {
   const [student, setStudent] = useState<StudentProgress | null>(() => getActiveStudentLocal());
   const [showReport, setShowReport] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
-  const [studyGuideStage, setStudyGuideStage] = useState<StageKey | null>(null);
+  const [studyGuideStage, setStudyGuideStage] = useState<StageKey>('stage_1');
+  const [studyReturnScreen, setStudyReturnScreen] = useState<'platform' | 'title'>('platform');
   const [, setConfigTick] = useState(0);
 
   useEffect(() => {
     document.body.dataset.state = screen;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }, [screen]);
 
   const studentRef = useRef<StudentProgress | null>(student);
@@ -145,6 +150,15 @@ export default function App() {
     []
   );
 
+  const handleOpenStudyGuidePage = useCallback(
+    (stage: StageKey, from: 'platform' | 'title') => {
+      setStudyGuideStage(stage);
+      setStudyReturnScreen(from);
+      setScreen('study_guide');
+    },
+    []
+  );
+
   return (
     <>
       {screen === 'platform' && (
@@ -154,13 +168,27 @@ export default function App() {
           onStudentLogout={handleLogout}
           onRecordAppVisit={handleRecordAppVisit}
           onOpenRiftbound={() => setScreen('title')}
-          onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
+          onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'platform')}
           onOpenReport={() => setShowReport(true)}
           onOpenAdmin={() => setShowAdmin(true)}
         />
       )}
 
       <Suspense fallback={<ModuleLoadingFallback />}>
+        {screen === 'study_guide' && (
+          <StudyGuidePage
+            initialStage={studyGuideStage}
+            closeLabel={
+              studyReturnScreen === 'title'
+                ? 'Kembali ke Riftbound'
+                : 'Kembali ke MBsG'
+            }
+            onClose={() => setScreen(studyReturnScreen)}
+            onPlayStage={(stageKey) => handleStartMode(stageKey)}
+            isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
+          />
+        )}
+
         {screen === 'lore' && (
           <LoreIntro
             onFinish={() => {
@@ -187,7 +215,7 @@ export default function App() {
             student={student}
             onStudentUpdate={setStudent}
             onOpenReport={() => setShowReport(true)}
-            onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
+            onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'title')}
             onBackToPlatform={() => setScreen('platform')}
             onStartWithLore={() => setScreen('lore')}
             onStartMode={handleStartMode}
@@ -196,22 +224,6 @@ export default function App() {
       </Suspense>
 
       <Suspense fallback={null}>
-        {studyGuideStage && (
-          <StudyGuideModal
-            initialStage={studyGuideStage}
-            onClose={() => setStudyGuideStage(null)}
-            onPlayStage={
-              screen === 'title'
-                ? (stageKey) => {
-                    setStudyGuideStage(null);
-                    handleStartMode(stageKey);
-                  }
-                : undefined
-            }
-            isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
-          />
-        )}
-
         {showReport && (
           <LearningReportModal
             student={student}

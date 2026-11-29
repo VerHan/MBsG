@@ -9,9 +9,12 @@ import {
   sanitizeExternalUrl,
 } from './platformCatalog';
 import {
+  buildStagePages,
+  getAdjacentPageTarget,
   getStudyGuideForMode,
   STAGE_GUIDE_ORDER,
   STAGE_STUDY_GUIDES,
+  STAGE_STUDY_THEMES,
 } from './studyGuides';
 
 test('MBsG platform catalog exposes Riftbound as playable alongside extensible multi-subject games with full profile metadata', () => {
@@ -82,17 +85,48 @@ test('filterPlatformGames accurately filters by subject and search query', () =>
   assert.equal(noMatch.length, 0);
 });
 
-test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with concepts, tables, quick checks, and tips', () => {
+test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page workbooks and cross-stage pagination', () => {
   assert.deepEqual(STAGE_GUIDE_ORDER, ['stage_1', 'stage_2', 'stage_3']);
 
   for (const key of STAGE_GUIDE_ORDER) {
     const guide = STAGE_STUDY_GUIDES[key];
     assert.ok(guide, `Missing guide for ${key}`);
+    assert.ok(STAGE_STUDY_THEMES[key], `Missing visual theme for ${key}`);
     assert.ok(guide.topics.length >= 4, `${key} should have >= 4 core topic blocks`);
     assert.ok(guide.referenceRows.length >= 5, `${key} should have >= 5 reference table rows`);
     assert.ok(guide.quickChecks.length >= 3, `${key} should have >= 3 quick-check flashcards`);
     assert.ok(guide.chestTips.length >= 3, `${key} should have >= 3 chest/boss tips`);
+
+    const pages = buildStagePages(guide);
+    assert.equal(pages.length, guide.topics.length + 3);
+    assert.equal(pages[0].kind, 'overview');
+    assert.equal(pages[1].kind, 'lesson');
+    assert.equal(pages[pages.length - 2].kind, 'reference');
+    assert.equal(pages[pages.length - 1].kind, 'practice');
+    assert.equal(pages[0].pageNumber, 1);
+    assert.equal(pages[pages.length - 1].pageNumber, pages.length);
   }
+
+  // Pagination stays inside Stage 1, crosses to Stage 2 at boundary, and stops at Stage 3 end
+  assert.equal(getAdjacentPageTarget('stage_1', 0, 'prev'), null);
+  assert.deepEqual(getAdjacentPageTarget('stage_1', 0, 'next'), {
+    stageKey: 'stage_1',
+    pageIndex: 1,
+    changedStage: false,
+  });
+  const s1Last = buildStagePages(STAGE_STUDY_GUIDES.stage_1).length - 1;
+  assert.deepEqual(getAdjacentPageTarget('stage_1', s1Last, 'next'), {
+    stageKey: 'stage_2',
+    pageIndex: 0,
+    changedStage: true,
+  });
+  assert.deepEqual(getAdjacentPageTarget('stage_2', 0, 'prev'), {
+    stageKey: 'stage_1',
+    pageIndex: s1Last,
+    changedStage: true,
+  });
+  const s3Last = buildStagePages(STAGE_STUDY_GUIDES.stage_3).length - 1;
+  assert.equal(getAdjacentPageTarget('stage_3', s3Last, 'next'), null);
 
   assert.equal(getStudyGuideForMode('stage_1').stageNumber, 1);
   assert.equal(getStudyGuideForMode('survival').stageNumber, 1);
