@@ -26,12 +26,14 @@ test('MBsG platform catalog exposes Riftbound as playable alongside extensible m
   assert.equal(riftbound.subject, 'Informatika');
   assert.equal(riftbound.questionCount, 90);
 
-  // Every catalog game must have complete editorial profile metadata
+  // Every catalog game must have complete editorial profile metadata, CP, and rules-only instructions
   for (const game of PLATFORM_GAMES) {
     assert.ok(game.title.length > 0);
     assert.ok(game.subjectFocus.length > 5);
     assert.ok(game.learningPurpose.length > 25);
+    assert.ok(game.cpStatement.length > 30, `Missing CP statement on ${game.id}`);
     assert.ok(game.learningObjectives.length >= 3);
+    assert.ok(game.gameRules.length >= 4, `Expected >= 4 rules on ${game.id}`);
     assert.ok(game.creator.length > 3);
     assert.ok(game.classroomNote.length > 15);
     assert.ok(game.learningTopics.length >= 3);
@@ -59,6 +61,8 @@ test('teacher media upload creates valid entries, merges to catalog, and sanitiz
   assert.equal(uploaded.isTeacherUploaded, true);
   assert.equal(uploaded.status, 'external');
   assert.equal(uploaded.learningTopics.length, 3);
+  assert.ok(uploaded.cpStatement.includes('IPA'));
+  assert.ok(uploaded.gameRules.length >= 3);
   assert.equal(uploaded.externalUrl, 'https://example.edu/lab-listrik');
 
   const merged = mergeCatalogGames(PLATFORM_GAMES, [uploaded]);

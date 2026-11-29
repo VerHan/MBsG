@@ -5,171 +5,48 @@
 // App Profile detailing learning purpose, objectives & actions.
 // ============================================================
 
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Compass, LogOut, Search, Upload, UserCheck } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Compass, LogOut, Search, Upload, UserCheck } from 'lucide-react';
 import type { StageKey, StudentProgress } from '../types';
 import {
   filterPlatformGames,
-  loadTeacherApps,
   mergeCatalogGames,
   PLATFORM_GAMES,
   PLATFORM_SUBJECTS,
-  saveTeacherApps,
-  type GameArtworkKey,
   type PlatformGameEntry,
   type PlatformSubject,
 } from '../data/platformCatalog';
-import {
-  fetchMergedTeacherApps,
-  saveTeacherAppWithSync,
-} from '../services/catalogSyncService';
 import { loginOrCreateStudent } from '../services/progressService';
 import { computeStudentScore, getDisplayClassName } from '../services/studentAnalytics';
-import { AppProfileModal } from './AppProfileModal';
+import { AppTileIcon } from './AppTileIcon';
 import { TeacherUploadModal } from './TeacherUploadModal';
 import { PWAInstallButton } from './PWAInstallButton';
 
-import riftboundIcon from '../assets/images/game_icon_riftbound_1795870108559.jpg';
-import mathQuestIcon from '../assets/images/game_icon_math_quest_1795870108544.jpg';
-import bioLabIcon from '../assets/images/game_icon_bio_lab_1795870110296.jpg';
-import chronoLexiconIcon from '../assets/images/game_icon_chrono_lexicon_1795870110753.jpg';
-import nusantaraIcon from '../assets/images/game_icon_nusantara_1795870110592.jpg';
-
-const ARTWORK_MAP: Partial<Record<GameArtworkKey, string>> = {
-  riftbound: riftboundIcon,
-  math_quest: mathQuestIcon,
-  bio_lab: bioLabIcon,
-  chrono_lexicon: chronoLexiconIcon,
-  nusantara_voyage: nusantaraIcon,
-};
-
 interface MBsGPlatformProps {
   student: StudentProgress | null;
+  teacherApps: PlatformGameEntry[];
   onStudentUpdate: (profile: StudentProgress) => void;
   onStudentLogout: () => void;
-  onRecordAppVisit: (app: {
-    appId: string;
-    appTitle: string;
-    subject: string;
-    totalStages: number;
-  }) => void;
-  onOpenRiftbound: () => void;
+  onSelectApp: (game: PlatformGameEntry) => void;
+  onPublishTeacherApp: (entry: PlatformGameEntry) => void;
   onOpenStudyGuide: (stage: StageKey) => void;
   onOpenReport: () => void;
   onOpenAdmin: () => void;
 }
 
-function AppTileIcon({
-  game,
-  sizeClass = 'aspect-square w-full',
-}: {
-  game: PlatformGameEntry;
-  sizeClass?: string;
-}) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const src = ARTWORK_MAP[game.artworkKey];
-
-  if (src && !imgFailed) {
-    return (
-      <div
-        className={`${sizeClass} overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100 shadow-sm`}
-      >
-        <img
-          src={src}
-          alt={`Ikon aplikasi ${game.title}`}
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-        />
-      </div>
-    );
-  }
-
-  // Bespoke clean scientific/academic SVG icon for Atom Lab & teacher-uploaded apps
-  if (game.artworkKey === 'atom_lab') {
-    return (
-      <div
-        className={`${sizeClass} flex items-center justify-center overflow-hidden rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-sky-50 to-white shadow-sm`}
-        aria-label={`Ikon aplikasi ${game.title}`}
-      >
-        <svg viewBox="0 0 96 96" className="h-full w-full p-3" fill="none">
-          <circle cx="48" cy="48" r="36" stroke="#CBD5E1" strokeWidth="1.2" strokeDasharray="3 3" />
-          <ellipse
-            cx="48"
-            cy="48"
-            rx="32"
-            ry="13"
-            transform="rotate(30 48 48)"
-            stroke="#7C3AED"
-            strokeWidth="2.2"
-          />
-          <ellipse
-            cx="48"
-            cy="48"
-            rx="32"
-            ry="13"
-            transform="rotate(-30 48 48)"
-            stroke="#0284C7"
-            strokeWidth="2.2"
-          />
-          <ellipse
-            cx="48"
-            cy="48"
-            rx="32"
-            ry="13"
-            transform="rotate(90 48 48)"
-            stroke="#D97706"
-            strokeWidth="1.8"
-            strokeOpacity="0.85"
-          />
-          <circle cx="48" cy="48" r="9" fill="#7C3AED" />
-          <circle cx="46" cy="46" r="3.5" fill="#F5F3FF" />
-          <circle cx="75" cy="63" r="3.5" fill="#0284C7" />
-          <circle cx="22" cy="33" r="3.5" fill="#D97706" />
-          <circle cx="48" cy="16" r="3.5" fill="#8B5CF6" />
-        </svg>
-      </div>
-    );
-  }
-
-  // Clean monogram app tile for teacher-uploaded educational apps
-  const initials = game.title
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
-
-  return (
-    <div
-      className={`${sizeClass} flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-slate-50 shadow-sm`}
-      aria-label={`Ikon aplikasi ${game.title}`}
-    >
-      <BookOpen className="h-7 w-7 opacity-80" style={{ color: game.accentColor }} />
-      <span
-        className="mt-1.5 font-mono text-base font-extrabold tracking-tight"
-        style={{ color: game.accentColor }}
-      >
-        {initials || 'ED'}
-      </span>
-    </div>
-  );
-}
-
 export function MBsGPlatform({
   student,
+  teacherApps,
   onStudentUpdate,
   onStudentLogout,
-  onRecordAppVisit,
-  onOpenRiftbound,
+  onSelectApp,
+  onPublishTeacherApp,
   onOpenStudyGuide,
   onOpenReport,
   onOpenAdmin,
 }: MBsGPlatformProps) {
-  const [teacherApps, setTeacherApps] = useState<PlatformGameEntry[]>(() => loadTeacherApps());
   const [selectedSubject, setSelectedSubject] = useState<PlatformSubject>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedApp, setSelectedApp] = useState<PlatformGameEntry | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
 
   // Full-name & class login state for students on MBsG landing page
@@ -214,29 +91,10 @@ export function MBsGPlatform({
     [allGames, selectedSubject, searchQuery]
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchMergedTeacherApps().then((merged) => {
-      if (!cancelled) setTeacherApps(merged);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const handlePublishTeacherApp = (entry: PlatformGameEntry) => {
-    const next = [entry, ...teacherApps];
-    setTeacherApps(next);
-    void saveTeacherAppWithSync(entry);
     setSelectedSubject('Semua');
     setSearchQuery('');
-    setSelectedApp(entry);
-  };
-
-  const handleDeleteTeacherApp = (id: string) => {
-    const next = teacherApps.filter((a) => a.id !== id);
-    setTeacherApps(next);
-    saveTeacherApps(next);
+    onPublishTeacherApp(entry);
   };
 
   return (
@@ -566,7 +424,8 @@ export function MBsGPlatform({
                   <button
                     key={game.id}
                     type="button"
-                    onClick={() => setSelectedApp(game)}
+                    data-app-card={game.id}
+                    onClick={() => onSelectApp(game)}
                     className="group flex flex-col rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
                     <AppTileIcon game={game} sizeClass="aspect-square w-full" />
@@ -659,7 +518,7 @@ export function MBsGPlatform({
           <div className="flex items-center gap-5">
             <button
               type="button"
-              onClick={() => setSelectedApp(PLATFORM_GAMES[0])}
+              onClick={() => onSelectApp(PLATFORM_GAMES[0])}
               className="font-medium text-slate-600 transition hover:text-sky-700"
             >
               Riftbound: Slayer Corps
@@ -688,26 +547,6 @@ export function MBsGPlatform({
           </div>
         </div>
       </footer>
-
-      {/* App Profile Detail Modal (Opens on Clicking Any Play Store Card) */}
-      {selectedApp && (
-        <AppProfileModal
-          game={selectedApp}
-          iconElement={<AppTileIcon game={selectedApp} sizeClass="h-20 w-20 sm:h-24 sm:w-24" />}
-          onClose={() => setSelectedApp(null)}
-          onLaunchRiftbound={() => {
-            onRecordAppVisit({
-              appId: 'riftbound',
-              appTitle: 'Riftbound: Slayer Corps',
-              subject: 'Informatika',
-              totalStages: 3,
-            });
-            onOpenRiftbound();
-          }}
-          onOpenStudyGuide={onOpenStudyGuide}
-          onDeleteTeacherApp={handleDeleteTeacherApp}
-        />
-      )}
 
       {/* Teacher Media Upload Modal */}
       {showUploadModal && (

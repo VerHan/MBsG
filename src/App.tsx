@@ -1,14 +1,26 @@
 // ============================================================
 // MBsG PLATFORM (Mari Belajar sambil Gaming) — Root App Router
-// Routes cleanly between:
-//   - 'platform' : Outer Steam-style MBsG Multi-Game Hub
-//   - 'title'    : Riftbound: Slayer Corps Detailed Entry Lobby
-//   - 'lore'     : Riftbound Story Intro
-//   - 'playing'  : Live Gameplay Canvas (with ?autostart=1 support)
+// Full-screen routes:
+//   - 'platform'    : MBsG Play Store–style Multi-Game Catalog
+//   - 'app_info'    : Full-Screen Pre-Game Info (Tujuan, CP, Aturan Bermain)
+//   - 'title'       : Full-Screen Riftbound Game Lobby & Per-Stage Guide Hub
+//   - 'study_guide' : Full-Screen Multi-Page Interactive Stage Workbook
+//   - 'lore'        : Riftbound Story Intro
+//   - 'playing'     : Live Gameplay Canvas (with ?autostart=1 support)
 // ============================================================
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameMode, SavedGearState, StageKey, StudentAnswerLog, StudentProgress } from './types';
+import {
+  loadTeacherApps,
+  PLATFORM_GAMES,
+  saveTeacherApps,
+  type PlatformGameEntry,
+} from './data/platformCatalog';
+import {
+  fetchMergedTeacherApps,
+  saveTeacherAppWithSync,
+} from './services/catalogSyncService';
 import {
   getActiveStudentLocal,
   isStageUnlocked,
@@ -22,7 +34,10 @@ import { MBsGPlatform } from './components/MBsGPlatform';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import type { PlayableModeKey } from './engine/LevelBuilder';
 
-// Code-split game modules & modals on-demand so adding many games keeps MBsG lightweight
+// Code-split game modules & pages on-demand so adding many games keeps MBsG lightweight
+const AppProfilePage = lazy(() =>
+  import('./components/AppProfileModal').then((m) => ({ default: m.AppProfilePage }))
+);
 const TitleScreen = lazy(() =>
   import('./components/TitleScreen').then((m) => ({ default: m.TitleScreen }))
 );
@@ -50,7 +65,7 @@ function ModuleLoadingFallback() {
   );
 }
 
-type Screen = 'platform' | 'title' | 'study_guide' | 'lore' | 'playing';
+type Screen = 'platform' | 'app_info' | 'title' | 'study_guide' | 'lore' | 'playing';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(() => {
@@ -58,10 +73,13 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return 'playing';
       if (params.get('game') === 'riftbound') return 'title';
+      if (params.get('info') === 'riftbound') return 'app_info';
       if (params.get('guide') === '1') return 'study_guide';
     }
     return 'platform';
   });
+  const [selectedApp, setSelectedApp] = useState<PlatformGameEntry>(() => PLATFORM_GAMES[0]);
+  const [teacherApps, setTeacherApps] = useState<PlatformGameEntry[]>(() => loadTeacherApps());
   const [selectedMode, setSelectedMode] = useState<PlayableModeKey>('stage_1');
   const [student, setStudent] = useState<StudentProgress | null>(() => getActiveStudentLocal());
   const [showReport, setShowReport] = useState(false);
@@ -76,6 +94,16 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [screen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMergedTeacherApps().then((merged) => {
+      if (!cancelled) setTeacherApps(merged);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const studentRef = useRef<StudentProgress | null>(student);
   useEffect(() => {
@@ -150,6 +178,38 @@ export default function App() {
     []
   );
 
+  const handleSelectApp = useCallback((game: PlatformGameEntry) => {
+    setSelectedApp(game);
+    setScreen('app_info');
+  }, []);
+
+  const handlePublishTeacherApp = useCallback((entry: PlatformGameEntry) => {
+    setTeacherApps((prev) => [entry, ...prev]);
+    void saveTeacherAppWithSync(entry);
+    setSelectedApp(entry);
+    setScreen('app_info');
+  }, []);
+
+  const handleDeleteTeacherApp = useCallback((id: string) => {
+    setTeacherApps((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      saveTeacherApps(next);
+      return next;
+    });
+    setSelectedApp(PLATFORM_GAMES[0]);
+    setScreen('platform');
+  }, []);
+
+  const handleEnterRiftboundLobby = useCallback(() => {
+    void handleRecordAppVisit({
+      appId: 'riftbound',
+      appTitle: 'Riftbound: Slayer Corps',
+      subject: 'Informatika',
+      totalStages: 3,
+    });
+    setScreen('title');
+  }, [handleRecordAppVisit]);
+
   const handleOpenStudyGuidePage = useCallback(
     (stage: StageKey, from: 'platform' | 'title') => {
       setStudyGuideStage(stage);
@@ -164,10 +224,11 @@ export default function App() {
       {screen === 'platform' && (
         <MBsGPlatform
           student={student}
+          teacherApps={teacherApps}
           onStudentUpdate={setStudent}
           onStudentLogout={handleLogout}
-          onRecordAppVisit={handleRecordAppVisit}
-          onOpenRiftbound={() => setScreen('title')}
+          onSelectApp={handleSelectApp}
+          onPublishTeacherApp={handlePublishTeacherApp}
           onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'platform')}
           onOpenReport={() => setShowReport(true)}
           onOpenAdmin={() => setShowAdmin(true)}
@@ -175,6 +236,15 @@ export default function App() {
       )}
 
       <Suspense fallback={<ModuleLoadingFallback />}>
+        {screen === 'app_info' && (
+          <AppProfilePage
+            game={selectedApp}
+            onBackToCatalog={() => setScreen('platform')}
+            onEnterGameLobby={handleEnterRiftboundLobby}
+            onDeleteTeacherApp={handleDeleteTeacherApp}
+          />
+        )}
+
         {screen === 'study_guide' && (
           <StudyGuidePage
             initialStage={studyGuideStage}
@@ -216,6 +286,10 @@ export default function App() {
             onStudentUpdate={setStudent}
             onOpenReport={() => setShowReport(true)}
             onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'title')}
+            onBackToAppInfo={() => {
+              setSelectedApp(PLATFORM_GAMES[0]);
+              setScreen('app_info');
+            }}
             onBackToPlatform={() => setScreen('platform')}
             onStartWithLore={() => setScreen('lore')}
             onStartMode={handleStartMode}

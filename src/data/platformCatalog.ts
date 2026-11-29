@@ -36,8 +36,10 @@ export interface PlatformGameEntry {
   accentColor: string;
   summary: string;
   learningPurpose: string;
+  cpStatement: string;
   learningObjectives: string[];
   learningTopics: string[];
+  gameRules: string[];
   classroomNote: string;
   stageCount: number;
   questionCount: number;
@@ -79,7 +81,9 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     summary:
       'Jelajahi 3 stage prosedural, buka 30 chest soal per stage untuk mengumpulkan energi dan 1 senjata langka, lalu kalahkan 10 variasi Boss penjaga gerbang.',
     learningPurpose:
-      'Membantu siswa melatih logika pemrograman dan konsep inti Informatika secara aktif. Siswa perlu memahami materi tiap stage agar mampu membuka peti energi, merancang strategi senjata, dan menyelesaikan misi tanpa hafalan pasif.',
+      'Membantu siswa melatih logika pemrograman dan konsep inti Informatika secara aktif. Siswa perlu memahami materi yang diampu agar mampu membuka peti energi, merancang strategi senjata, dan menuntaskan tantangan permainan tanpa hafalan pasif.',
+    cpStatement:
+      'CP Informatika Fase D–E: Peserta didik mampu menerapkan berpikir komputasional untuk menghasilkan solusi algoritmik persoalan sehari-hari, memahami representasi data biner serta operasi logika Boolean pada sistem komputer, dan mengevaluasi langkah penyelesaian secara sistematis.',
     learningObjectives: [
       'Menerapkan empat pilar Berpikir Komputasional, simbol flowchart, serta pembacaan pseudocode dalam menyelesaikan tantangan.',
       'Menentukan keluaran rangkaian Gerbang Logika (AND, OR, NOT, XOR, NAND, NOR) dan menyederhanakan ekspresi Boolean.',
@@ -90,8 +94,15 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Stage 2: Gerbang Logika (AND, OR, NOT, XOR, NAND, NOR) & Aljabar Boolean',
       'Stage 3: Sistem Biner, Konversi Desimal–Heksadesimal, ASCII & Bitwise',
     ],
+    gameRules: [
+      'Kendalikan karakter untuk bergerak, melompat, menghindar (dash), dan mengalahkan monster menggunakan tombol keyboard (A/D, Space/W, Shift, J/K, E) atau tombol sentuh di layar HP.',
+      'Setiap peti (chest) di arena terkunci oleh satu soal Informatika. Jawab soal dengan benar untuk membuka peti dan memulihkan HP/Energi, menambah Shard, atau menemukan Senjata Langka.',
+      'Apabila jawaban pada peti kurang tepat, peti tetap tercatat sebagai latihan dan kamu bisa membuka Panduan Materi kapan saja untuk meninjau konsep yang belum dikuasai.',
+      'Di penghujung arena, kalahkan Boss penjaga gerbang. Saat Boss mengaktifkan perisai kebal, hancurkan Pilar Rune terlebih dahulu agar perisai pecah dan Boss bisa diserang kembali.',
+      'Semua pemain dapat langsung bermain sebagai Tamu, sedangkan siswa yang masuk memakai Nama Lengkap & Kelas akan menyimpan progres, senjata, dan skor secara otomatis.',
+    ],
     classroomNote:
-      'Cocok digunakan sebagai latihan mandiri 20–30 menit setelah penjelasan materi. Guru dapat meminta siswa membaca Panduan Materi di tiap stage terlebih dahulu, lalu meninjau akurasi jawaban melalui menu Progres Siswa.',
+      'Cocok digunakan sebagai latihan mandiri 20–30 menit setelah penjelasan materi. Guru dapat meminta siswa membaca Panduan Materi di lobi permainan terlebih dahulu, lalu meninjau akurasi jawaban melalui menu Panel Admin.',
     stageCount: 3,
     questionCount: 90,
   },
@@ -112,6 +123,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Tempa artefak bintang dengan menyeimbangkan rasio pecahan, menyusun persamaan aljabar, dan menghitung luas serta volume bangun ruang secara interaktif.',
     learningPurpose:
       'Memvisualisasikan operasi pecahan dan keseimbangan persamaan aljabar menjadi eksperimen langsung. Siswa melihat bagaimana perubahan rasio memengaruhi bentuk artefak sehingga konsep abstrak lebih mudah dipahami.',
+    cpStatement:
+      'CP Matematika Fase C–D: Peserta didik mampu menyelesaikan masalah operasi bilangan pecahan, rasio, persamaan linear satu variabel, serta menentukan luas permukaan dan volume bangun ruang menggunakan penalaran matematis.',
     learningObjectives: [
       'Menyederhanakan dan membandingkan pecahan senilai, persentase, serta perbandingan berbalik nilai.',
       'Menyelesaikan persamaan linear satu variabel melalui mekanik timbangan energi.',
@@ -121,6 +134,12 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Bab 1: Operasi Pecahan, Persentase & Perbandingan Senilai',
       'Bab 2: Persamaan & Pertidaksamaan Linear Satu Variabel',
       'Bab 3: Sudut, Pythagoras, Luas & Volume Bangun Geometri',
+    ],
+    gameRules: [
+      'Amati target rasio atau persamaan yang diminta pada meja tempa sebelum memilih komponen angka.',
+      'Seimbangkan sisi kiri dan kanan timbangan energi agar artefak dapat ditempa tanpa kelebihan beban.',
+      'Setiap jawaban benar menambah ketepatan tempa dan membuka alat ukur baru untuk teka-teki berikutnya.',
+      'Gunakan tombol petunjuk rumus bila mengalami kesulitan agar tetap memahami langkah perhitungannya.',
     ],
     classroomNote:
       'Dirancang untuk sesi eksplorasi berpasangan di kelas atau pengayaan di rumah guna memperkuat intuisi numerik sebelum ujian topik.',
@@ -144,6 +163,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Lindungi benteng sel dari serangan patogen sambil mengatur fungsi mitokondria, kloroplas, membran sel, dan aliran nutrisi dalam organisme hidup.',
     learningPurpose:
       'Mengubah hafalan organel sel dan mekanisme pertahanan tubuh menjadi simulasi ekosistem mikroskopis. Siswa mengelola energi ATP dan fotosintesis secara langsung agar memahami keterkaitan antarbagian sel.',
+    cpStatement:
+      'CP IPA Biologi Fase D–E: Peserta didik mampu menganalisis struktur dan fungsi sel sebagai unit terkecil kehidupan, proses transformasi energi pada makhluk hidup, serta keterkaitan sistem organ dalam menjaga homeostasis tubuh.',
     learningObjectives: [
       'Membedakan struktur dan peran utama organel pada sel hewan maupun sel tumbuhan.',
       'Menjelaskan alur reaksi fotosintesis, respirasi seluler, serta transpor zat melalui membran.',
@@ -153,6 +174,12 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Bab 1: Organel Sel Hewan & Tumbuhan beserta Fungsinya',
       'Bab 2: Proses Fotosintesis, Respirasi Sel & Transport Membran',
       'Bab 3: Sistem Peredaran Darah, Pernapasan & Imunitas Tubuh',
+    ],
+    gameRules: [
+      'Tempatkan dan aktifkan organel sel sesuai fungsi biologisnya untuk menghasilkan energi ATP dan menjaga kestabilan sel.',
+      'Atur gerbang membran agar nutrisi penting dapat masuk sementara zat berbahaya dan patogen tertahan di luar.',
+      'Jawab pertanyaan verifikasi biologis saat memicu sistem imun untuk memperkuat pertahanan benteng sel.',
+      'Jaga keseimbangan energi hingga seluruh gelombang patogen berhasil dinetralisir.',
     ],
     classroomNote:
       'Dapat diproyeksikan guru saat diskusi kelas untuk menunjukkan sebab-akibat ketika salah satu organel tidak bekerja optimal.',
@@ -176,6 +203,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Perbaiki garis waktu perpustakaan kuno dengan memilih struktur kalimat tenses yang tepat, memecahkan teka-teki kosakata, dan memahami teks cerita.',
     learningPurpose:
       'Melatih ketepatan penggunaan tenses dan pemahaman bacaan Bahasa Inggris dalam konteks dialog dan cerita nyata, bukan sekadar kalimat terpisah.',
+    cpStatement:
+      'CP Bahasa Inggris Fase D–F: Peserta didik mampu memahami gagasan utama serta informasi rinci dari teks naratif maupun dialog berbahasa Inggris, serta menerapkan struktur tata bahasa dan kosakata sesuai konteks waktu.',
     learningObjectives: [
       'Memilih pola Simple, Continuous, dan Perfect Tense sesuai penanda waktu pada percakapan.',
       'Menebak makna kosakata akademik dan idiom menggunakan petunjuk konteks kalimat.',
@@ -185,6 +214,12 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Bab 1: Simple Present, Past, Future & Continuous Tenses',
       'Bab 2: Academic Vocabulary, Idioms & Context Clues',
       'Bab 3: Main Idea, Inference & Reading Comprehension',
+    ],
+    gameRules: [
+      'Baca dialog dan potongan manuskrip cerita dengan teliti untuk mengenali penanda waktu (time signal) dan konteks kalimat.',
+      'Pilih susunan kata atau bentuk tense yang tepat untuk memulihkan halaman sejarah yang rusak.',
+      'Pilihan kalimat yang akurat akan membuka cabang dialog baru dan menambah skor pemahaman bacaan.',
+      'Manfaatkan glosarium kosakata saat menemukan istilah baru sebelum mengunci jawaban.',
     ],
     classroomNote:
       'Efektif untuk melatih kepercayaan diri membaca Bahasa Inggris secara bertahap sebelum sesi berbicara atau menulis paragraf.',
@@ -208,6 +243,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Gabungkan unsur kimia pada lintasan reaktor untuk membentuk molekul stabil, mengenali golongan tabel periodik, dan menyetarakan reaksi kimia.',
     learningPurpose:
       'Memberikan ruang eksperimen kimia yang aman bagi siswa untuk memadukan unsur, melihat ikatan elektron valensi, dan menguji sifat larutan asam-basa secara interaktif.',
+    cpStatement:
+      'CP IPA Kimia Fase D–E: Peserta didik mampu mengidentifikasi sifat unsur pada tabel periodik, menjelaskan proses pembentukan ikatan kimia, menguji sifat larutan asam-basa, serta menyetarakan persamaan reaksi kimia sederhana.',
     learningObjectives: [
       'Mengenali lambang unsur, nomor atom, dan pola golongan utama pada Tabel Periodik.',
       'Membedakan pembentukan ikatan ionik dan kovalen berdasarkan elektron valensi.',
@@ -217,6 +254,12 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Bab 1: Lambang Unsur, Nomor Atom & Golongan Tabel Periodik',
       'Bab 2: Ikatan Ion, Ikatan Kovalen & Struktur Elektron Valensi',
       'Bab 3: Skala pH Asam-Basa & Penyetaraan Persamaan Reaksi',
+    ],
+    gameRules: [
+      'Pilih unsur kimia yang tepat pada lintasan reaktor untuk membentuk senyawa stabil sesuai target molekul.',
+      'Perhatikan jumlah elektron valensi dan koefisien reaksi agar tidak terjadi reaksi tidak seimbang di tabung uji.',
+      'Gunakan indikator pH virtual untuk memeriksa sifat asam, basa, atau netral larutan sebelum menyerahkan hasil eksperimen.',
+      'Kumpulkan catatan reaksi berhasil untuk meningkatkan peringkat praktikum virtualmu.',
     ],
     classroomNote:
       'Membantu sekolah dengan keterbatasan alat laboratorium agar siswa tetap dapat mempraktikkan simulasi reaksi kimia dasar.',
@@ -240,6 +283,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Berlayar menggunakan kapal Pinisi melintasi kepulauan Nusantara, mempelajari rute rempah, letak geografis provinsi, dan prinsip perdagangan maritim.',
     learningPurpose:
       'Menghidupkan pembelajaran Sejarah, Geografi, dan Ekonomi Indonesia lewat ekspedisi peta maritim sehingga siswa memahami keterhubungan antarwilayah Nusantara.',
+    cpStatement:
+      'CP IPS Fase C–D: Peserta didik mampu memahami kondisi geografis wilayah Indonesia, keterkaitan sejarah kerajaan maritim dan jalur rempah, serta aktivitas ekonomi produksi, distribusi, dan konsumsi antarwilayah.',
     learningObjectives: [
       'Mengenal kerajaan maritim Nusantara dan peran strategis jalur rempah dalam sejarah.',
       'Memetakan letak pulau, provinsi, iklim tropis, serta potensi sumber daya alam tiap daerah.',
@@ -249,6 +294,12 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Bab 1: Kerajaan Maritim Nusantara & Jalur Rempah Sejarah',
       'Bab 2: Peta Kepulauan, Iklim Tropis & Sumber Daya Alam Indonesia',
       'Bab 3: Kegiatan Ekonomi: Produksi, Distribusi & Konsumsi',
+    ],
+    gameRules: [
+      'Tentukan rute pelayaran kapal Pinisi antarpelabuhan di peta Nusantara sambil memperhitungkan perbekalan perjalanan.',
+      'Selesaikan tantangan sejarah, peta geografis, atau keputusan niaga di setiap pelabuhan yang disinggahi.',
+      'Kelola muatan komoditas daerah agar kegiatan distribusi berlangsung efisien dan menguntungkan.',
+      'Lengkapi jurnal ekspedisi untuk mencatat wawasan Nusantara yang berhasil ditemukan.',
     ],
     classroomNote:
       'Sangat baik dijadikan pemantik proyek peta tematik atau diskusi kelompok tentang keragaman ekonomi antardaerah.',
@@ -270,6 +321,25 @@ export interface TeacherUploadInput {
 }
 
 const TEACHER_APPS_STORAGE_KEY = 'mbsg_teacher_apps_v1';
+
+export function getEntryCpStatement(game: PlatformGameEntry): string {
+  if (game.cpStatement && game.cpStatement.trim().length > 0) {
+    return game.cpStatement;
+  }
+  return `CP ${game.subject} (${game.gradeRange}): Peserta didik mampu memahami dan menerapkan konsep ${game.subjectFocus} melalui latihan interaktif secara mandiri maupun terbimbing.`;
+}
+
+export function getEntryGameRules(game: PlatformGameEntry): string[] {
+  if (Array.isArray(game.gameRules) && game.gameRules.length > 0) {
+    return game.gameRules;
+  }
+  return [
+    'Baca tujuan belajar dan petunjuk penggunaan media sebelum memulai aktivitas.',
+    'Ikuti setiap interaksi, simulasi, atau pertanyaan yang muncul secara berurutan dengan teliti.',
+    'Gunakan umpan balik dari setiap percobaan untuk memperbaiki pemahaman materi.',
+    'Catat hasil belajar atau diskusikan temuan bersama guru dan teman kelas.',
+  ];
+}
 
 export function sanitizeExternalUrl(raw?: string): string | undefined {
   const trimmed = (raw ?? '').trim();
@@ -322,8 +392,15 @@ export function createTeacherAppEntry(input: TeacherUploadInput): PlatformGameEn
     accentColor: SUBJECT_ACCENT_MAP[input.subject],
     summary: cleanPurpose,
     learningPurpose: cleanPurpose,
+    cpStatement: `CP ${input.subject} (${cleanGrade}): Peserta didik mampu memahami dan menerapkan konsep ${cleanFocus} secara aktif melalui media ${cleanFormat.toLowerCase()}.`,
     learningObjectives: learningTopics.slice(0, 3),
     learningTopics,
+    gameRules: [
+      'Baca tujuan aplikasi dan capaian pembelajaran di halaman ini sebelum membuka media.',
+      'Ikuti petunjuk interaksi atau soal yang tersedia di dalam media pembelajaran secara runtut.',
+      'Cermati umpan balik dari setiap percobaan untuk memastikan konsep materi benar-benar dipahami.',
+      'Laporkan hasil atau kendala belajar kepada guru pengampu setelah menyelesaikan sesi.',
+    ],
     classroomNote: `Diunggah oleh ${cleanCreator} sebagai media ajar ${input.subject} untuk jenjang ${cleanGrade}.`,
     stageCount: Math.max(1, learningTopics.length),
     questionCount: Math.max(10, learningTopics.length * 10),
