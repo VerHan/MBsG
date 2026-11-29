@@ -76,7 +76,7 @@ const STAGE_META: Record<
   },
   stage_2: {
     cardTitle: 'Gerbang Logika & Boolean',
-    lockHint: 'Selesaikan Stage 1 terlebih dahulu untuk membuka.',
+    lockHint: 'Buat akun & selesaikan Stage 1 agar progres tersimpan untuk membuka Stage 2.',
     bossSummary: '1 Boss Acak (Armored / Blocker / Ranged / Forge Titan)',
     accentText: 'text-sky-700',
     accentBorder: 'border-sky-200 hover:border-sky-400',
@@ -84,7 +84,7 @@ const STAGE_META: Record<
   },
   stage_3: {
     cardTitle: 'Sistem Biner & Heksadesimal',
-    lockHint: 'Selesaikan Stage 2 terlebih dahulu untuk membuka.',
+    lockHint: 'Buat akun & selesaikan Stage 2 agar progres tersimpan untuk membuka Stage 3.',
     bossSummary: '1 Boss Acak (Terbang / Ranged / Agresif / Aetherion)',
     accentText: 'text-violet-700',
     accentBorder: 'border-violet-200 hover:border-violet-400',
@@ -195,12 +195,20 @@ export function TitleScreen({
   };
 
   const ensureStudentThenRun = async (cb: () => void) => {
-    if (student && student.username.toLowerCase() === usernameInput.trim().toLowerCase()) {
+    const typed = usernameInput.trim();
+    // Already logged in with matching name -> run immediately
+    if (student && (!typed || student.username.toLowerCase() === typed.toLowerCase())) {
       cb();
       return;
     }
-    const profile = await handleLoginSubmit();
-    if (profile) cb();
+    // User typed a name -> save/switch account before launching
+    if (typed) {
+      const profile = await handleLoginSubmit();
+      if (profile) cb();
+      return;
+    }
+    // Guest Mode -> anyone can play immediately without creating an account (progress won't be saved)
+    cb();
   };
 
   const accuracy =
@@ -263,7 +271,7 @@ export function TitleScreen({
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
-                Install App
+                Pasang MBsG
               </button>
             )}
           </div>
@@ -446,11 +454,12 @@ export function TitleScreen({
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <UserCheck className="h-4 w-4 text-sky-600" />
-                <span>01. Isi Identitas Siswa</span>
+                <span>01. Akun Peserta (Opsional untuk Simpan Progres)</span>
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
-                Masukkan nama/username agar progres stage, senjata yang ditemukan, dan nilai soal
-                otomatis tersimpan.
+                {student
+                  ? 'Akun aktif — progres stage, senjata yang ditemukan, dan nilai soal akan otomatis tersimpan.'
+                  : 'Mode Tamu aktif: kamu bisa langsung bermain Stage 1 & Mode Latihan. Buat akun (Nama Lengkap & Kelas) jika ingin menyimpan progres, membuka Stage 2–3, dan mencatat skor untuk guru.'}
               </p>
             </div>
 

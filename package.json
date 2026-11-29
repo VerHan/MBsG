@@ -1,8 +1,8 @@
 {
-  "name": "riftbound-slayer-corps",
+  "name": "mbsg-platform",
   "private": true,
-  "version": "0.1.0",
-  "description": "RIFTBOUND: SLAYER CORPS — 2D Pixel Art Hack-and-Slash Action Platformer PWA with Modular Educational Integration",
+  "version": "0.2.0",
+  "description": "MBsG (Mari Belajar sambil Gaming) — Platform media pembelajaran interaktif berbasis PWA untuk guru dan siswa",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",

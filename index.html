@@ -7,7 +7,7 @@
   <!-- Primary Meta -->
   <title>MBsG — Mari Belajar sambil Gaming</title>
   <meta name="description" content="MBsG (Mari Belajar sambil Gaming) — Platform media pembelajaran interaktif bagi guru untuk mengunggah aplikasi edukasi dan bagi siswa untuk belajar sesuai mata pelajaran." />
-  <meta name="keywords" content="MBsG, Mari Belajar sambil Gaming, Platform Media Pembelajaran, Game Edukasi, Guru, Informatika, Riftbound" />
+  <meta name="keywords" content="MBsG, Mari Belajar sambil Gaming, Platform Media Pembelajaran, Game Edukasi, Guru, Siswa" />
   <meta name="author" content="MBsG" />
 
   <!-- Open Graph -->
@@ -17,12 +17,13 @@
   <meta property="og:image" content="/icon-512.png" />
 
   <!-- PWA Meta -->
+  <meta name="application-name" content="MBsG" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MBsG" />
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="/manifest.webmanifest?v=4" />
 
   <!-- Icons -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -44,7 +45,10 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker
           .register('/sw.js')
-          .then((reg) => console.log('[PWA SW] Registered:', reg.scope))
+          .then((reg) => {
+            reg.update().catch(() => {});
+            console.log('[PWA SW] Registered:', reg.scope);
+          })
           .catch((err) => console.warn('[PWA SW] Registration failed:', err));
       });
     }

@@ -7,7 +7,7 @@
 //   - 'playing'  : Live Gameplay Canvas (with ?autostart=1 support)
 // ============================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameMode, SavedGearState, StageKey, StudentAnswerLog, StudentProgress } from './types';
 import {
   getActiveStudentLocal,
@@ -19,14 +19,36 @@ import {
   syncStudentGear,
 } from './services/progressService';
 import { MBsGPlatform } from './components/MBsGPlatform';
-import { TitleScreen } from './components/TitleScreen';
-import { LoreIntro } from './components/LoreIntro';
-import { GameCanvas } from './components/GameCanvas';
-import { LearningReportModal } from './components/LearningReportModal';
-import { StudyGuideModal } from './components/StudyGuideModal';
-import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import type { PlayableModeKey } from './engine/LevelBuilder';
+
+// Code-split game modules & modals on-demand so adding many games keeps MBsG lightweight
+const TitleScreen = lazy(() =>
+  import('./components/TitleScreen').then((m) => ({ default: m.TitleScreen }))
+);
+const LoreIntro = lazy(() =>
+  import('./components/LoreIntro').then((m) => ({ default: m.LoreIntro }))
+);
+const GameCanvas = lazy(() =>
+  import('./components/GameCanvas').then((m) => ({ default: m.GameCanvas }))
+);
+const LearningReportModal = lazy(() =>
+  import('./components/LearningReportModal').then((m) => ({ default: m.LearningReportModal }))
+);
+const StudyGuideModal = lazy(() =>
+  import('./components/StudyGuideModal').then((m) => ({ default: m.StudyGuideModal }))
+);
+const AdminDashboardModal = lazy(() =>
+  import('./components/AdminDashboardModal').then((m) => ({ default: m.AdminDashboardModal }))
+);
+
+function ModuleLoadingFallback() {
+  return (
+    <div className="flex min-h-[100dvh] w-full items-center justify-center bg-white text-sm font-medium text-slate-500">
+      Memuat modul pembelajaran MBsG...
+    </div>
+  );
+}
 
 type Screen = 'platform' | 'title' | 'lore' | 'playing';
 
@@ -138,70 +160,74 @@ export default function App() {
         />
       )}
 
-      {screen === 'lore' && (
-        <LoreIntro
-          onFinish={() => {
-            setSelectedMode('stage_1');
-            setScreen('playing');
-          }}
-        />
-      )}
+      <Suspense fallback={<ModuleLoadingFallback />}>
+        {screen === 'lore' && (
+          <LoreIntro
+            onFinish={() => {
+              setSelectedMode('stage_1');
+              setScreen('playing');
+            }}
+          />
+        )}
 
-      {screen === 'playing' && (
-        <GameCanvas
-          initialMode={selectedMode}
-          student={student}
-          onRecordPuzzleLogs={handleRecordPuzzleLogs}
-          onRecordModeClear={handleRecordModeClear}
-          onGearChange={handleGearChange}
-          onOpenReport={() => setShowReport(true)}
-          onExitToTitle={() => setScreen('title')}
-        />
-      )}
+        {screen === 'playing' && (
+          <GameCanvas
+            initialMode={selectedMode}
+            student={student}
+            onRecordPuzzleLogs={handleRecordPuzzleLogs}
+            onRecordModeClear={handleRecordModeClear}
+            onGearChange={handleGearChange}
+            onOpenReport={() => setShowReport(true)}
+            onExitToTitle={() => setScreen('title')}
+          />
+        )}
 
-      {screen === 'title' && (
-        <TitleScreen
-          student={student}
-          onStudentUpdate={setStudent}
-          onOpenReport={() => setShowReport(true)}
-          onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
-          onBackToPlatform={() => setScreen('platform')}
-          onStartWithLore={() => setScreen('lore')}
-          onStartMode={handleStartMode}
-        />
-      )}
+        {screen === 'title' && (
+          <TitleScreen
+            student={student}
+            onStudentUpdate={setStudent}
+            onOpenReport={() => setShowReport(true)}
+            onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
+            onBackToPlatform={() => setScreen('platform')}
+            onStartWithLore={() => setScreen('lore')}
+            onStartMode={handleStartMode}
+          />
+        )}
+      </Suspense>
 
-      {studyGuideStage && (
-        <StudyGuideModal
-          initialStage={studyGuideStage}
-          onClose={() => setStudyGuideStage(null)}
-          onPlayStage={
-            screen === 'title'
-              ? (stageKey) => {
-                  setStudyGuideStage(null);
-                  handleStartMode(stageKey);
-                }
-              : undefined
-          }
-          isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {studyGuideStage && (
+          <StudyGuideModal
+            initialStage={studyGuideStage}
+            onClose={() => setStudyGuideStage(null)}
+            onPlayStage={
+              screen === 'title'
+                ? (stageKey) => {
+                    setStudyGuideStage(null);
+                    handleStartMode(stageKey);
+                  }
+                : undefined
+            }
+            isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
+          />
+        )}
 
-      {showReport && (
-        <LearningReportModal
-          student={student}
-          onClose={() => setShowReport(false)}
-          onFirebaseConfigChanged={() => setConfigTick((t) => t + 1)}
-        />
-      )}
+        {showReport && (
+          <LearningReportModal
+            student={student}
+            onClose={() => setShowReport(false)}
+            onFirebaseConfigChanged={() => setConfigTick((t) => t + 1)}
+          />
+        )}
 
-      {showAdmin && (
-        <AdminDashboardModal
-          activeStudent={student}
-          onClose={() => setShowAdmin(false)}
-          onActiveStudentDeleted={handleLogout}
-        />
-      )}
+        {showAdmin && (
+          <AdminDashboardModal
+            activeStudent={student}
+            onClose={() => setShowAdmin(false)}
+            onActiveStudentDeleted={handleLogout}
+          />
+        )}
+      </Suspense>
 
       <OfflineIndicator />
     </>

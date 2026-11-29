@@ -113,7 +113,7 @@ export function GameCanvas({
     shards: number;
     puzzleAttempted: number;
     puzzleCorrect: number;
-    saveStatus: 'saving' | 'cloud' | 'local' | 'error';
+    saveStatus: 'saving' | 'cloud' | 'local' | 'guest' | 'error';
     saveError?: string;
   } | null>(null);
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
@@ -195,6 +195,17 @@ export function GameCanvas({
       const stageKey = toStageKey(k);
       const gear = engine.player.exportSavedGear();
       engine.saveGear();
+
+      if (!studentRef.current) {
+        setClearSummary({
+          kills,
+          shards,
+          puzzleAttempted: puzzleStatsRef.current.attempted,
+          puzzleCorrect: puzzleStatsRef.current.correct,
+          saveStatus: 'guest',
+        });
+        return;
+      }
 
       setClearSummary({
         kills,
@@ -483,6 +494,11 @@ export function GameCanvas({
                 {clearSummary.saveStatus === 'local' && (
                   <span className="inline-flex items-center gap-1.5 border border-loot-gold/60 bg-loot-gold/10 px-3 py-1 text-[11px] text-loot-gold">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Tersimpan Lokal (Hubungkan Firestore untuk Cloud)
+                  </span>
+                )}
+                {clearSummary.saveStatus === 'guest' && (
+                  <span className="inline-flex items-center gap-1.5 border border-slate-500/70 bg-slate-800/80 px-3 py-1 text-[11px] text-slate-200">
+                    Mode Tamu — Progres tidak disimpan (Buat akun untuk simpan skor &amp; buka stage berikutnya)
                   </span>
                 )}
                 {clearSummary.saveStatus === 'error' && (

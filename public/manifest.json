@@ -1,9 +1,9 @@
 {
-  "id": "/",
+  "id": "/?app=mbsg",
   "name": "MBsG — Mari Belajar sambil Gaming",
   "short_name": "MBsG",
   "description": "Mari Belajar sambil Gaming — Platform media pembelajaran interaktif tempat guru mengunggah aplikasi belajar dan siswa belajar melalui permainan edukasi.",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

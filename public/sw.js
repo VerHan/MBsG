@@ -6,11 +6,12 @@
    - Offline fallback support
    ============================================================ */
 
-const CACHE_NAME = 'mbsg-platform-v3';
+const CACHE_NAME = 'mbsg-platform-v4';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
+  '/manifest.webmanifest',
   '/manifest.json',
   '/favicon.svg',
   '/icon-192.png',
@@ -61,10 +62,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* Navigation / HTML -> Network First */
+  /* Navigation / HTML & PWA Manifest -> Network First (never serve stale app name) */
   if (
     request.mode === 'navigate' ||
-    request.headers.get('accept')?.includes('text/html')
+    request.headers.get('accept')?.includes('text/html') ||
+    url.pathname.endsWith('manifest.json') ||
+    url.pathname.endsWith('manifest.webmanifest')
   ) {
     event.respondWith(
       fetch(request)

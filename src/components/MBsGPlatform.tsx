@@ -432,11 +432,12 @@ export function MBsGPlatform({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-bold text-slate-900">
-                      Masuk Peserta Sebelum Bermain
+                      Buat / Masuk Akun Peserta (Opsional untuk Simpan Progres)
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Isi nama lengkap dan kelas agar seluruh progres game dan skor tercatat untuk
-                      guru.
+                      Semua aplikasi bisa langsung dimainkan sebagai{' '}
+                      <strong className="text-slate-700">Tamu</strong>. Isi nama lengkap &amp; kelas
+                      jika ingin progres, stage terbuka, dan skor tersimpan untuk guru.
                     </p>
                   </div>
                   <button
@@ -481,7 +482,7 @@ export function MBsGPlatform({
                       disabled={loginBusy}
                       className="min-h-[42px] w-full rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 sm:text-sm"
                     >
-                      {loginBusy ? 'Memproses...' : 'Masuk Peserta'}
+                      {loginBusy ? 'Memproses...' : 'Buat / Masuk Akun'}
                     </button>
                   </div>
                 </div>
