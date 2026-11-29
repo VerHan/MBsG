@@ -1,11 +1,13 @@
 // ============================================================
-// RIFTBOUND: SLAYER CORPS — Student Progress Service
-// Offline-first LocalStorage + automatic Firebase Firestore sync,
-// per-student gear persistence, and sequential Stage unlocking.
+// MBsG — Student Progress & Multi-Game Recording Service
+// Offline-first LocalStorage + optional user-configured Firebase
+// Firestore sync, per-student full-name accounts, per-game
+// progress records, and sequential Stage unlocking.
 // ============================================================
 
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -16,12 +18,15 @@ import {
 } from 'firebase/firestore';
 import type {
   GameMode,
+  GameProgressRecord,
   SavedGearState,
   StageKey,
   StudentAnswerLog,
   StudentProgress,
 } from '../types';
-import { getDb, isFirebaseConfigured } from './firebase';
+import { FIREBASE_COLLECTIONS, getDb, isFirebaseConfigured } from './firebase';
+import { stripUndefinedDeep } from './firebaseHelpers';
+import { buildRiftboundGameRecord } from './studentAnalytics';
 
 const ACTIVE_USER_KEY = 'riftbound_active_user_v1';
 const STUDENTS_MAP_KEY = 'riftbound_students_v1';
@@ -32,7 +37,8 @@ export function normalizeUsernameKey(username: string): string {
   return username
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '_');
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_-]/g, '');
 }
 
 function _readLocalMap(): Record<string, StudentProgress> {
@@ -48,9 +54,13 @@ function _writeLocalMap(map: Record<string, StudentProgress>) {
   localStorage.setItem(STUDENTS_MAP_KEY, JSON.stringify(map));
 }
 
-function _hydrateProgress(raw: Partial<StudentProgress>, fallbackName = 'Siswa', fallbackClass = ''): StudentProgress {
+function _hydrateProgress(
+  raw: Partial<StudentProgress>,
+  fallbackName = 'Siswa',
+  fallbackClass = ''
+): StudentProgress {
   const username = (raw.username || fallbackName).trim();
-  return {
+  const base: StudentProgress = {
     username,
     usernameKey: raw.usernameKey || normalizeUsernameKey(username),
     className: (raw.className ?? fallbackClass).trim(),
@@ -65,11 +75,28 @@ function _hydrateProgress(raw: Partial<StudentProgress>, fallbackName = 'Siswa',
     stageBestShards: raw.stageBestShards ?? {},
     savedGear: raw.savedGear,
     recentAnswers: Array.isArray(raw.recentAnswers) ? raw.recentAnswers : [],
+    gameRecords: raw.gameRecords ? { ...raw.gameRecords } : {},
+    createdAt: raw.createdAt ?? raw.updatedAt ?? Date.now(),
     updatedAt: raw.updatedAt ?? Date.now(),
   };
+
+  if (
+    base.puzzlesAttempted > 0 ||
+    base.completedStages.length > 0 ||
+    base.totalKills > 0 ||
+    base.gameRecords?.riftbound
+  ) {
+    base.gameRecords = {
+      ...base.gameRecords,
+      riftbound: buildRiftboundGameRecord(base),
+    };
+  }
+
+  return base;
 }
 
 export function createEmptyProgress(username: string, className = ''): StudentProgress {
+  const now = Date.now();
   return {
     username: username.trim(),
     usernameKey: normalizeUsernameKey(username),
@@ -84,7 +111,9 @@ export function createEmptyProgress(username: string, className = ''): StudentPr
     stageBestKills: {},
     stageBestShards: {},
     recentAnswers: [],
-    updatedAt: Date.now(),
+    gameRecords: {},
+    createdAt: now,
+    updatedAt: now,
   };
 }
 
@@ -110,12 +139,120 @@ export function getActiveStudentLocal(): StudentProgress | null {
   }
 }
 
+export function logoutStudent(): void {
+  try {
+    localStorage.removeItem(ACTIVE_USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function deleteStudentLocal(usernameKey: string): void {
+  const map = _readLocalMap();
+  delete map[usernameKey];
+  _writeLocalMap(map);
+  try {
+    if (localStorage.getItem(ACTIVE_USER_KEY) === usernameKey) {
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function deleteStudentAccount(usernameKey: string): Promise<{ deletedFromCloud: boolean }> {
+  deleteStudentLocal(usernameKey);
+  const db = getDb();
+  if (db && isFirebaseConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
+    try {
+      await deleteDoc(doc(db, FIREBASE_COLLECTIONS.STUDENTS, usernameKey));
+      return { deletedFromCloud: true };
+    } catch (err) {
+      console.warn('[ProgressService] Cloud delete skipped:', err);
+    }
+  }
+  return { deletedFromCloud: false };
+}
+
+export async function pushLocalStudentsToCloud(): Promise<{
+  uploaded: number;
+  failed: number;
+  error?: string;
+}> {
+  const db = getDb();
+  if (!db || !isFirebaseConfigured()) {
+    return { uploaded: 0, failed: 0, error: 'Firebase belum terhubung.' };
+  }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return { uploaded: 0, failed: 0, error: 'Perangkat sedang offline.' };
+  }
+
+  const localMap = _readLocalMap();
+  const entries = Object.values(localMap);
+  let uploaded = 0;
+  let failed = 0;
+  let lastError: string | undefined;
+
+  for (const raw of entries) {
+    const hydrated = _hydrateProgress(raw);
+    try {
+      await setDoc(
+        doc(db, FIREBASE_COLLECTIONS.STUDENTS, hydrated.usernameKey),
+        stripUndefinedDeep(hydrated),
+        { merge: true }
+      );
+      uploaded++;
+    } catch (err) {
+      failed++;
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  return { uploaded, failed, error: lastError };
+}
+
+export function importStudentsToLocal(entries: StudentProgress[]): number {
+  const map = _readLocalMap();
+  let mergedCount = 0;
+
+  for (const raw of entries) {
+    const incoming = _hydrateProgress(raw);
+    if (!incoming.usernameKey) continue;
+    const existing = map[incoming.usernameKey]
+      ? _hydrateProgress(map[incoming.usernameKey])
+      : null;
+
+    if (!existing || incoming.updatedAt >= existing.updatedAt) {
+      const mergedStages = Array.from(
+        new Set([...(existing?.completedStages ?? []), ...incoming.completedStages])
+      ) as StageKey[];
+      const mergedPuzzles = Array.from(
+        new Set([...(existing?.answeredPuzzleIds ?? []), ...incoming.answeredPuzzleIds])
+      );
+      map[incoming.usernameKey] = _hydrateProgress({
+        ...existing,
+        ...incoming,
+        completedStages: STAGE_SEQUENCE.filter((s) => mergedStages.includes(s)),
+        answeredPuzzleIds: mergedPuzzles,
+        gameRecords: {
+          ...(existing?.gameRecords ?? {}),
+          ...(incoming.gameRecords ?? {}),
+        },
+      });
+      mergedCount++;
+    }
+  }
+
+  _writeLocalMap(map);
+  return mergedCount;
+}
+
 export async function loginOrCreateStudent(
   username: string,
   className = ''
 ): Promise<{ profile: StudentProgress; syncedFromCloud: boolean; syncError?: string }> {
   const key = normalizeUsernameKey(username);
-  if (!key) throw new Error('Username tidak boleh kosong.');
+  if (!key) throw new Error('Nama lengkap peserta tidak boleh kosong.');
 
   const map = _readLocalMap();
   let profile = map[key]
@@ -123,6 +260,7 @@ export async function loginOrCreateStudent(
     : createEmptyProgress(username, className);
   if (className.trim()) profile.className = className.trim();
   profile.username = username.trim();
+  profile.updatedAt = Date.now();
 
   let syncedFromCloud = false;
   let syncError: string | undefined;
@@ -142,18 +280,17 @@ export async function loginOrCreateStudent(
             className
           );
         } else {
-          // Merge completedStages & answeredPuzzleIds union so neither device loses clears
           const mergedStages = Array.from(
             new Set([...(profile.completedStages ?? []), ...(cloud.completedStages ?? [])])
           ) as StageKey[];
           const mergedPuzzles = Array.from(
             new Set([...profile.answeredPuzzleIds, ...(cloud.answeredPuzzleIds ?? [])])
           );
-          profile = {
+          profile = _hydrateProgress({
             ...profile,
-            completedStages: mergedStages,
+            completedStages: STAGE_SEQUENCE.filter((s) => mergedStages.includes(s)),
             answeredPuzzleIds: mergedPuzzles,
-          };
+          });
         }
         syncedFromCloud = true;
       }
@@ -169,7 +306,11 @@ export async function loginOrCreateStudent(
 
   if (db && navigator.onLine) {
     try {
-      await setDoc(doc(db, 'students', key), profile, { merge: true });
+      await setDoc(
+        doc(db, FIREBASE_COLLECTIONS.STUDENTS, key),
+        stripUndefinedDeep(profile),
+        { merge: true }
+      );
       syncedFromCloud = true;
       syncError = undefined;
     } catch (err) {
@@ -184,10 +325,10 @@ export async function loginOrCreateStudent(
 export async function saveStudentProgress(
   progress: StudentProgress
 ): Promise<{ synced: boolean; error?: string }> {
-  const updated: StudentProgress = {
+  const updated: StudentProgress = _hydrateProgress({
     ...progress,
     updatedAt: Date.now(),
-  };
+  });
   const map = _readLocalMap();
   map[updated.usernameKey] = updated;
   _writeLocalMap(map);
@@ -196,7 +337,11 @@ export async function saveStudentProgress(
   const db = getDb();
   if (db && navigator.onLine) {
     try {
-      await setDoc(doc(db, 'students', updated.usernameKey), updated, { merge: true });
+      await setDoc(
+        doc(db, FIREBASE_COLLECTIONS.STUDENTS, updated.usernameKey),
+        stripUndefinedDeep(updated),
+        { merge: true }
+      );
       return { synced: true };
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
@@ -205,6 +350,40 @@ export async function saveStudentProgress(
     }
   }
   return { synced: false };
+}
+
+export async function recordAppVisit(
+  current: StudentProgress,
+  app: { appId: string; appTitle: string; subject: string; totalStages: number }
+): Promise<StudentProgress> {
+  const existing = current.gameRecords?.[app.appId];
+  const record: GameProgressRecord =
+    app.appId === 'riftbound'
+      ? buildRiftboundGameRecord(current)
+      : {
+          appId: app.appId,
+          appTitle: app.appTitle,
+          subject: app.subject,
+          score: existing?.score ?? 0,
+          stagesCompleted: existing?.stagesCompleted ?? 0,
+          totalStages: app.totalStages,
+          puzzlesCorrect: existing?.puzzlesCorrect ?? 0,
+          puzzlesAttempted: existing?.puzzlesAttempted ?? 0,
+          lastStageLabel: existing?.lastStageLabel ?? 'Membuka Media',
+          lastPlayedAt: Date.now(),
+        };
+
+  const next: StudentProgress = {
+    ...current,
+    gameRecords: {
+      ...(current.gameRecords ?? {}),
+      [app.appId]: record,
+    },
+    updatedAt: Date.now(),
+  };
+
+  await saveStudentProgress(next);
+  return _hydrateProgress(next);
 }
 
 export async function recordPuzzleAttempts(
@@ -221,7 +400,7 @@ export async function recordPuzzleAttempts(
     }
   }
 
-  const next: StudentProgress = {
+  const draft: StudentProgress = {
     ...current,
     puzzlesAttempted: current.puzzlesAttempted + logs.length,
     puzzlesCorrect: current.puzzlesCorrect + correctDelta,
@@ -229,6 +408,13 @@ export async function recordPuzzleAttempts(
     recentAnswers: [...logs, ...current.recentAnswers].slice(0, 100),
     updatedAt: Date.now(),
   };
+  const next = _hydrateProgress({
+    ...draft,
+    gameRecords: {
+      ...(draft.gameRecords ?? {}),
+      riftbound: buildRiftboundGameRecord(draft),
+    },
+  });
 
   const { synced, error } = await saveStudentProgress(next);
   return { profile: next, synced, error };
@@ -255,7 +441,7 @@ export async function recordModeClear(
     stageBestShards[stageKey] = Math.max(stageBestShards[stageKey] ?? 0, shardsEarned);
   }
 
-  const next: StudentProgress = {
+  const draft: StudentProgress = {
     ...current,
     totalKills: current.totalKills + killsDelta,
     totalShards: Math.max(current.totalShards, shardsEarned),
@@ -266,6 +452,13 @@ export async function recordModeClear(
     savedGear: gear ?? current.savedGear,
     updatedAt: Date.now(),
   };
+  const next = _hydrateProgress({
+    ...draft,
+    gameRecords: {
+      ...(draft.gameRecords ?? {}),
+      riftbound: buildRiftboundGameRecord(draft),
+    },
+  });
 
   const { synced, error } = await saveStudentProgress(next);
   return { profile: next, synced, error };
@@ -284,30 +477,52 @@ export async function syncStudentGear(
   return { profile: next, synced };
 }
 
-export async function fetchLeaderboard(): Promise<{
+export async function getAllStudents(): Promise<{
   entries: StudentProgress[];
   source: 'firebase' | 'local';
 }> {
+  const localMap = _readLocalMap();
+  const mergedMap: Record<string, StudentProgress> = {};
+  for (const [key, value] of Object.entries(localMap)) {
+    mergedMap[key] = _hydrateProgress(value);
+  }
+
+  let source: 'firebase' | 'local' = 'local';
   const db = getDb();
   if (db && isFirebaseConfigured() && navigator.onLine) {
     try {
       const q = query(
-        collection(db, 'students'),
-        orderBy('puzzlesCorrect', 'desc'),
-        limit(20)
+        collection(db, FIREBASE_COLLECTIONS.STUDENTS),
+        orderBy('updatedAt', 'desc'),
+        limit(200)
       );
       const snap = await getDocs(q);
-      const entries = snap.docs.map((d) => _hydrateProgress(d.data() as Partial<StudentProgress>));
-      if (entries.length > 0) {
-        return { entries, source: 'firebase' };
+      for (const d of snap.docs) {
+        const cloud = _hydrateProgress(d.data() as Partial<StudentProgress>);
+        const prev = mergedMap[cloud.usernameKey];
+        if (!prev || cloud.updatedAt >= prev.updatedAt) {
+          mergedMap[cloud.usernameKey] = cloud;
+        }
       }
+      source = 'firebase';
     } catch (err) {
-      console.warn('[ProgressService] Leaderboard fallback to local:', err);
+      console.warn('[ProgressService] Admin load fallback to local:', err);
     }
   }
 
-  const localEntries = Object.values(_readLocalMap())
-    .map((e) => _hydrateProgress(e))
-    .sort((a, b) => b.puzzlesCorrect - a.puzzlesCorrect || b.totalKills - a.totalKills);
-  return { entries: localEntries, source: 'local' };
+  return {
+    entries: Object.values(mergedMap).sort((a, b) => b.updatedAt - a.updatedAt),
+    source,
+  };
+}
+
+export async function fetchLeaderboard(): Promise<{
+  entries: StudentProgress[];
+  source: 'firebase' | 'local';
+}> {
+  const { entries, source } = await getAllStudents();
+  const sorted = [...entries].sort(
+    (a, b) => b.puzzlesCorrect - a.puzzlesCorrect || b.totalKills - a.totalKills
+  );
+  return { entries: sorted.slice(0, 30), source };
 }

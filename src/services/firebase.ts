@@ -1,25 +1,51 @@
 // ============================================================
-// RIFTBOUND: SLAYER CORPS — Firebase Initialization
-// Supports both Vite .env vars and optional UI-saved config.
-// Falls back cleanly to offline LocalStorage when unconfigured.
+// MBsG — Firebase Initialization (Bring-Your-Own Firebase Ready)
+// Supports both Vite .env vars (VITE_FIREBASE_*) and runtime
+// UI-saved config in Panel Admin -> Hubungkan DB Sendiri.
+// Falls back cleanly to LocalStorage when unconfigured.
 // ============================================================
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { collection, getDocs, getFirestore, limit, query, type Firestore } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getFirestore,
+  limit,
+  query,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  FIREBASE_COLLECTIONS,
+  type FirebaseConfigInput,
+} from './firebaseHelpers';
 
-export interface FirebaseConfigInput {
-  apiKey: string;
-  authDomain?: string;
-  projectId: string;
-  storageBucket?: string;
-  messagingSenderId?: string;
-  appId?: string;
-}
+export { FIREBASE_COLLECTIONS, type FirebaseConfigInput };
 
 const CONFIG_STORAGE_KEY = 'riftbound_firebase_config_v1';
 
+let _activeFingerprint: string | null = null;
 let _app: FirebaseApp | null = null;
 let _db: Firestore | null = null;
+
+function _configFingerprint(cfg: FirebaseConfigInput): string {
+  return `${cfg.projectId.trim()}::${cfg.apiKey.trim().slice(-8)}`;
+}
+
+export function getFirebaseConfigSource(): 'env' | 'local' | 'none' {
+  const envKey = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined;
+  const envProject = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
+  if (envKey && envProject) return 'env';
+
+  try {
+    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!raw) return 'none';
+    const parsed = JSON.parse(raw) as Partial<FirebaseConfigInput>;
+    if (parsed.apiKey && parsed.projectId) return 'local';
+  } catch {
+    return 'none';
+  }
+  return 'none';
+}
 
 export function getFirebaseConfig(): FirebaseConfigInput | null {
   const envKey = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined;
@@ -49,12 +75,14 @@ export function getFirebaseConfig(): FirebaseConfigInput | null {
 
 export function saveCustomFirebaseConfig(cfg: FirebaseConfigInput) {
   localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+  _activeFingerprint = null;
   _app = null;
   _db = null;
 }
 
 export function clearCustomFirebaseConfig() {
   localStorage.removeItem(CONFIG_STORAGE_KEY);
+  _activeFingerprint = null;
   _app = null;
   _db = null;
 }
@@ -64,13 +92,20 @@ export function isFirebaseConfigured(): boolean {
 }
 
 export function getDb(): Firestore | null {
-  if (_db) return _db;
   const cfg = getFirebaseConfig();
   if (!cfg) return null;
 
+  const fingerprint = _configFingerprint(cfg);
+  if (_db && _activeFingerprint === fingerprint) {
+    return _db;
+  }
+
   try {
-    _app = getApps().length > 0 ? getApps()[0] : initializeApp(cfg);
+    const appName = `mbsg-${fingerprint.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    const existing = getApps().find((a) => a.name === appName);
+    _app = existing ?? initializeApp(cfg, appName);
     _db = getFirestore(_app);
+    _activeFingerprint = fingerprint;
     return _db;
   } catch (err) {
     console.warn('[Firebase] Gagal inisialisasi:', err);
@@ -84,14 +119,21 @@ export async function testFirestoreConnection(): Promise<{ ok: boolean; error?: 
   if (!db) {
     return { ok: false, error: 'Konfigurasi Firebase belum diisi (API Key & Project ID wajib).' };
   }
-  if (!navigator.onLine) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return { ok: false, error: 'Perangkat sedang offline — tidak dapat menghubungi Firestore.' };
   }
   try {
-    await getDocs(query(collection(db, 'students'), limit(1)));
+    await getDocs(query(collection(db, FIREBASE_COLLECTIONS.STUDENTS), limit(1)));
     return { ok: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    if (/permission[- ]denied/i.test(msg)) {
+      return {
+        ok: false,
+        error:
+          'Akses Firestore ditolak (permission-denied). Salin aturan dari tombol "Salin firestore.rules" lalu tempel & Publish di Firebase Console → Firestore Database → Rules.',
+      };
+    }
     return { ok: false, error: msg };
   }
 }

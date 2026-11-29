@@ -366,6 +366,19 @@ export interface SavedGearState {
   armorInventory: ArmorId[];
 }
 
+export interface GameProgressRecord {
+  appId: string;
+  appTitle: string;
+  subject: string;
+  score: number;
+  stagesCompleted: number;
+  totalStages: number;
+  puzzlesCorrect: number;
+  puzzlesAttempted: number;
+  lastStageLabel: string;
+  lastPlayedAt: number;
+}
+
 export interface StudentProgress {
   username: string;
   usernameKey: string;
@@ -381,6 +394,8 @@ export interface StudentProgress {
   stageBestShards?: Record<string, number>;
   savedGear?: SavedGearState;
   recentAnswers: StudentAnswerLog[];
+  gameRecords?: Record<string, GameProgressRecord>;
+  createdAt?: number;
   updatedAt: number;
 }
 

@@ -1,0 +1,879 @@
+// ============================================================
+// MBsG — Admin / Guru Monitoring Dashboard Modal
+// Allows teachers/admins to monitor all student accounts by
+// class, inspect each student's full name, game/subject progress,
+// stages reached, accuracy & composite score, and export CSV/JSON.
+// ============================================================
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Copy,
+  Database,
+  Download,
+  FileSpreadsheet,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+import type { StudentProgress } from '../types';
+import {
+  deleteStudentAccount,
+  getAllStudents,
+  importStudentsToLocal,
+  pushLocalStudentsToCloud,
+} from '../services/progressService';
+import { pushLocalTeacherAppsToCloud } from '../services/catalogSyncService';
+import {
+  computeAccuracy,
+  computeClassSummaries,
+  computeStudentScore,
+  filterStudentsForAdmin,
+  getDisplayClassName,
+  getStageProgressLabel,
+  getStudentGameList,
+  getUniqueClasses,
+  parseStudentsImportJson,
+  studentsToCsv,
+} from '../services/studentAnalytics';
+import {
+  clearCustomFirebaseConfig,
+  getFirebaseConfig,
+  getFirebaseConfigSource,
+  isFirebaseConfigured,
+  saveCustomFirebaseConfig,
+  testFirestoreConnection,
+} from '../services/firebase';
+import {
+  FIRESTORE_RULES_TEMPLATE,
+  parseFirebaseConfigSnippet,
+} from '../services/firebaseHelpers';
+
+interface AdminDashboardModalProps {
+  activeStudent: StudentProgress | null;
+  onClose: () => void;
+  onActiveStudentDeleted?: () => void;
+}
+
+function formatLastActive(ts: number): string {
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(ts));
+  } catch {
+    return '-';
+  }
+}
+
+export function AdminDashboardModal({
+  activeStudent,
+  onClose,
+  onActiveStudentDeleted,
+}: AdminDashboardModalProps) {
+  const [students, setStudents] = useState<StudentProgress[]>([]);
+  const [source, setSource] = useState<'firebase' | 'local'>('local');
+  const [loading, setLoading] = useState(true);
+  const [classFilter, setClassFilter] = useState('Semua');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStudentKey, setSelectedStudentKey] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Optional user-owned Firebase setup drawer (for teachers who want cloud sync later)
+  const existingCfg = getFirebaseConfig();
+  const [showCloudSetup, setShowCloudSetup] = useState(false);
+  const [fbSnippet, setFbSnippet] = useState('');
+  const [fbApiKey, setFbApiKey] = useState(existingCfg?.apiKey ?? '');
+  const [fbProjectId, setFbProjectId] = useState(existingCfg?.projectId ?? '');
+  const [fbAuthDomain, setFbAuthDomain] = useState(existingCfg?.authDomain ?? '');
+  const [fbStorageBucket, setFbStorageBucket] = useState(existingCfg?.storageBucket ?? '');
+  const [fbMessagingSenderId, setFbMessagingSenderId] = useState(
+    existingCfg?.messagingSenderId ?? ''
+  );
+  const [fbAppId, setFbAppId] = useState(existingCfg?.appId ?? '');
+  const [fbTesting, setFbTesting] = useState(false);
+  const [fbSyncing, setFbSyncing] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshData = async () => {
+    setLoading(true);
+    try {
+      const res = await getAllStudents();
+      setStudents(res.entries);
+      setSource(res.source);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshData();
+  }, [activeStudent]);
+
+  const classes = useMemo(() => getUniqueClasses(students), [students]);
+  const classSummaries = useMemo(() => computeClassSummaries(students), [students]);
+
+  const filteredStudents = useMemo(
+    () =>
+      filterStudentsForAdmin(students, {
+        classFilter,
+        searchQuery,
+      }),
+    [students, classFilter, searchQuery]
+  );
+
+  const selectedStudent = useMemo(
+    () => filteredStudents.find((s) => s.usernameKey === selectedStudentKey) ?? null,
+    [filteredStudents, selectedStudentKey]
+  );
+
+  // Aggregate metrics for currently filtered view
+  const totalCount = filteredStudents.length;
+  const avgScore =
+    totalCount > 0
+      ? Math.round(
+          filteredStudents.reduce((acc, s) => acc + computeStudentScore(s), 0) / totalCount
+        )
+      : 0;
+  const avgAccuracy =
+    totalCount > 0
+      ? Math.round(
+          filteredStudents.reduce((acc, s) => acc + computeAccuracy(s), 0) / totalCount
+        )
+      : 0;
+  const totalStagesCleared = filteredStudents.reduce(
+    (acc, s) => acc + (s.completedStages?.length ?? 0),
+    0
+  );
+
+  const triggerDownload = (filename: string, content: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCsv = () => {
+    const csv = studentsToCsv(filteredStudents);
+    const suffix = classFilter === 'Semua' ? 'semua-kelas' : classFilter.toLowerCase().replace(/\s+/g, '-');
+    triggerDownload(`mbsg-progres-${suffix}.csv`, `\uFEFF${csv}`, 'text/csv;charset=utf-8');
+    setStatusMessage(`Berhasil mengunduh data CSV (${filteredStudents.length} peserta).`);
+  };
+
+  const handleExportJson = () => {
+    const payload = JSON.stringify(
+      {
+        platform: 'MBsG',
+        exportedAt: new Date().toISOString(),
+        students,
+      },
+      null,
+      2
+    );
+    triggerDownload('mbsg-backup-siswa.json', payload, 'application/json');
+    setStatusMessage(`Backup JSON berhasil diunduh (${students.length} akun peserta).`);
+  };
+
+  const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseStudentsImportJson(text);
+      const count = importStudentsToLocal(parsed);
+      await refreshData();
+      setStatusMessage(`Berhasil menggabungkan ${count} data peserta dari file backup.`);
+    } catch (err) {
+      setStatusMessage(
+        err instanceof Error ? err.message : 'Gagal membaca file JSON backup siswa.'
+      );
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteStudent = async (usernameKey: string, name: string) => {
+    const { deletedFromCloud } = await deleteStudentAccount(usernameKey);
+    if (selectedStudentKey === usernameKey) setSelectedStudentKey(null);
+    if (activeStudent?.usernameKey === usernameKey) {
+      onActiveStudentDeleted?.();
+    }
+    await refreshData();
+    setStatusMessage(
+      deletedFromCloud
+        ? `Akun "${name}" telah dihapus dari perangkat lokal dan Firestore.`
+        : `Akun lokal "${name}" telah dihapus dari daftar perangkat ini.`
+    );
+  };
+
+  const handleSnippetPaste = (raw: string) => {
+    setFbSnippet(raw);
+    const parsed = parseFirebaseConfigSnippet(raw);
+    if (parsed) {
+      setFbApiKey(parsed.apiKey);
+      setFbProjectId(parsed.projectId);
+      setFbAuthDomain(parsed.authDomain ?? '');
+      setFbStorageBucket(parsed.storageBucket ?? '');
+      setFbMessagingSenderId(parsed.messagingSenderId ?? '');
+      setFbAppId(parsed.appId ?? '');
+      setStatusMessage(
+        `Konfigurasi proyek "${parsed.projectId}" terdeteksi otomatis. Klik "Simpan & Tes Koneksi".`
+      );
+    }
+  };
+
+  const handleCopyRules = async () => {
+    try {
+      await navigator.clipboard.writeText(FIRESTORE_RULES_TEMPLATE);
+      setStatusMessage(
+        'Aturan firestore.rules berhasil disalin. Tempel di Firebase Console → Firestore Database → Rules lalu klik Publish.'
+      );
+    } catch {
+      triggerDownload('firestore.rules', FIRESTORE_RULES_TEMPLATE, 'text/plain;charset=utf-8');
+      setStatusMessage('File firestore.rules telah diunduh untuk ditempel di Firebase Console.');
+    }
+  };
+
+  const handleSyncLocalToCloud = async () => {
+    setFbSyncing(true);
+    try {
+      const [studentSync, appSync] = await Promise.all([
+        pushLocalStudentsToCloud(),
+        pushLocalTeacherAppsToCloud(),
+      ]);
+      await refreshData();
+      if (studentSync.error && studentSync.uploaded === 0) {
+        setStatusMessage(`Sinkronisasi gagal: ${studentSync.error}`);
+      } else {
+        setStatusMessage(
+          `Sinkronisasi selesai: ${studentSync.uploaded} akun peserta & ${appSync.uploaded} media guru tersimpan ke Firestore.`
+        );
+      }
+    } finally {
+      setFbSyncing(false);
+    }
+  };
+
+  const handleSaveCloud = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fbApiKey.trim() || !fbProjectId.trim()) return;
+    saveCustomFirebaseConfig({
+      apiKey: fbApiKey.trim(),
+      projectId: fbProjectId.trim(),
+      authDomain: fbAuthDomain.trim() || undefined,
+      storageBucket: fbStorageBucket.trim() || undefined,
+      messagingSenderId: fbMessagingSenderId.trim() || undefined,
+      appId: fbAppId.trim() || undefined,
+    });
+    setFbTesting(true);
+    const res = await testFirestoreConnection();
+    setFbTesting(false);
+    if (res.ok) {
+      setStatusMessage(
+        'Terhubung ke Firebase Firestore! Data peserta & media guru lintas perangkat kini aktif.'
+      );
+      await refreshData();
+    } else {
+      setStatusMessage(`Koneksi Firestore gagal: ${res.error}`);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Panel Pemantauan Admin dan Guru MBsG"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[2px] sm:p-5"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[93dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
+        {/* Header */}
+        <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-sky-700">
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span>Panel Pemantauan Admin &amp; Guru</span>
+                </span>
+                <span aria-hidden="true" className="hidden text-slate-300 sm:inline">
+                  ·
+                </span>
+                <span className="font-medium text-slate-500">
+                  Sumber: {source === 'firebase' ? 'Database Cloud (Firebase)' : 'Penyimpanan Lokal Perangkat'}
+                </span>
+              </div>
+              <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                Rekap Akun Peserta, Kelas, Progres Game &amp; Skor
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup panel admin"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={filteredStudents.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:text-sky-700 disabled:opacity-40 whitespace-nowrap shrink-0"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              Unduh CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              disabled={students.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:text-sky-700 disabled:opacity-40 whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5 text-sky-600" />
+              Backup JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-600 hover:text-sky-700 whitespace-nowrap shrink-0"
+            >
+              <Upload className="h-3.5 w-3.5 text-amber-600" />
+              Impor JSON
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              onChange={handleImportJsonFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => setShowCloudSetup((v) => !v)}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                isFirebaseConfigured()
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
+              }`}
+            >
+              {isFirebaseConfigured() ? (
+                <>
+                  <Cloud className="h-3.5 w-3.5" /> Cloud Aktif
+                </>
+              ) : (
+                <>
+                  <CloudOff className="h-3.5 w-3.5" /> Hubungkan DB Sendiri
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          {/* Transparent Storage Notice */}
+          {source === 'local' && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+              <strong className="text-slate-900">Mode Penyimpanan Lokal Aktif:</strong> Data akun
+              peserta saat ini tersimpan di browser perangkat ini. Untuk menggabungkan hasil dari
+              beberapa komputer lab, gunakan tombol{' '}
+              <strong className="text-slate-900">Backup JSON</strong> lalu{' '}
+              <strong className="text-slate-900">Impor JSON</strong> di perangkat guru, atau
+              sambungkan proyek Firebase Anda sendiri melalui tombol{' '}
+              <strong className="text-slate-900">Hubungkan DB Sendiri</strong>.
+            </div>
+          )}
+
+          {statusMessage && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-semibold text-sky-900">
+              {statusMessage}
+            </div>
+          )}
+
+          {/* Optional Self-Owned Firebase Config Form */}
+          {showCloudSetup && (
+            <form
+              onSubmit={handleSaveCloud}
+              className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <Database className="h-4 w-4 text-sky-600" />
+                  <span>Hubungkan Firebase Firestore Sendiri (Siap Pakai)</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyRules}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-sky-600 hover:text-sky-700"
+                >
+                  <Copy className="h-3.5 w-3.5 text-sky-600" />
+                  Salin firestore.rules
+                </button>
+              </div>
+              <p className="mt-1.5 leading-relaxed text-slate-600">
+                Koleksi <code className="rounded bg-white px-1 py-0.5 text-sky-700">students</code>{' '}
+                (akun, kelas, progres &amp; skor) dan{' '}
+                <code className="rounded bg-white px-1 py-0.5 text-sky-700">platform_apps</code>{' '}
+                (media guru) sudah siap. Tempel langsung potongan{' '}
+                <code className="rounded bg-white px-1 py-0.5 text-slate-800">firebaseConfig</code>{' '}
+                dari Firebase Console atau isi manual di bawah (juga mendukung{' '}
+                <code className="rounded bg-white px-1 py-0.5 text-slate-800">.env</code>).
+              </p>
+
+              <div className="mt-3">
+                <label
+                  htmlFor="mbsg-fb-snippet"
+                  className="mb-1 block text-[11px] font-semibold text-slate-700"
+                >
+                  Tempel Cepat kode firebaseConfig dari Firebase Console (opsional)
+                </label>
+                <textarea
+                  id="mbsg-fb-snippet"
+                  rows={3}
+                  value={fbSnippet}
+                  onChange={(e) => handleSnippetPaste(e.target.value)}
+                  placeholder={'const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... };'}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-[11px] text-slate-900 outline-none focus:border-sky-600"
+                />
+              </div>
+
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <input
+                  type="text"
+                  aria-label="Firebase API Key"
+                  placeholder="API Key *"
+                  value={fbApiKey}
+                  onChange={(e) => setFbApiKey(e.target.value)}
+                  required
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  aria-label="Firebase Project ID"
+                  placeholder="Project ID *"
+                  value={fbProjectId}
+                  onChange={(e) => setFbProjectId(e.target.value)}
+                  required
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  aria-label="Firebase Auth Domain"
+                  placeholder="Auth Domain (opsional)"
+                  value={fbAuthDomain}
+                  onChange={(e) => setFbAuthDomain(e.target.value)}
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  aria-label="Firebase Storage Bucket"
+                  placeholder="Storage Bucket (opsional)"
+                  value={fbStorageBucket}
+                  onChange={(e) => setFbStorageBucket(e.target.value)}
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  aria-label="Firebase Messaging Sender ID"
+                  placeholder="Messaging Sender ID (opsional)"
+                  value={fbMessagingSenderId}
+                  onChange={(e) => setFbMessagingSenderId(e.target.value)}
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+                <input
+                  type="text"
+                  aria-label="Firebase App ID"
+                  placeholder="App ID (opsional)"
+                  value={fbAppId}
+                  onChange={(e) => setFbAppId(e.target.value)}
+                  className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-sky-600"
+                />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={fbTesting}
+                  className="rounded-lg bg-emerald-600 px-3.5 py-2 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {fbTesting ? 'Menguji Koneksi...' : 'Simpan & Tes Koneksi'}
+                </button>
+                {isFirebaseConfigured() && (
+                  <button
+                    type="button"
+                    disabled={fbSyncing}
+                    onClick={handleSyncLocalToCloud}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${fbSyncing ? 'animate-spin' : ''}`} />
+                    {fbSyncing ? 'Menyinkronkan...' : 'Sinkronkan Lokal ke Cloud'}
+                  </button>
+                )}
+                {getFirebaseConfigSource() === 'local' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      clearCustomFirebaseConfig();
+                      setFbSnippet('');
+                      setFbApiKey('');
+                      setFbProjectId('');
+                      setFbAuthDomain('');
+                      setFbStorageBucket('');
+                      setFbMessagingSenderId('');
+                      setFbAppId('');
+                      setShowCloudSetup(false);
+                      await refreshData();
+                      setStatusMessage('Konfigurasi Firebase dilepas. Kembali ke mode lokal.');
+                    }}
+                    className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    Lepas Koneksi
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+
+          {/* 4-Column Hairline KPI Summary */}
+          <dl className="grid grid-cols-2 border-y border-slate-200 py-4 sm:grid-cols-4">
+            <div className="border-r border-slate-200 pb-3 pr-4 sm:pb-0">
+              <dt className="text-xs font-medium text-slate-500">Total Peserta</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+                {totalCount}
+              </dd>
+            </div>
+            <div className="pb-3 pl-4 sm:border-r sm:border-slate-200 sm:px-5 sm:pb-0">
+              <dt className="text-xs font-medium text-slate-500">Rata-Rata Skor</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-sky-700 tabular-nums">
+                {avgScore}
+              </dd>
+            </div>
+            <div className="border-r border-t border-slate-200 pt-3 pr-4 sm:border-t-0 sm:px-5 sm:pt-0">
+              <dt className="text-xs font-medium text-slate-500">Rata-Rata Akurasi</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
+                {avgAccuracy}%
+              </dd>
+            </div>
+            <div className="border-t border-slate-200 pt-3 pl-4 sm:border-t-0 sm:pl-5 sm:pt-0">
+              <dt className="text-xs font-medium text-slate-500">Total Stage Tuntas</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-amber-700 tabular-nums">
+                {totalStagesCleared}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Class Filter Tabs & Search */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kelas">
+              <button
+                type="button"
+                onClick={() => setClassFilter('Semua')}
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  classFilter === 'Semua'
+                    ? 'bg-sky-600 text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                Semua Kelas ({students.length})
+              </button>
+              {classes.map((cls) => {
+                const summary = classSummaries.find((c) => c.className === cls);
+                const active = classFilter === cls;
+                return (
+                  <button
+                    key={cls}
+                    type="button"
+                    onClick={() => setClassFilter(cls)}
+                    className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-sky-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    {cls} ({summary?.studentCount ?? 0})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                aria-label="Cari nama peserta atau kelas"
+                placeholder="Cari nama peserta..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600"
+              />
+            </div>
+          </div>
+
+          {/* Class Summary Strip (when >1 class exists) */}
+          {classSummaries.length > 1 && classFilter === 'Semua' && (
+            <div>
+              <h3 className="mb-2 text-xs font-bold text-slate-700">Ringkasan per Kelas</h3>
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-4 py-2 font-semibold">Kelas</th>
+                      <th className="px-4 py-2 font-semibold">Jumlah Peserta</th>
+                      <th className="px-4 py-2 font-semibold">Rata-Rata Skor</th>
+                      <th className="px-4 py-2 font-semibold">Rata-Rata Akurasi</th>
+                      <th className="px-4 py-2 font-semibold">Stage Tuntas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {classSummaries.map((row) => (
+                      <tr key={row.className} className="hover:bg-slate-50">
+                        <td className="px-4 py-2 font-bold text-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => setClassFilter(row.className)}
+                            className="text-sky-700 hover:underline"
+                          >
+                            {row.className}
+                          </button>
+                        </td>
+                        <td className="px-4 py-2 text-slate-700">{row.studentCount} siswa</td>
+                        <td className="px-4 py-2 font-mono font-semibold text-slate-900">
+                          {row.avgScore}
+                        </td>
+                        <td className="px-4 py-2 font-semibold text-emerald-700">
+                          {row.avgAccuracy}%
+                        </td>
+                        <td className="px-4 py-2 text-slate-700">{row.totalStagesCleared}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Main Student Accounts Table */}
+          <div>
+            <h3 className="mb-2 text-xs font-bold text-slate-700">
+              Daftar Akun &amp; Progres Peserta
+            </h3>
+            {loading ? (
+              <div className="rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+                Memuat data peserta...
+              </div>
+            ) : filteredStudents.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center">
+                <p className="text-sm font-semibold text-slate-800">
+                  Belum ada data peserta yang tercatat.
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Minta siswa masuk menggunakan nama lengkap dan kelas di halaman depan MBsG agar
+                  progres dan skornya otomatis muncul di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-4 py-2.5 font-semibold">Nama Lengkap</th>
+                      <th className="px-4 py-2.5 font-semibold">Kelas</th>
+                      <th className="px-4 py-2.5 font-semibold">Game &amp; Mapel</th>
+                      <th className="px-4 py-2.5 font-semibold">Progres Materi</th>
+                      <th className="px-4 py-2.5 font-semibold">Soal / Akurasi</th>
+                      <th className="px-4 py-2.5 font-semibold">Skor</th>
+                      <th className="px-4 py-2.5 font-semibold">Aktif Terakhir</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {filteredStudents.map((s) => {
+                      const score = computeStudentScore(s);
+                      const acc = computeAccuracy(s);
+                      const games = getStudentGameList(s);
+                      const primaryGame = games[0];
+                      const isSelected = selectedStudentKey === s.usernameKey;
+
+                      return (
+                        <tr
+                          key={s.usernameKey}
+                          className={`transition ${
+                            isSelected ? 'bg-sky-50/80' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">
+                            {s.username}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            {getDisplayClassName(s.className)}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {primaryGame ? (
+                              <div>
+                                <div className="font-semibold text-slate-900">
+                                  {primaryGame.appTitle}
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  {primaryGame.subject}
+                                  {games.length > 1 ? ` · +${games.length - 1} app lain` : ''}
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">Belum memilih game</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {getStageProgressLabel(s)}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="font-mono font-semibold text-slate-900">
+                              {s.puzzlesCorrect}/{s.puzzlesAttempted}
+                            </span>
+                            <span className="ml-1.5 font-semibold text-emerald-700">({acc}%)</span>
+                          </td>
+                          <td className="px-4 py-3 font-mono font-bold text-sky-700 whitespace-nowrap">
+                            {score}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                            {formatLastActive(s.updatedAt)}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedStudentKey(isSelected ? null : s.usernameKey)
+                                }
+                                className="font-semibold text-sky-700 hover:underline"
+                              >
+                                {isSelected ? 'Tutup' : 'Detail'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStudent(s.usernameKey, s.username)}
+                                aria-label={`Hapus akun ${s.username}`}
+                                className="text-slate-400 transition hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Selected Student Detailed Breakdown */}
+          {selectedStudent && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200/70 pb-3">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">
+                    Detail Progres: {selectedStudent.username} ({getDisplayClassName(selectedStudent.className)})
+                  </h4>
+                  <p className="text-xs text-slate-600">
+                    Total Skor: <strong className="font-mono text-sky-700">{computeStudentScore(selectedStudent)}</strong> · Stage Selesai:{' '}
+                    <strong>{selectedStudent.completedStages.length}/3</strong> · Kills:{' '}
+                    <strong>{selectedStudent.totalKills}</strong> · Shards:{' '}
+                    <strong>{selectedStudent.totalShards}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudentKey(null)}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-900"
+                >
+                  Tutup Detail
+                </button>
+              </div>
+
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <div>
+                  <div className="text-xs font-bold text-slate-800">Aktivitas per Game / Media</div>
+                  {getStudentGameList(selectedStudent).length === 0 ? (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      Peserta belum membuka atau menyelesaikan permainan.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-slate-200/80 rounded-lg border border-slate-200 bg-white">
+                      {getStudentGameList(selectedStudent).map((g) => (
+                        <li key={g.appId} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                          <div>
+                            <div className="font-bold text-slate-900">{g.appTitle}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {g.subject} · {g.lastStageLabel}
+                            </div>
+                          </div>
+                          <div className="text-right font-mono tabular-nums">
+                            <div className="font-bold text-sky-700">Skor {g.score}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {g.puzzlesCorrect}/{g.puzzlesAttempted} benar
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-xs font-bold text-slate-800">Riwayat Jawaban Terbaru</div>
+                  {selectedStudent.recentAnswers.length === 0 ? (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      Belum ada jawaban soal yang tercatat.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white px-3.5 py-1 text-xs">
+                      {selectedStudent.recentAnswers.slice(0, 10).map((log, i) => (
+                        <li key={`${log.questionId}_${i}`} className="flex items-center justify-between py-2">
+                          <span className="flex items-center gap-1.5 text-slate-700">
+                            {log.correct ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            ) : (
+                              <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+                            )}
+                            <span>
+                              {log.questionId} · {log.category}
+                            </span>
+                          </span>
+                          <span className="text-[11px] capitalize text-slate-500">
+                            {log.difficulty}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

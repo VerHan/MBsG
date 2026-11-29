@@ -107,6 +107,11 @@ export function TitleScreen({
   const [loginMsg, setLoginMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setUsernameInput(student?.username ?? '');
+    setClassInput(student?.className ?? '');
+  }, [student?.username, student?.className]);
+
   // Collapsible Firestore cloud setup drawer (hidden by default so entry stays clean)
   const existingCfg = getFirebaseConfig();
   const [showFbSetup, setShowFbSetup] = useState(false);
@@ -477,12 +482,12 @@ export function TitleScreen({
           <form onSubmit={handleLoginSubmit} className="mt-4 grid gap-3 sm:grid-cols-12">
             <div className="sm:col-span-5">
               <label htmlFor="student-username" className="mb-1 block text-xs font-semibold text-slate-700">
-                Nama / Username Siswa
+                Nama Lengkap Siswa
               </label>
               <input
                 id="student-username"
                 type="text"
-                placeholder="Contoh: Budi_10"
+                placeholder="Contoh: Budi Santoso"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
@@ -490,7 +495,7 @@ export function TitleScreen({
             </div>
             <div className="sm:col-span-4">
               <label htmlFor="student-class" className="mb-1 block text-xs font-semibold text-slate-700">
-                Kelas (Opsional)
+                Kelas
               </label>
               <input
                 id="student-class"

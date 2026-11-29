@@ -12,6 +12,8 @@ import type { GameMode, SavedGearState, StageKey, StudentAnswerLog, StudentProgr
 import {
   getActiveStudentLocal,
   isStageUnlocked,
+  logoutStudent,
+  recordAppVisit,
   recordModeClear,
   recordPuzzleAttempts,
   syncStudentGear,
@@ -22,6 +24,8 @@ import { LoreIntro } from './components/LoreIntro';
 import { GameCanvas } from './components/GameCanvas';
 import { LearningReportModal } from './components/LearningReportModal';
 import { StudyGuideModal } from './components/StudyGuideModal';
+import { AdminDashboardModal } from './components/AdminDashboardModal';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import type { PlayableModeKey } from './engine/LevelBuilder';
 
 type Screen = 'platform' | 'title' | 'lore' | 'playing';
@@ -38,6 +42,7 @@ export default function App() {
   const [selectedMode, setSelectedMode] = useState<PlayableModeKey>('stage_1');
   const [student, setStudent] = useState<StudentProgress | null>(() => getActiveStudentLocal());
   const [showReport, setShowReport] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
   const [studyGuideStage, setStudyGuideStage] = useState<StageKey | null>(null);
   const [, setConfigTick] = useState(0);
 
@@ -101,14 +106,35 @@ export default function App() {
     setScreen('playing');
   }, []);
 
+  const handleLogout = useCallback(() => {
+    logoutStudent();
+    studentRef.current = null;
+    setStudent(null);
+  }, []);
+
+  const handleRecordAppVisit = useCallback(
+    async (app: { appId: string; appTitle: string; subject: string; totalStages: number }) => {
+      const current = studentRef.current;
+      if (!current) return;
+      const updated = await recordAppVisit(current, app);
+      studentRef.current = updated;
+      setStudent(updated);
+    },
+    []
+  );
+
   return (
     <>
       {screen === 'platform' && (
         <MBsGPlatform
           student={student}
+          onStudentUpdate={setStudent}
+          onStudentLogout={handleLogout}
+          onRecordAppVisit={handleRecordAppVisit}
           onOpenRiftbound={() => setScreen('title')}
           onOpenStudyGuide={(stage) => setStudyGuideStage(stage)}
           onOpenReport={() => setShowReport(true)}
+          onOpenAdmin={() => setShowAdmin(true)}
         />
       )}
 
@@ -168,6 +194,16 @@ export default function App() {
           onFirebaseConfigChanged={() => setConfigTick((t) => t + 1)}
         />
       )}
+
+      {showAdmin && (
+        <AdminDashboardModal
+          activeStudent={student}
+          onClose={() => setShowAdmin(false)}
+          onActiveStudentDeleted={handleLogout}
+        />
+      )}
+
+      <OfflineIndicator />
     </>
   );
 }

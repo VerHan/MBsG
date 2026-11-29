@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ============================================================
+    // MBsG (Mari Belajar sambil Gaming) — Firestore Security Rules
+    // Siap ditempel ke Firebase Console -> Firestore Database -> Rules
+    // ============================================================
+
+    // 1. Koleksi akun & progres belajar siswa
+    match /students/{studentKey} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll([
+          'username', 'usernameKey', 'className', 'updatedAt'
+        ])
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 1
+        && request.resource.data.username.size() <= 80
+        && request.resource.data.usernameKey == studentKey
+        && request.resource.data.className is string
+        && request.resource.data.className.size() <= 40
+        && request.resource.data.totalKills is int
+        && request.resource.data.totalKills >= 0
+        && request.resource.data.puzzlesAttempted is int
+        && request.resource.data.puzzlesAttempted >= 0
+        && request.resource.data.puzzlesCorrect is int
+        && request.resource.data.puzzlesCorrect >= 0
+        && request.resource.data.puzzlesCorrect <= request.resource.data.puzzlesAttempted
+        && request.resource.data.updatedAt is int;
+      allow delete: if true;
+    }
+
+    // 2. Koleksi media pembelajaran yang diunggah guru
+    match /platform_apps/{appId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll([
+          'id', 'title', 'subject', 'creator', 'learningPurpose'
+        ])
+        && request.resource.data.id == appId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 2
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.subject is string
+        && request.resource.data.creator is string;
+      allow delete: if true;
+    }
+  }
+}

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  createTeacherAppEntry,
   filterPlatformGames,
+  mergeCatalogGames,
   PLATFORM_GAMES,
   PLATFORM_SUBJECTS,
+  sanitizeExternalUrl,
 } from './platformCatalog';
 import {
   getStudyGuideForMode,
@@ -11,7 +14,7 @@ import {
   STAGE_STUDY_GUIDES,
 } from './studyGuides';
 
-test('MBsG platform catalog exposes Riftbound as playable alongside extensible multi-subject games', () => {
+test('MBsG platform catalog exposes Riftbound as playable alongside extensible multi-subject games with full profile metadata', () => {
   assert.ok(PLATFORM_GAMES.length >= 6, 'Expected at least 6 catalog games');
 
   const riftbound = PLATFORM_GAMES.find((g) => g.id === 'riftbound');
@@ -20,14 +23,44 @@ test('MBsG platform catalog exposes Riftbound as playable alongside extensible m
   assert.equal(riftbound.subject, 'Informatika');
   assert.equal(riftbound.questionCount, 90);
 
-  // Every catalog game must have subject focus, summary, and learning topics
+  // Every catalog game must have complete editorial profile metadata
   for (const game of PLATFORM_GAMES) {
     assert.ok(game.title.length > 0);
     assert.ok(game.subjectFocus.length > 5);
-    assert.ok(game.summary.length > 20);
+    assert.ok(game.learningPurpose.length > 25);
+    assert.ok(game.learningObjectives.length >= 3);
+    assert.ok(game.creator.length > 3);
+    assert.ok(game.classroomNote.length > 15);
     assert.ok(game.learningTopics.length >= 3);
     assert.ok(PLATFORM_SUBJECTS.includes(game.subject));
   }
+});
+
+test('teacher media upload creates valid entries, merges to catalog, and sanitizes external URLs', () => {
+  assert.equal(sanitizeExternalUrl('javascript:alert(1)'), undefined);
+  assert.equal(sanitizeExternalUrl('data:text/html,<h1>x</h1>'), undefined);
+  assert.equal(sanitizeExternalUrl('https://simulasi.belajar.id/fisika'), 'https://simulasi.belajar.id/fisika');
+
+  const uploaded = createTeacherAppEntry({
+    title: 'Lab Listrik Dinamis',
+    subject: 'IPA',
+    gradeRange: 'SMP Kelas IX',
+    creator: 'Ibu Rina, S.Pd.',
+    mediaFormat: 'Simulasi Interaktif',
+    subjectFocus: 'Rangkaian Seri-Paralel & Hukum Ohm',
+    learningPurpose: 'Membantu siswa merangkai sirkuit listrik secara aman dan melihat perubahan arus secara langsung.',
+    topicsText: 'Hukum Ohm\nRangkaian Seri\nRangkaian Paralel',
+    externalUrl: 'https://example.edu/lab-listrik',
+  });
+
+  assert.equal(uploaded.isTeacherUploaded, true);
+  assert.equal(uploaded.status, 'external');
+  assert.equal(uploaded.learningTopics.length, 3);
+  assert.equal(uploaded.externalUrl, 'https://example.edu/lab-listrik');
+
+  const merged = mergeCatalogGames(PLATFORM_GAMES, [uploaded]);
+  assert.equal(merged.length, PLATFORM_GAMES.length + 1);
+  assert.equal(merged[0].title, 'Lab Listrik Dinamis');
 });
 
 test('filterPlatformGames accurately filters by subject and search query', () => {

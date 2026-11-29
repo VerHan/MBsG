@@ -1,12 +1,12 @@
 /* ============================================================
-   RIFTBOUND: SLAYER CORPS — Production PWA Service Worker
+   MBsG (Mari Belajar sambil Gaming) — Production PWA Service Worker
    - Never intercepts cross-origin APIs (Firebase Firestore, CDNs)
-   - Network-First for HTML/Navigation (always fresh on Vercel deploy)
+   - Network-First for HTML/Navigation (always fresh on deploy)
    - Stale-While-Revalidate for same-origin static assets
    - Offline fallback support
    ============================================================ */
 
-const CACHE_NAME = 'riftbound-slayer-corps-v2';
+const CACHE_NAME = 'mbsg-platform-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -15,6 +15,8 @@ const STATIC_ASSETS = [
   '/favicon.svg',
   '/icon-192.png',
   '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('message', (event) => {
