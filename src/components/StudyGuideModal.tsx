@@ -1,9 +1,8 @@
 // ============================================================
 // RIFTBOUND: SLAYER CORPS — Full-Screen Multi-Page Study Book
-// Replaces cramped single-page instructions with a full-screen
-// digital textbook broken into focused, bite-sized pages per
-// Stage (Stage 1: Amber, Stage 2: Sky, Stage 3: Violet) with
-// interactive visual diagrams, reference tables & flashcards.
+// Full-width, large-typography digital textbook broken into
+// focused pages per Stage (Stage 1: Amber, Stage 2: Sky,
+// Stage 3: Violet) with interactive diagrams, tables & checks.
 // ============================================================
 
 import { useEffect, useMemo, useState } from 'react';
@@ -125,14 +124,14 @@ export function StudyGuidePage({
       aria-modal={overlay ? true : undefined}
       aria-label={`Panduan Materi Riftbound — ${guide.stageTitle}`}
     >
-      {/* Clean Full-Screen 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
+      {/* Full-Width 3-Zone Top Navigation Bar */}
+      <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="flex w-full items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-8 lg:px-10">
           {/* Zone 1: Back button */}
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0 sm:px-4 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             <span>{closeLabel}</span>
@@ -142,7 +141,7 @@ export function StudyGuidePage({
           <nav
             role="tablist"
             aria-label="Pilih buku materi per stage"
-            className="hidden items-center gap-1 rounded-lg bg-slate-100 p-1 md:flex"
+            className="hidden items-center gap-1 rounded-lg bg-slate-100 p-1 lg:flex"
           >
             {STAGE_GUIDE_ORDER.map((stageKey) => {
               const item = STAGE_STUDY_GUIDES[stageKey];
@@ -154,7 +153,7 @@ export function StudyGuidePage({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`min-h-[36px] rounded-md px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] rounded-md px-4 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -173,33 +172,36 @@ export function StudyGuidePage({
                 type="button"
                 disabled={!canPlay}
                 onClick={() => onPlayStage(activeStage)}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${theme.accentBg} ${theme.accentHoverBg}`}
+                className={`inline-flex min-h-[42px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:px-5 sm:text-sm ${theme.accentBg} ${theme.accentHoverBg}`}
               >
                 {canPlay ? (
-                  <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
+                  <Play className="h-4 w-4 shrink-0 fill-current" />
                 ) : (
-                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <Lock className="h-4 w-4 shrink-0" />
                 )}
-                <span>
+                <span className="sm:hidden">
+                  {canPlay ? `Stage ${guide.stageNumber}` : 'Terkunci'}
+                </span>
+                <span className="hidden sm:inline">
                   {canPlay
                     ? `Mainkan Stage ${guide.stageNumber}`
                     : `Stage ${guide.stageNumber} Terkunci`}
                 </span>
               </button>
             ) : (
-              <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
+              <span className="font-mono text-sm font-semibold text-slate-500 tabular-nums whitespace-nowrap">
                 Halaman {currentPage.pageNumber}/{currentPage.totalPages}
               </span>
             )}
           </div>
         </div>
 
-        {/* Mobile Stage Tabs (visible below md) */}
-        <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 md:hidden">
+        {/* Tablet & Mobile Stage Tabs (visible below lg) */}
+        <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 sm:px-8 lg:hidden">
           <div
             role="tablist"
             aria-label="Pilih buku materi per stage mobile"
-            className="flex items-center gap-1.5 overflow-x-auto"
+            className="flex items-center gap-2 overflow-x-auto"
           >
             {STAGE_GUIDE_ORDER.map((stageKey) => {
               const item = STAGE_STUDY_GUIDES[stageKey];
@@ -211,7 +213,7 @@ export function StudyGuidePage({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                     isActive
                       ? `${theme.accentBg} text-white`
                       : 'border border-slate-200 bg-white text-slate-700'
@@ -225,23 +227,23 @@ export function StudyGuidePage({
         </div>
       </header>
 
-      {/* Main Full-Screen 2-Column Workbook Body */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row">
+      {/* Full-Screen Edge-to-Edge 2-Column Workbook Body */}
+      <div className="flex w-full flex-1 flex-col lg:flex-row">
         {/* Left Sidebar — Table of Contents for Active Stage */}
-        <aside className="border-b border-slate-200 bg-[#F8FAFC] px-4 py-4 lg:w-80 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <aside className="border-b border-slate-200 bg-[#F8FAFC] px-5 py-5 sm:px-8 lg:w-80 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-7 lg:py-8 xl:w-[340px]">
+          <div className="flex items-center justify-between gap-2 text-sm font-semibold">
             <span className={theme.accentText}>Buku Materi · Stage {guide.stageNumber}</span>
             <span className="font-mono text-slate-500 tabular-nums">
               {currentPage.pageNumber} / {currentPage.totalPages}
             </span>
           </div>
-          <h2 className="mt-1 text-base font-extrabold tracking-tight text-slate-900">
+          <h2 className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-900">
             {guide.subjectTopic}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">{theme.label}</p>
+          <p className="mt-1 text-sm text-slate-500">{theme.label}</p>
 
           {/* Thin Reading Progress Bar */}
-          <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-200">
             <div
               className={`h-full transition-all duration-200 ${theme.progressBarBg}`}
               style={{ width: `${progressPercent}%` }}
@@ -251,7 +253,7 @@ export function StudyGuidePage({
           {/* Desktop Numbered Page List */}
           <nav
             aria-label={`Daftar halaman Stage ${guide.stageNumber}`}
-            className="mt-5 hidden space-y-1 lg:block"
+            className="mt-6 hidden space-y-1.5 lg:block"
           >
             {pages.map((page, idx) => {
               const active = idx === safeIndex;
@@ -261,14 +263,14 @@ export function StudyGuidePage({
                   type="button"
                   onClick={() => setPageIndex(idx)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full items-baseline gap-3 rounded-lg px-3 py-2.5 text-left text-xs transition ${
+                  className={`flex w-full items-baseline gap-3 rounded-lg px-3.5 py-3 text-left text-sm transition ${
                     active
                       ? 'bg-white font-bold text-slate-900 shadow-sm ring-1 ring-slate-200'
                       : 'font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900'
                   }`}
                 >
                   <span
-                    className={`font-mono text-[11px] font-bold tabular-nums shrink-0 ${
+                    className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
                       active ? theme.accentText : 'text-slate-400'
                     }`}
                   >
@@ -281,7 +283,7 @@ export function StudyGuidePage({
           </nav>
 
           {/* Mobile Horizontal Page Strip */}
-          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 lg:hidden">
+          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
             {pages.map((page, idx) => {
               const active = idx === safeIndex;
               return (
@@ -290,7 +292,7 @@ export function StudyGuidePage({
                   type="button"
                   onClick={() => setPageIndex(idx)}
                   aria-current={active ? 'page' : undefined}
-                  className={`min-h-[38px] rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition whitespace-nowrap shrink-0 tabular-nums ${
+                  className={`min-h-[40px] rounded-lg border px-3.5 py-1.5 font-mono text-sm font-semibold transition whitespace-nowrap shrink-0 tabular-nums ${
                     active
                       ? `${theme.accentBg} border-transparent text-white`
                       : 'border-slate-200 bg-white text-slate-600'
@@ -303,22 +305,23 @@ export function StudyGuidePage({
           </div>
 
           {/* Quiet Stage Roadmap Note (Desktop) */}
-          <div className="mt-8 hidden border-t border-slate-200 pt-4 text-[11px] leading-relaxed text-slate-500 lg:block">
+          <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-500 lg:block">
             <strong className="text-slate-700">Riftbound: Slayer Corps</strong> saat ini memuat
             materi Stage 1 sampai Stage 3. Struktur buku ini siap ditambah materi Stage baru
             berikutnya.
           </div>
         </aside>
 
-        {/* Right Full-Height Single-Page Reading Canvas */}
-        <main className="flex flex-1 flex-col justify-between bg-white">
+        {/* Right Full-Width Reading Canvas */}
+        <main className="flex min-w-0 flex-1 flex-col justify-between bg-white">
           <article
             key={currentPage.id}
-            className="mx-auto w-full max-w-3xl flex-1 px-5 py-7 sm:px-10 sm:py-10"
+            data-study-article="true"
+            className="w-full flex-1 px-5 py-8 sm:px-10 sm:py-10 lg:px-14 xl:px-16"
           >
             {/* Clean Unboxed Page Kicker */}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-              <span className={`font-semibold ${theme.accentText}`}>
+            <div className="flex flex-wrap items-center gap-2.5 text-sm font-medium text-slate-500">
+              <span className={`font-bold ${theme.accentText}`}>
                 Stage {guide.stageNumber}
               </span>
               <span aria-hidden="true">·</span>
@@ -330,62 +333,68 @@ export function StudyGuidePage({
             </div>
 
             <h1
-              className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl"
+              className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.5rem] lg:leading-[1.15]"
               style={{ textWrap: 'balance' }}
             >
               {currentPage.heading}
             </h1>
-            <p className="mt-1.5 text-sm text-slate-500">{currentPage.subtitle}</p>
+            <p className="mt-2 text-base text-slate-600 sm:text-lg">{currentPage.subtitle}</p>
 
             {/* PAGE TYPE 1: STAGE OVERVIEW */}
             {currentPage.kind === 'overview' && (
-              <div className="mt-7 space-y-6">
-                <div className={`rounded-xl border p-5 sm:p-6 ${theme.accentBorder} ${theme.accentSoftBg}`}>
-                  <p className="text-sm leading-relaxed text-slate-800 sm:text-base">
+              <div className="mt-8 space-y-8">
+                <div
+                  className={`rounded-2xl border p-6 sm:p-8 ${theme.accentBorder} ${theme.accentSoftBg}`}
+                >
+                  <p className="text-base leading-relaxed text-slate-800 sm:text-lg lg:text-xl lg:leading-relaxed">
                     {guide.intro}
                   </p>
                 </div>
 
-                {/* Hairline Mission Summary */}
-                <dl className="grid gap-4 border-y border-slate-200 py-5 sm:grid-cols-2">
+                {/* Full-Width Hairline Mission Summary */}
+                <dl className="grid gap-6 border-y border-slate-200 py-6 sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs font-medium text-slate-500">Target Chest Soal</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    <dt className="text-sm font-medium text-slate-500">Target Chest Soal</dt>
+                    <dd className="mt-1.5 text-base font-bold text-slate-900 sm:text-lg">
                       {guide.chestMission}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs font-medium text-slate-500">Penjaga Boss Stage</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900">{guide.bossNote}</dd>
+                    <dt className="text-sm font-medium text-slate-500">Penjaga Boss Stage</dt>
+                    <dd className="mt-1.5 text-base font-bold text-slate-900 sm:text-lg">
+                      {guide.bossNote}
+                    </dd>
                   </div>
                 </dl>
 
-                {/* Clickable Chapter Map for this Stage */}
+                {/* Full-Width 2-Column Clickable Chapter Map */}
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
                     Daftar Bab yang Akan Dipelajari di Stage {guide.stageNumber}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-sm text-slate-600 sm:text-base">
                     Pilih bab di bawah atau klik tombol Halaman Berikutnya untuk membaca satu per
                     satu.
                   </p>
-                  <ol className="mt-3 divide-y divide-slate-100 border-y border-slate-200">
+                  <ol className="mt-4 grid gap-3 md:grid-cols-2">
                     {pages.slice(1).map((pg, offset) => (
                       <li key={pg.id}>
                         <button
                           type="button"
                           onClick={() => setPageIndex(offset + 1)}
-                          className="group flex w-full items-center justify-between gap-3 py-3 text-left transition hover:bg-slate-50"
+                          className="group flex h-full w-full items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition hover:border-slate-300 hover:bg-slate-50"
                         >
-                          <div className="flex items-baseline gap-3">
-                            <span className={`font-mono text-xs font-bold tabular-nums ${theme.accentText}`}>
+                          <div className="flex items-baseline gap-3.5">
+                            <span
+                              className={`font-mono text-sm font-bold tabular-nums shrink-0 ${theme.accentText}`}
+                            >
                               Hal {pg.pageNumber}
                             </span>
-                            <span className="text-sm font-semibold text-slate-800 group-hover:text-slate-950">
+                            <span className="text-base font-bold text-slate-800 group-hover:text-slate-950">
                               {pg.shortTitle}
                             </span>
                           </div>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" />
+                          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" />
                         </button>
                       </li>
                     ))}
@@ -396,28 +405,30 @@ export function StudyGuidePage({
 
             {/* PAGE TYPE 2: INDIVIDUAL CONCEPT LESSON (ONE FOCUSED TOPIC PER PAGE) */}
             {currentPage.kind === 'lesson' && currentPage.topic && (
-              <div className="mt-7 space-y-6">
-                <p className="text-sm leading-relaxed text-slate-700 sm:text-base">
+              <div className="mt-8 space-y-8">
+                <p className="text-base leading-relaxed text-slate-800 sm:text-lg lg:text-xl lg:leading-relaxed">
                   {currentPage.topic.summary}
                 </p>
 
-                {/* Distinct Interactive/Visual Schematic Diagram per Stage & Lesson */}
+                {/* Full-Width Distinct Interactive/Visual Schematic Diagram */}
                 <StudyVisualDiagram
                   stageKey={activeStage}
                   lessonIndex={currentPage.lessonIndex ?? 0}
                 />
 
-                {/* Focused Key Points */}
+                {/* Full-Width Key Points (2-column grid on xl so line length stays effortless) */}
                 <section>
-                  <h2 className="text-sm font-bold text-slate-900">Poin Penting untuk Diingat</h2>
-                  <ul className="mt-3 space-y-3">
+                  <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                    Poin Penting untuk Diingat
+                  </h2>
+                  <ul className="mt-4 grid gap-4 xl:grid-cols-2">
                     {currentPage.topic.keyPoints.map((pt, idx) => (
                       <li
                         key={pt}
-                        className="flex items-baseline gap-3 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm leading-relaxed text-slate-800"
+                        className="flex items-baseline gap-4 rounded-xl border border-slate-200 bg-slate-50/70 px-5 py-4 text-base leading-relaxed text-slate-800 sm:text-lg sm:leading-relaxed"
                       >
                         <span
-                          className={`font-mono text-xs font-bold tabular-nums shrink-0 ${theme.accentText}`}
+                          className={`font-mono text-sm font-bold tabular-nums shrink-0 sm:text-base ${theme.accentText}`}
                         >
                           {String(idx + 1).padStart(2, '0')}.
                         </span>
@@ -428,9 +439,11 @@ export function StudyGuidePage({
                 </section>
 
                 {/* Concrete Example Block */}
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3.5">
-                  <div className="text-xs font-bold text-amber-900">Contoh Penerapan di Soal</div>
-                  <p className="mt-1 font-mono text-xs leading-relaxed text-amber-950 sm:text-sm">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-6 py-5">
+                  <div className="text-sm font-bold uppercase tracking-wide text-amber-900">
+                    Contoh Penerapan di Soal
+                  </div>
+                  <p className="mt-2 font-mono text-base leading-relaxed text-amber-950 sm:text-lg sm:leading-relaxed">
                     {currentPage.topic.example}
                   </p>
                 </div>
@@ -439,33 +452,33 @@ export function StudyGuidePage({
 
             {/* PAGE TYPE 3: QUICK REFERENCE TABLE */}
             {currentPage.kind === 'reference' && (
-              <div className="mt-7 space-y-5">
-                <p className="text-sm leading-relaxed text-slate-600">
+              <div className="mt-8 space-y-6">
+                <p className="text-base leading-relaxed text-slate-700 sm:text-lg">
                   Gunakan tabel ringkas ini untuk memeriksa konsep inti Stage {guide.stageNumber}{' '}
                   secara cepat sebelum membuka chest soal.
                 </p>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                  <table className="w-full text-left text-xs sm:text-sm">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                  <table className="w-full text-left text-sm sm:text-base lg:text-lg">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">{guide.referenceHeaders[0]}</th>
-                        <th className="px-4 py-3 font-semibold">{guide.referenceHeaders[1]}</th>
-                        <th className="px-4 py-3 font-semibold">{guide.referenceHeaders[2]}</th>
+                        <th className="px-5 py-4 font-bold">{guide.referenceHeaders[0]}</th>
+                        <th className="px-5 py-4 font-bold">{guide.referenceHeaders[1]}</th>
+                        <th className="px-5 py-4 font-bold">{guide.referenceHeaders[2]}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {guide.referenceRows.map((row) => (
                         <tr key={row.label} className="hover:bg-slate-50/80">
                           <td
-                            className={`px-4 py-3 font-mono font-bold whitespace-nowrap ${theme.accentText}`}
+                            className={`px-5 py-4 font-mono font-bold whitespace-nowrap ${theme.accentText}`}
                           >
                             {row.label}
                           </td>
-                          <td className="px-4 py-3 font-mono font-semibold text-slate-900 tabular-nums">
+                          <td className="px-5 py-4 font-mono font-semibold text-slate-900 tabular-nums">
                             {row.meaning}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">{row.note}</td>
+                          <td className="px-5 py-4 text-slate-700">{row.note}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -476,43 +489,43 @@ export function StudyGuidePage({
 
             {/* PAGE TYPE 4: QUICK SELF-CHECK FLASHCARDS & BOSS TIPS */}
             {currentPage.kind === 'practice' && (
-              <div className="mt-7 space-y-6">
+              <div className="mt-8 space-y-8">
                 <section>
-                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <BookOpen className={`h-4 w-4 shrink-0 ${theme.accentText}`} />
+                  <div className="flex items-center gap-2.5 text-lg font-extrabold text-slate-900 sm:text-xl">
+                    <BookOpen className={`h-5 w-5 shrink-0 ${theme.accentText}`} />
                     <span>Latihan 3 Soal Cepat (Klik Pertanyaan untuk Membuka Jawaban)</span>
                   </div>
-                  <div className="mt-3 space-y-3">
+                  <div className="mt-4 space-y-4">
                     {guide.quickChecks.map((chk, idx) => {
                       const key = `${activeStage}_${idx}`;
                       const open = Boolean(revealedChecks[key]);
                       return (
                         <div
                           key={key}
-                          className="overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-slate-300"
+                          className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300"
                         >
                           <button
                             type="button"
                             aria-expanded={open}
                             onClick={() => toggleCheck(key)}
-                            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-slate-900"
+                            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-slate-900 sm:px-6 sm:py-5 sm:text-lg"
                           >
                             <span>
                               {idx + 1}. {chk.question}
                             </span>
                             {open ? (
-                              <ChevronUp className={`h-4 w-4 shrink-0 ${theme.accentText}`} />
+                              <ChevronUp className={`h-5 w-5 shrink-0 ${theme.accentText}`} />
                             ) : (
-                              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                              <ChevronDown className="h-5 w-5 shrink-0 text-slate-400" />
                             )}
                           </button>
                           {open && (
-                            <div className="border-t border-slate-100 bg-emerald-50/70 px-4 py-3.5 text-xs sm:text-sm">
-                              <div className="flex items-center gap-1.5 font-bold text-emerald-800">
-                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                            <div className="border-t border-slate-100 bg-emerald-50/70 px-5 py-4 text-base sm:px-6 sm:py-5 sm:text-lg">
+                              <div className="flex items-center gap-2 font-bold text-emerald-800">
+                                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                                 <span>Jawaban: {chk.answer}</span>
                               </div>
-                              <p className="mt-1 leading-relaxed text-slate-700">
+                              <p className="mt-2 leading-relaxed text-slate-700">
                                 {chk.explanation}
                               </p>
                             </div>
@@ -523,14 +536,14 @@ export function StudyGuidePage({
                   </div>
                 </section>
 
-                <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
-                    <Lightbulb className="h-4 w-4 shrink-0 text-amber-600" />
+                <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 sm:p-7">
+                  <div className="flex items-center gap-2.5 text-lg font-extrabold text-amber-900">
+                    <Lightbulb className="h-5 w-5 shrink-0 text-amber-600" />
                     <span>Strategi Membuka Chest &amp; Boss Stage {guide.stageNumber}</span>
                   </div>
-                  <ul className="mt-3 space-y-2 text-xs leading-relaxed text-amber-950 sm:text-sm">
+                  <ul className="mt-4 space-y-3 text-base leading-relaxed text-amber-950 sm:text-lg">
                     {guide.chestTips.map((tip) => (
-                      <li key={tip} className="flex items-start gap-2.5">
+                      <li key={tip} className="flex items-start gap-3">
                         <span aria-hidden="true" className="text-amber-600">
                           •
                         </span>
@@ -541,12 +554,12 @@ export function StudyGuidePage({
                 </section>
 
                 {onPlayStage && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-5">
                     <div>
-                      <div className="text-sm font-bold text-slate-900">
+                      <div className="text-lg font-extrabold text-slate-900">
                         Siap menguji pemahaman di Stage {guide.stageNumber}?
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                      <p className="mt-1 text-sm text-slate-600 sm:text-base">
                         {canPlay
                           ? 'Seluruh halaman materi Stage ini sudah selesai dibaca. Langsung masuk ke arena!'
                           : `Selesaikan Stage ${guide.stageNumber - 1} dengan akun tersimpan untuk membuka Stage ini.`}
@@ -556,7 +569,7 @@ export function StudyGuidePage({
                       type="button"
                       disabled={!canPlay}
                       onClick={() => onPlayStage(activeStage)}
-                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${theme.accentBg} ${theme.accentHoverBg}`}
+                      className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg px-6 py-3 text-base font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${theme.accentBg} ${theme.accentHoverBg}`}
                     >
                       <Play className="h-4 w-4 shrink-0 fill-current" />
                       {canPlay
@@ -569,16 +582,16 @@ export function StudyGuidePage({
             )}
           </article>
 
-          {/* Bottom Page-Flip Footer Bar */}
-          <footer className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3.5 backdrop-blur-sm sm:px-10">
-            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          {/* Full-Width Bottom Page-Flip Footer Bar */}
+          <footer className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur-sm sm:px-10 lg:px-14 xl:px-16">
+            <div className="flex w-full items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={!prevTarget}
                 onClick={() => goAdjacent('prev')}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:text-base whitespace-nowrap shrink-0"
               >
-                <ChevronLeft className="h-4 w-4 shrink-0" />
+                <ChevronLeft className="h-5 w-5 shrink-0" />
                 <span>
                   {prevTarget?.changedStage
                     ? `Stage ${STAGE_STUDY_GUIDES[prevTarget.stageKey].stageNumber}`
@@ -586,9 +599,9 @@ export function StudyGuidePage({
                 </span>
               </button>
 
-              {/* Compact Page Number Indicators */}
+              {/* Page Number Indicators */}
               <div
-                className="hidden items-center gap-1 sm:flex"
+                className="hidden items-center gap-1.5 sm:flex"
                 aria-label="Navigasi nomor halaman"
               >
                 {pages.map((pg, idx) => {
@@ -600,10 +613,10 @@ export function StudyGuidePage({
                       onClick={() => setPageIndex(idx)}
                       aria-label={`Buka halaman ${pg.pageNumber}: ${pg.shortTitle}`}
                       aria-current={active ? 'page' : undefined}
-                      className={`h-8 min-w-[32px] rounded-md px-2 font-mono text-xs font-bold transition tabular-nums ${
+                      className={`h-9 min-w-[38px] rounded-lg px-2.5 font-mono text-sm font-bold transition tabular-nums ${
                         active
                           ? `${theme.accentBg} text-white`
-                          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                       }`}
                     >
                       {pg.pageNumber}
@@ -612,7 +625,7 @@ export function StudyGuidePage({
                 })}
               </div>
 
-              <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums sm:hidden">
+              <span className="font-mono text-sm font-semibold text-slate-500 tabular-nums sm:hidden">
                 {currentPage.pageNumber} / {currentPage.totalPages}
               </span>
 
@@ -620,7 +633,7 @@ export function StudyGuidePage({
                 type="button"
                 disabled={!nextTarget}
                 onClick={() => goAdjacent('next')}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:text-sm whitespace-nowrap shrink-0 ${theme.accentBg} ${theme.accentHoverBg}`}
+                className={`inline-flex min-h-[46px] items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:px-5 sm:text-base whitespace-nowrap shrink-0 ${theme.accentBg} ${theme.accentHoverBg}`}
               >
                 <span>
                   {nextTarget?.changedStage
@@ -628,9 +641,9 @@ export function StudyGuidePage({
                     : 'Berikutnya'}
                 </span>
                 {nextTarget?.changedStage ? (
-                  <ArrowRight className="h-4 w-4 shrink-0" />
+                  <ArrowRight className="h-5 w-5 shrink-0" />
                 ) : (
-                  <ChevronRight className="h-4 w-4 shrink-0" />
+                  <ChevronRight className="h-5 w-5 shrink-0" />
                 )}
               </button>
             </div>
