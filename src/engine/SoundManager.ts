@@ -230,6 +230,27 @@ const SFX_LIBRARY: Partial<Record<SoundId, SfxDef>> = {
       { freq: 600, duration: 0.05, type: 'square', gain: 0.15, slideTo: 900 },
     ],
   },
+  pod_descend: {
+    steps: [
+      { freq: 420, duration: 0.55, type: 'sawtooth', gain: 0.22, slideTo: 120 },
+      { freq: 240, duration: 0.45, type: 'triangle', gain: 0.18, slideTo: 75 },
+    ],
+    noise: { duration: 0.75, gain: 0.18 },
+  },
+  pod_impact: {
+    steps: [
+      { freq: 135, duration: 0.35, type: 'sawtooth', gain: 0.42, slideTo: 32 },
+      { freq: 95, duration: 0.22, type: 'square', gain: 0.28, slideTo: 40 },
+    ],
+    noise: { duration: 0.36, gain: 0.4 },
+  },
+  pod_open: {
+    steps: [
+      { freq: 320, duration: 0.08, type: 'square', gain: 0.16, slideTo: 520 },
+      { freq: 520, duration: 0.14, type: 'triangle', gain: 0.14, slideTo: 740 },
+    ],
+    noise: { duration: 0.28, gain: 0.22 },
+  },
 };
 
 export class SoundManager {

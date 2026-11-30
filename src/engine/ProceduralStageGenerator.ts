@@ -680,9 +680,16 @@ export function generateProceduralStage(
   const chosenBossId: BossId = rng.pick(STAGE_BOSS_POOLS[stageNumber]);
   const chosenBoss = BOSSES[chosenBossId];
 
+  const bossAreaName =
+    stageNumber === 1
+      ? `MULUT GOA BAWAH TANAH · BOSS: ${chosenBoss.name.toUpperCase()}`
+      : stageNumber === 2
+        ? `POROS TURUN TEROWONGAN · BOSS: ${chosenBoss.name.toUpperCase()}`
+        : `GERBANG STRATA DALAM · BOSS: ${chosenBoss.name.toUpperCase()}`;
+
   areas.push({
     id: `s${stageNumber}_boss`,
-    name: `BOSS SANCTUM: ${chosenBoss.name.toUpperCase()}`,
+    name: bossAreaName,
     subtitle: `Tipe: ${chosenBoss.archetypeLabel} · ${chosenBoss.title}`,
     startX: bossStartX,
     endX: worldWidth,

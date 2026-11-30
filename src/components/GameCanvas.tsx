@@ -14,6 +14,7 @@ import {
   CloudOff,
   Home,
   RotateCcw,
+  SkipForward,
   Trophy,
 } from 'lucide-react';
 import type {
@@ -39,6 +40,7 @@ import {
 import type { InputAction } from '../engine/InputManager';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
 import { getStudyGuideForMode } from '../data/studyGuides';
+import { STAGE_CLEAR_LORE } from '../data/worldLore';
 import { HUD } from './HUD';
 import { PuzzleModal } from './PuzzleModal';
 import { InventoryModal } from './InventoryModal';
@@ -63,8 +65,8 @@ interface GameCanvasProps {
 }
 
 const NEXT_STAGE_MAP: Partial<Record<PlayableModeKey, { next: PlayableModeKey; label: string }>> = {
-  stage_1: { next: 'stage_2', label: 'Lanjut ke STAGE 2 (Gerbang Logika)' },
-  stage_2: { next: 'stage_3', label: 'Lanjut ke STAGE 3 (Sistem Biner)' },
+  stage_1: { next: 'stage_2', label: 'Masuk Goa: Turun ke STAGE 2 (Terowongan Bawah Tanah)' },
+  stage_2: { next: 'stage_3', label: 'Turun Lebih Dalam: STAGE 3 (Gua Kristal Abyssal)' },
   survival: { next: 'defense', label: 'Lanjut ke HOLD THE FORT' },
   defense: { next: 'stage_1', label: 'Kembali ke STAGE 1' },
 };
@@ -399,6 +401,23 @@ export function GameCanvas({
             onPause={() => engineRef.current?.pause()}
           />
         )}
+
+        {hud?.introActive && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex items-center justify-between gap-2 px-3 sm:bottom-4 sm:px-5">
+            <div className="rounded-lg border border-sky-400/40 bg-slate-950/85 px-3 py-1.5 font-mono text-[11px] font-semibold text-sky-200 backdrop-blur-sm">
+              DROP POD SLAYER CORPS · PERMUKAAN ({hud.depthLabel})
+            </div>
+            <button
+              type="button"
+              data-skip-pod="true"
+              onClick={() => engineRef.current?.skipIntroSequence()}
+              className="pointer-events-auto inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/70 bg-slate-950/90 px-3 py-1.5 text-xs font-bold text-amber-300 shadow-lg transition hover:bg-amber-500/20 whitespace-nowrap"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              Lewati Animasi Pod
+            </button>
+          </div>
+        )}
       </div>
 
       {puzzleReq && (
@@ -528,6 +547,26 @@ export function GameCanvas({
                   </div>
                 </div>
               </div>
+
+              {(() => {
+                const sk = toStageKey(modeKey);
+                const note = sk ? STAGE_CLEAR_LORE[sk] : null;
+                if (!note) return null;
+                return (
+                  <div className="mb-4 rounded-lg border border-sky-500/40 bg-slate-950/90 p-3.5 text-left">
+                    <div className="font-mono text-[10px] font-bold tracking-wider text-sky-400">
+                      {note.badge}
+                    </div>
+                    <div className="mt-1 text-xs font-bold text-white">{note.title}</div>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                      {note.narrative}
+                    </p>
+                    <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
+                      {note.nextObjective}
+                    </p>
+                  </div>
+                );
+              })()}
 
               <div className="flex flex-col gap-2">
                 {nextStageInfo && (

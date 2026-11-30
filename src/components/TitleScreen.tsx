@@ -17,6 +17,7 @@ import {
   Compass,
   Database,
   Download,
+  Layers,
   Lock,
   Play,
   Shield,
@@ -48,6 +49,7 @@ interface TitleScreenProps {
   onStudentUpdate: (profile: StudentProgress) => void;
   onOpenReport: () => void;
   onOpenStudyGuide: (stage: StageKey) => void;
+  onOpenWorldLore: () => void;
   onBackToAppInfo?: () => void;
   onBackToPlatform: () => void;
   onStartWithLore: () => void;
@@ -60,6 +62,7 @@ const STAGE_META: Record<
   StageKey,
   {
     cardTitle: string;
+    depthTag: string;
     lockHint: string;
     bossSummary: string;
     accentText: string;
@@ -69,24 +72,27 @@ const STAGE_META: Record<
 > = {
   stage_1: {
     cardTitle: 'Berpikir Komputasional',
+    depthTag: '0 m · Permukaan Tercemar → Mulut Goa',
     lockHint: '',
-    bossSummary: '1 Boss Acak (Colossus / Lompat Slam / Bomber / Agresif)',
+    bossSummary: '1 Boss Acak Penjaga Mulut Goa (Colossus / Bomber / Agresif)',
     accentText: 'text-amber-700',
     accentBorder: 'border-amber-200 hover:border-amber-400',
     stageLabelColor: 'text-amber-700',
   },
   stage_2: {
     cardTitle: 'Gerbang Logika & Boolean',
+    depthTag: '-450 m · Terowongan Bawah Tanah',
     lockHint: 'Buat akun & selesaikan Stage 1 agar progres tersimpan untuk membuka Stage 2.',
-    bossSummary: '1 Boss Acak (Armored / Blocker / Ranged / Forge Titan)',
+    bossSummary: '1 Boss Acak Bawah Tanah (Armored / Blocker / Forge Titan)',
     accentText: 'text-sky-700',
     accentBorder: 'border-sky-200 hover:border-sky-400',
     stageLabelColor: 'text-sky-700',
   },
   stage_3: {
     cardTitle: 'Sistem Biner & Heksadesimal',
+    depthTag: '-1.100 m · Gua Kristal Abyssal',
     lockHint: 'Buat akun & selesaikan Stage 2 agar progres tersimpan untuk membuka Stage 3.',
-    bossSummary: '1 Boss Acak (Terbang / Ranged / Agresif / Aetherion)',
+    bossSummary: '1 Boss Acak Gua Dalam (Terbang / Ranged / Aetherion)',
     accentText: 'text-violet-700',
     accentBorder: 'border-violet-200 hover:border-violet-400',
     stageLabelColor: 'text-violet-700',
@@ -98,6 +104,7 @@ export function TitleScreen({
   onStudentUpdate,
   onOpenReport,
   onOpenStudyGuide,
+  onOpenWorldLore,
   onBackToAppInfo,
   onBackToPlatform,
   onStartWithLore,
@@ -246,6 +253,15 @@ export function TitleScreen({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-open-world-lore="true"
+              onClick={onOpenWorldLore}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 whitespace-nowrap shrink-0"
+            >
+              <Layers className="h-3.5 w-3.5 shrink-0" />
+              Peta Kedalaman &amp; Lore (1–9)
+            </button>
             <button
               type="button"
               onClick={() => onOpenStudyGuide('stage_1')}
@@ -640,7 +656,10 @@ export function TitleScreen({
                   <h3 className={`mt-2 text-base font-bold ${meta.accentText}`}>
                     {meta.cardTitle}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  <div className="mt-0.5 font-mono text-[11px] font-semibold text-slate-500 tabular-nums">
+                    {meta.depthTag}
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                     {unlocked ? guide.intro : meta.lockHint}
                   </p>
 

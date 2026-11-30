@@ -63,7 +63,7 @@ export function HUD({
   const rangedDef = hud.rangedWeapon ? WEAPONS[hud.rangedWeapon.defId] : null;
   const armorDef = ARMORS[hud.armorId];
 
-  const hideBottomOverlayCards = showTouchControls || compactMobile;
+  const hideBottomOverlayCards = showTouchControls || compactMobile || hud.introActive;
 
   return (
     <div
@@ -157,8 +157,8 @@ export function HUD({
           }`}
         >
           <div className="w-full border border-ancient-stone/90 bg-abyss-950/90 px-2 py-1 text-center">
-            <div className="truncate text-[8px] sm:text-[9px] font-bold tracking-wider text-loot-gold uppercase">
-              STG {hud.stageNumber} · {hud.areaName}
+            <div className="truncate text-[8px] sm:text-[9px] font-bold tracking-wider text-loot-gold uppercase tabular-nums">
+              STG {hud.stageNumber} · {hud.depthLabel} · {hud.areaName.replace(/\s*\([^)]*m\)$/i, '')}
             </div>
 
             {hud.mode === 'survival' && (

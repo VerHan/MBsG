@@ -18,6 +18,7 @@ import type {
 import { ARMORS } from '../data/armors';
 import { ENEMIES } from '../data/enemies';
 import { WEAPONS, getWeaponLevel } from '../data/weapons';
+import { getStageDepthLabel } from '../data/worldLore';
 import { InputManager } from './InputManager';
 import { ModeManager } from './ModeManager';
 import { ParallaxRenderer } from './ParallaxRenderer';
@@ -220,6 +221,8 @@ export interface HudSnapshot {
   segmentName: string;
   areaName: string;
   areaSubtitle: string;
+  depthLabel: string;
+  introActive: boolean;
   progressPct: number;
   hp: number;
   maxHp: number;
@@ -326,6 +329,39 @@ export class GameEngine {
   private _bossBombs: BossBomb[] = [];
   private _kills = 0;
   private _hudSyncCounter = 0;
+
+  // Stage 1 Slayer Corps Drop Pod landing & MC exit sequence
+  private _dropPod: {
+    active: boolean;
+    phase: 'descending' | 'impact' | 'opening' | 'done';
+    timer: number;
+    podX: number;
+    podY: number;
+    startX: number;
+    startY: number;
+    landX: number;
+    landY: number;
+    hatchOpen: number;
+    hasLandmark: boolean;
+    playerHidden: boolean;
+    smokeTimer: number;
+    impactFlash: number;
+  } = {
+    active: false,
+    phase: 'done',
+    timer: 0,
+    podX: 46,
+    podY: 400,
+    startX: -120,
+    startY: -40,
+    landX: 46,
+    landY: 400,
+    hatchOpen: 0,
+    hasLandmark: false,
+    playerHidden: false,
+    smokeTimer: 0,
+    impactFlash: 0,
+  };
 
   // Juice & animation state
   private _scaleX = 1;
@@ -535,9 +571,235 @@ export class GameEngine {
     this.parallax.setTheme(built.parallaxTheme);
     this.particles.clear();
     this.mode.enter(built.segment);
-    this._checkAreaTransition();
+
+    // Stage 1: Launch Slayer Corps Drop Pod fall & MC escape deployment sequence
+    const skipForAutostart =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('autostart') === '1';
+
+    if (modeKey === 'stage_1') {
+      const landX = 48;
+      const landY = 400;
+      if (skipForAutostart) {
+        this._dropPod = {
+          active: false,
+          phase: 'done',
+          timer: 0,
+          podX: landX,
+          podY: landY,
+          startX: landX - 155,
+          startY: landY - 290,
+          landX,
+          landY,
+          hatchOpen: 1,
+          hasLandmark: true,
+          playerHidden: false,
+          smokeTimer: 0,
+          impactFlash: 0,
+        };
+        this.player.x = 74;
+        this.player.y = 368;
+      } else {
+        this._dropPod = {
+          active: true,
+          phase: 'descending',
+          timer: 0,
+          podX: landX - 155,
+          podY: landY - 290,
+          startX: landX - 155,
+          startY: landY - 290,
+          landX,
+          landY,
+          hatchOpen: 0,
+          hasLandmark: true,
+          playerHidden: true,
+          smokeTimer: 0,
+          impactFlash: 0,
+        };
+        this.player.x = 74;
+        this.player.y = 368;
+        this.sound.play('pod_descend');
+      }
+    } else {
+      this._dropPod.active = false;
+      this._dropPod.phase = 'done';
+      this._dropPod.hasLandmark = false;
+      this._dropPod.playerHidden = false;
+      this._dropPod.hatchOpen = 0;
+      this._dropPod.impactFlash = 0;
+    }
+
+    if (!this._dropPod.active) {
+      this._checkAreaTransition();
+    } else {
+      this._currentAreaId = built.areas[0]?.id ?? '';
+    }
     this._updateCamera(1);
     this._emitHud();
+  }
+
+  public skipIntroSequence() {
+    if (!this._dropPod.active) return;
+    this._dropPod.active = false;
+    this._dropPod.phase = 'done';
+    this._dropPod.podX = this._dropPod.landX;
+    this._dropPod.podY = this._dropPod.landY;
+    this._dropPod.hatchOpen = 1;
+    this._dropPod.playerHidden = false;
+    this._dropPod.impactFlash = 0;
+    this.player.x = this._dropPod.landX + 26;
+    this.player.y = this._dropPod.landY - this.player.height;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.facingRight = true;
+    this._checkAreaTransition();
+    this._emitHud();
+  }
+
+  private _updateDropPodSequence(dt: number) {
+    const pod = this._dropPod;
+    pod.timer += dt;
+    if (pod.impactFlash > 0) {
+      pod.impactFlash = Math.max(0, pod.impactFlash - dt * 3.5);
+    }
+
+    // Allow player to skip Drop Pod cinematic cleanly with Jump / Attack / Interact
+    if (
+      pod.timer > 0.25 &&
+      (this.input.isJustPressed('jump') || this.input.isJustPressed('interact'))
+    ) {
+      this.skipIntroSequence();
+      return;
+    }
+
+    if (pod.phase === 'descending') {
+      const dur = 1.05;
+      const t = Math.min(1, pod.timer / dur);
+      // Accelerating atmospheric re-entry curve
+      const ease = t * t * (0.35 + 0.65 * t);
+      pod.podX = pod.startX + (pod.landX - pod.startX) * ease;
+      pod.podY = pod.startY + (pod.landY - pod.startY) * ease;
+
+      // Fiery entry plasma & smoke trail behind Pod
+      if (Math.random() < 0.85) {
+        this.particles.emit('hit_spark', pod.podX - 10, pod.podY - 26, -Math.PI * 0.72);
+        this.particles.emit('mana_dust', pod.podX - 16, pod.podY - 34, -Math.PI * 0.68);
+      }
+
+      if (t >= 1) {
+        pod.phase = 'impact';
+        pod.timer = 0;
+        pod.podX = pod.landX;
+        pod.podY = pod.landY;
+        pod.impactFlash = 1;
+        this.triggerShake(8, 0.38);
+        this.sound.play('pod_impact');
+        // Shockwave debris & sparks bursting out from landing crater
+        this.particles.emit('explosion', pod.landX, pod.landY - 6, -Math.PI / 2);
+        for (let i = 0; i < 6; i++) {
+          const angle = -Math.PI + (i / 5) * Math.PI;
+          this.particles.emit('hit_spark', pod.landX, pod.landY - 4, angle);
+        }
+        for (let i = 0; i < 10; i++) {
+          this.particles.emit(
+            'mana_dust',
+            pod.landX + (Math.random() - 0.5) * 34,
+            pod.landY - 4,
+            -Math.PI / 2 + (Math.random() - 0.5) * 0.9
+          );
+        }
+        this._spawnFloatingText(pod.landX + 8, pod.landY - 44, 'DROP POD LANDED!', '#FACC15');
+      }
+    } else if (pod.phase === 'impact') {
+      // Settling smoke & cooling hull
+      if (Math.random() < 0.45) {
+        this.particles.emit(
+          'mana_dust',
+          pod.landX + (Math.random() - 0.5) * 26,
+          pod.landY - 12,
+          -Math.PI / 2
+        );
+      }
+      if (pod.timer >= 0.62) {
+        pod.phase = 'opening';
+        pod.timer = 0;
+        this.sound.play('pod_open');
+        // Pressurized steam hiss on hatch release
+        for (let i = 0; i < 9; i++) {
+          this.particles.emit(
+            'mana_dust',
+            pod.landX + 12,
+            pod.landY - 16,
+            -0.35 + (Math.random() - 0.5) * 0.7
+          );
+        }
+      }
+    } else if (pod.phase === 'opening') {
+      const openDur = 1.05;
+      pod.hatchOpen = Math.min(1, pod.timer / 0.42);
+
+      // Reveal MC stepping out of the hatch at 0.36s with a crisp exit hop
+      if (pod.playerHidden && pod.timer >= 0.36) {
+        pod.playerHidden = false;
+        this.player.x = pod.landX + 4;
+        this.player.y = pod.landY - this.player.height;
+        this.player.facingRight = true;
+        this._scaleX = 0.85;
+        this._scaleY = 1.18;
+        this._spawnFloatingText(
+          pod.landX + 36,
+          pod.landY - 46,
+          'KABUR KE DARAT — CARI MULUT GOA!',
+          '#38BDF8'
+        );
+      }
+
+      if (!pod.playerHidden) {
+        const stepT = Math.min(1, (pod.timer - 0.36) / (openDur - 0.36));
+        this.player.x = pod.landX + 4 + stepT * 26;
+        // Subtle hop arc stepping out of the pod rim
+        const hopOffset = Math.sin(stepT * Math.PI) * 10;
+        this.player.y = pod.landY - this.player.height - hopOffset;
+        this._walkCycle += dt * 10;
+        this._scaleX += (1 - this._scaleX) * Math.min(1, dt * 12);
+        this._scaleY += (1 - this._scaleY) * Math.min(1, dt * 12);
+      }
+
+      if (pod.timer >= openDur) {
+        pod.active = false;
+        pod.phase = 'done';
+        pod.hatchOpen = 1;
+        this.player.x = pod.landX + 30;
+        this.player.y = pod.landY - this.player.height;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this._checkAreaTransition();
+        this._emitHud();
+      }
+    }
+
+    // Update camera shake, particles & floating texts during intro
+    if (this.camera.shakeDuration > 0) {
+      this.camera.shakeDuration -= dt;
+      this.camera.shakeX = (Math.random() - 0.5) * 2 * this.camera.shakeIntensity;
+      this.camera.shakeY = (Math.random() - 0.5) * 2 * this.camera.shakeIntensity;
+    } else {
+      this.camera.shakeX = 0;
+      this.camera.shakeY = 0;
+    }
+    this.particles.update(dt);
+    for (let i = this._floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this._floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) this._floatingTexts.splice(i, 1);
+    }
+    this._updateCamera(dt);
+    this._hudSyncCounter++;
+    if (this._hudSyncCounter >= 4) {
+      this._hudSyncCounter = 0;
+      this._emitHud();
+    }
   }
 
   private _loop = (now: number) => {
@@ -579,6 +841,29 @@ export class GameEngine {
       this.pause();
       return;
     }
+
+    // Stage 1 Drop Pod Crash & MC Deployment Cinematic
+    if (this._dropPod.active) {
+      this._updateDropPodSequence(dt);
+      return;
+    }
+
+    // Ambient smoke rising from crashed Drop Pod landmark at Stage 1 spawn
+    if (this._dropPod.hasLandmark) {
+      this._dropPod.smokeTimer += dt;
+      if (this._dropPod.smokeTimer >= 0.42) {
+        this._dropPod.smokeTimer = 0;
+        if (Math.abs(this.camera.x - this._dropPod.landX) < GAME_WIDTH) {
+          this.particles.emit(
+            'mana_dust',
+            this._dropPod.landX - 4 + (Math.random() - 0.5) * 10,
+            this._dropPod.landY - 28,
+            -Math.PI / 2 + (Math.random() - 0.5) * 0.25
+          );
+        }
+      }
+    }
+
     if (this.input.isJustPressed('inventory')) {
       this.pauseForModal();
       this.onToggleInventory?.();
@@ -3574,8 +3859,11 @@ export class GameEngine {
       this._renderTurrets(ctx);
       this._renderEnemies(ctx);
       this._renderBoss(ctx);
+      this._renderDropPod(ctx);
       this._renderGhostTrails(ctx);
-      this._renderPlayer(ctx);
+      if (!this._dropPod.playerHidden) {
+        this._renderPlayer(ctx);
+      }
       this._renderSlashes(ctx);
       this._renderHitEffects(ctx);
       this._renderProjectiles(ctx);
@@ -3584,6 +3872,12 @@ export class GameEngine {
     }
 
     ctx.restore();
+
+    // Brief white-amber atmospheric flash on Drop Pod impact
+    if (this._dropPod.impactFlash > 0) {
+      ctx.fillStyle = `rgba(254, 243, 199, ${this._dropPod.impactFlash * 0.42})`;
+      ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    }
 
     this._renderForeground(ctx);
 
@@ -3968,13 +4262,72 @@ export class GameEngine {
           ctx.fillRect(item.x, item.y, item.width, 6);
         }
       } else if (item.data.kind === 'gate' && item.data.gateType === 'exit') {
-        ctx.fillStyle = '#161B29';
-        ctx.fillRect(item.x, item.y, item.width, item.height);
-        ctx.strokeStyle = '#FACC15';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(item.x, item.y, item.width, item.height);
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
-        ctx.fillRect(item.x + 4, item.y + 4, item.width - 8, item.height - 4);
+        const stageNum = this.level?.stageNumber ?? 1;
+        const bossAlive = Boolean(this.boss && this.boss.hp > 0);
+        const pulse = 0.45 + 0.35 * Math.sin(this._animTime * 4);
+
+        if (stageNum === 1) {
+          // Stage 1 Exit: Mulut Goa Bawah Tanah (Cave Entrance leading underground to Stage 2)
+          const gx = item.x - 14;
+          const gy = item.y - 16;
+          const gw = item.width + 28;
+          const gh = item.height + 16;
+
+          // Rocky cliff mound surrounding cave entrance
+          ctx.fillStyle = '#1E293B';
+          ctx.fillRect(gx - 4, gy + 8, gw + 8, gh - 8);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(gx, gy, gw, 12);
+          ctx.fillRect(gx + 6, gy - 6, gw - 12, 8);
+          // Moss accent on top of cave cliff
+          ctx.fillStyle = '#15803D';
+          ctx.fillRect(gx + 4, gy - 6, gw - 16, 3);
+          ctx.fillRect(gx - 2, gy + 8, 8, 4);
+
+          // Deep dark cave interior archway
+          ctx.fillStyle = '#05070B';
+          ctx.fillRect(item.x - 4, item.y - 4, item.width + 8, item.height + 4);
+          ctx.fillRect(item.x + 2, item.y - 10, item.width - 4, 8);
+
+          // Hanging cave stalactites along upper arch rim
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(item.x + 2, item.y - 8, 4, 8);
+          ctx.fillRect(item.x + 12, item.y - 10, 5, 11);
+          ctx.fillRect(item.x + item.width - 10, item.y - 8, 4, 9);
+
+          // Inner glow (crimson seal while boss lives, emerald/gold beckoning light once open)
+          ctx.fillStyle = bossAlive
+            ? `rgba(239, 68, 68, ${0.22 + pulse * 0.25})`
+            : `rgba(56, 189, 248, ${0.22 + pulse * 0.3})`;
+          ctx.fillRect(item.x + 2, item.y + 4, item.width - 4, item.height - 4);
+
+          // Subtle signifier above cave mouth
+          ctx.fillStyle = bossAlive ? '#FCA5A5' : '#7DD3FC';
+          ctx.font = 'bold 6px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(bossAlive ? 'SEGEL GOA' : 'GOA ↓ -450m', item.x + item.width / 2, gy - 10);
+        } else {
+          // Stage 2 & 3 Exit: Subterranean Descent Shaft going deeper into underground strata
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(item.x - 6, item.y - 8, item.width + 12, item.height + 8);
+          ctx.strokeStyle = bossAlive ? '#EF4444' : stageNum === 2 ? '#38BDF8' : '#C084FC';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(item.x - 4, item.y - 6, item.width + 8, item.height + 6);
+          ctx.fillStyle = bossAlive
+            ? `rgba(239, 68, 68, ${0.2 + pulse * 0.2})`
+            : stageNum === 2
+              ? `rgba(56, 189, 248, ${0.25 + pulse * 0.25})`
+              : `rgba(192, 132, 252, ${0.25 + pulse * 0.25})`;
+          ctx.fillRect(item.x + 2, item.y + 2, item.width - 4, item.height - 2);
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 6px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            stageNum === 2 ? 'TURUN -1100m' : 'STRATA 4-9 ↓',
+            item.x + item.width / 2,
+            item.y - 11
+          );
+        }
       }
 
       if (item.inRange && !item.used) {
@@ -3989,6 +4342,104 @@ export class GameEngine {
         ctx.fillText('[E]', item.x + item.width / 2, item.y - 8);
       }
     }
+  }
+
+  private _renderDropPod(ctx: CanvasRenderingContext2D) {
+    const pod = this._dropPod;
+    if (!pod.hasLandmark && !pod.active) return;
+
+    const px = Math.round(pod.podX);
+    const py = Math.round(pod.podY);
+    const isFalling = pod.active && pod.phase === 'descending';
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Impact crater rim & scorched earth once landed
+    if (!isFalling) {
+      ctx.fillStyle = '#0B0F17';
+      ctx.fillRect(-26, -3, 52, 5);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-22, -5, 10, 4);
+      ctx.fillRect(14, -4, 9, 3);
+      // Glowing residual heat embers around base
+      const ember = 0.35 + 0.25 * Math.sin(this._animTime * 4);
+      ctx.fillStyle = `rgba(249, 115, 22, ${ember})`;
+      ctx.fillRect(-16, -2, 32, 2);
+    }
+
+    // Slight diagonal tilt during atmospheric re-entry or crash angle
+    ctx.rotate(isFalling ? 0.36 : -0.14);
+
+    // Fiery atmospheric re-entry plasma cone while descending
+    if (isFalling) {
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(-14, -2);
+      ctx.lineTo(14, -2);
+      ctx.lineTo(0, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(-8, -2);
+      ctx.lineTo(8, -2);
+      ctx.lineTo(0, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Trailing plasma streak behind pod
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.42)';
+      ctx.fillRect(-5, -62, 10, 30);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.65)';
+      ctx.fillRect(-2, -54, 4, 22);
+    }
+
+    // Slayer Corps Drop Pod metallic hexagonal capsule body
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(-13, -30, 26, 28);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-10, -34, 20, 6);
+    ctx.fillRect(-7, -38, 14, 4);
+    // Side stabilizer fins
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(-16, -24, 4, 16);
+    ctx.fillRect(12, -24, 4, 16);
+    // Armor plate highlight & Slayer Corps orange stripe
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-10, -28, 5, 22);
+    ctx.fillStyle = '#EA580C';
+    ctx.fillRect(-12, -26, 24, 3);
+    // Cyan Abyssal Core status strip (subtle lore clue!)
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(-8, -32, 16, 2);
+
+    // Front hatch door (closed during descent, swings open to right during opening/done)
+    if (pod.hatchOpen > 0.05) {
+      // Dark interior cabin
+      ctx.fillStyle = '#05080F';
+      ctx.fillRect(-6, -21, 12, 18);
+      // Warm interior emergency light
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.fillRect(-4, -19, 8, 5);
+      // Hinged hatch panel swung outward
+      const swing = Math.round(pod.hatchOpen * 10);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(6, -21, 3 + Math.round(swing * 0.4), 18);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(7, -14, 2, 4);
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-6, -21, 12, 18);
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-6, -21, 12, 18);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(-3, -15, 6, 3);
+    }
+
+    ctx.restore();
   }
 
   private _renderTurrets(ctx: CanvasRenderingContext2D) {
@@ -4931,9 +5382,17 @@ export class GameEngine {
         return '[E] Aktifkan Barricade Node';
       }
       if (item.data.kind === 'gate' && item.data.gateType === 'exit') {
-        return this.boss && this.boss.hp > 0
-          ? `Terkunci — Kalahkan ${this.boss.def.name} dulu!`
-          : '[E] Masuk Checkpoint Gate (Selesai Stage)';
+        if (this.boss && this.boss.hp > 0) {
+          return `Terkunci — Kalahkan ${this.boss.def.name} dulu!`;
+        }
+        const stageNum = this.level?.stageNumber ?? 1;
+        if (stageNum === 1) {
+          return '[E] Masuk Mulut Goa → Turun ke Stage 2 (-450 m)';
+        }
+        if (stageNum === 2) {
+          return '[E] Turun Poros Terowongan → Stage 3 (-1.100 m)';
+        }
+        return '[E] Selesaikan Stage 3 & Simpan Temuan Lore';
       }
     }
     return null;
@@ -4952,6 +5411,8 @@ export class GameEngine {
       segmentName: this.mode.state.segment.name,
       areaName: area?.name ?? this.mode.state.segment.name,
       areaSubtitle: area?.subtitle ?? '',
+      depthLabel: getStageDepthLabel(this.level?.stageNumber ?? 1),
+      introActive: this._dropPod.active,
       progressPct,
       hp: this.player.state.hp,
       maxHp: this.player.state.maxHp,

@@ -159,20 +159,20 @@ export const STAGE_METADATA: Record<
   { title: string; subtitle: string; themeTopic: string; parallaxTheme: 'ruins' | 'foundry' | 'rift_scar' }
 > = {
   1: {
-    title: 'STAGE 1: THE FALLEN PERIMETER',
-    subtitle: 'Outskirts Ruins — Boss: Mana Colossus',
+    title: 'STAGE 1: PERMUKAAN TERCEMAR (0 m)',
+    subtitle: 'Zona Jatuh Pod → Cari Mulut Goa Bawah Tanah',
     themeTopic: 'Berpikir Komputasional',
     parallaxTheme: 'ruins',
   },
   2: {
-    title: 'STAGE 2: THE SUNKEN FOUNDRY',
-    subtitle: 'Ancient Tech Facility — Boss: Forge Titan',
+    title: 'STAGE 2: TEROWONGAN BAWAH TANAH (-450 m)',
+    subtitle: 'Lorong Tambang Lama Slayer Corps — Dalam Tanah',
     themeTopic: 'Gerbang Logika',
     parallaxTheme: 'foundry',
   },
   3: {
-    title: 'STAGE 3: THE RIFT SCAR',
-    subtitle: 'Zero-Point Chasm — Boss: Aetherion',
+    title: 'STAGE 3: GUA KRISTAL ABYSSAL (-1.100 m)',
+    subtitle: 'Lapisan Obsidian & Jejak Segel Naga Abyssal',
     themeTopic: 'Sistem Biner',
     parallaxTheme: 'rift_scar',
   },

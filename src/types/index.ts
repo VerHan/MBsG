@@ -450,4 +450,7 @@ export type SoundId =
   | 'stage_clear'
   | 'game_over'
   | 'menu_select'
-  | 'menu_confirm';
+  | 'menu_confirm'
+  | 'pod_descend'
+  | 'pod_impact'
+  | 'pod_open';

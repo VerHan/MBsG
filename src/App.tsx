@@ -53,6 +53,9 @@ const LearningReportModal = lazy(() =>
 const StudyGuidePage = lazy(() =>
   import('./components/StudyGuideModal').then((m) => ({ default: m.StudyGuidePage }))
 );
+const WorldLorePage = lazy(() =>
+  import('./components/WorldLoreModal').then((m) => ({ default: m.WorldLorePage }))
+);
 const AdminDashboardModal = lazy(() =>
   import('./components/AdminDashboardModal').then((m) => ({ default: m.AdminDashboardModal }))
 );
@@ -65,7 +68,14 @@ function ModuleLoadingFallback() {
   );
 }
 
-type Screen = 'platform' | 'app_info' | 'title' | 'study_guide' | 'lore' | 'playing';
+type Screen =
+  | 'platform'
+  | 'app_info'
+  | 'title'
+  | 'study_guide'
+  | 'world_lore'
+  | 'lore'
+  | 'playing';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(() => {
@@ -75,6 +85,7 @@ export default function App() {
       if (params.get('game') === 'riftbound') return 'title';
       if (params.get('info') === 'riftbound') return 'app_info';
       if (params.get('guide') === '1') return 'study_guide';
+      if (params.get('lore_map') === '1') return 'world_lore';
     }
     return 'platform';
   });
@@ -259,6 +270,16 @@ export default function App() {
           />
         )}
 
+        {screen === 'world_lore' && (
+          <WorldLorePage
+            completedStages={student?.completedStages ?? []}
+            isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
+            onBack={() => setScreen('title')}
+            onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'title')}
+            onPlayStage={(stageKey) => handleStartMode(stageKey)}
+          />
+        )}
+
         {screen === 'lore' && (
           <LoreIntro
             onFinish={() => {
@@ -286,6 +307,7 @@ export default function App() {
             onStudentUpdate={setStudent}
             onOpenReport={() => setShowReport(true)}
             onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'title')}
+            onOpenWorldLore={() => setScreen('world_lore')}
             onBackToAppInfo={() => {
               setSelectedApp(PLATFORM_GAMES[0]);
               setScreen('app_info');
