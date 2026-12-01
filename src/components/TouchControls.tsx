@@ -1,8 +1,12 @@
 // ============================================================
-// RIFTBOUND: SLAYER CORPS — Mobile-First Virtual Analog & Gamepad
-// True multi-touch circular analog joystick + ergonomic thumb-arc
-// combat buttons, supporting both Portrait Handheld Deck mode and
-// Landscape Full-Viewport Overlay mode.
+// RIFTBOUND: SLAYER CORPS — Mobile Legends–Style Touch Controls
+// Large ergonomic virtual analog joystick on the left + MLBB
+// quarter-circle thumb-arc combat cluster on the right:
+//   - Huge bottom-right ATK anchor (98px)
+//   - 3 large circular skill buttons fanned in a clean 90° arc:
+//       JUMP (68px) · THRUST/SKILL/GUN (70px) · DASH (68px)
+//   - Spacious 54px Battle-Spell circles (VIAL, RELOAD, BURST, AKSI)
+// Zero cramped mis-clicks in both Portrait Deck & Landscape Overlay.
 // ============================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -116,7 +120,7 @@ function TouchBtn({
       }}
       onContextMenu={(e) => e.preventDefault()}
       className={`touch-none select-none flex items-center justify-center border-2 transition-transform duration-75 ${
-        pressed ? 'scale-92 brightness-125' : ''
+        pressed ? 'scale-90 brightness-125' : ''
       } ${className}`}
     >
       {children}
@@ -140,7 +144,7 @@ const NEUTRAL_STICK: AnalogStickSample = {
 function VirtualAnalogStick({
   onAction,
   onAnalogChange,
-  size = 150,
+  size = 152,
   showLabel = true,
 }: {
   onAction: (action: InputAction, down: boolean, sourceId?: string) => void;
@@ -233,23 +237,22 @@ function VirtualAnalogStick({
   const isRight = stick.zone === 'right' || isJumpRight;
   const isDown = stick.zone === 'down';
 
-  const zoneLabel =
-    isJumpUp
-      ? '▲ JUMP LURUS'
-      : isJumpRight
-        ? '↗ JUMP KANAN'
-        : isJumpLeft
-          ? '↖ JUMP KIRI'
-          : stick.zone === 'left'
-            ? '◄ KIRI'
-            : stick.zone === 'right'
-              ? 'KANAN ►'
-              : isDown
-                ? '▼ TURUN'
-                : 'ANALOG 6-ARAH';
+  const zoneLabel = isJumpUp
+    ? '▲ JUMP LURUS'
+    : isJumpRight
+      ? '↗ JUMP KANAN'
+      : isJumpLeft
+        ? '↖ JUMP KIRI'
+        : stick.zone === 'left'
+          ? '◄ KIRI'
+          : stick.zone === 'right'
+            ? 'KANAN ►'
+            : isDown
+              ? '▼ TURUN'
+              : 'ANALOG GERAK';
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-1.5">
       <div
         ref={baseRef}
         role="slider"
@@ -267,43 +270,37 @@ function VirtualAnalogStick({
         onLostPointerCapture={releaseStick}
         onContextMenu={(e) => e.preventDefault()}
         style={{ width: size, height: size }}
-        className={`relative touch-none select-none rounded-full border-2 bg-abyss-950/75 shadow-[inset_0_0_24px_rgba(0,0,0,0.8)] transition-colors ${
+        className={`relative touch-none select-none rounded-full border-[3px] bg-abyss-950/75 shadow-[inset_0_0_28px_rgba(0,0,0,0.85)] transition-colors ${
           isAnyJump
             ? 'border-loot-gold/90'
             : stick.active
-              ? 'border-mana-cyan/85'
-              : 'border-slate-600/80'
+              ? 'border-mana-cyan/90'
+              : 'border-slate-500/70'
         }`}
       >
-        {/* Subtle 6-Sector Radial Ring Overlay (Highlights Top 3 Jump Arcs) */}
+        {/* MLBB-style Outer Track & Upper Jump Arc Guide */}
         <svg
           viewBox="0 0 100 100"
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         >
-          {/* Upper Jump Arc Guide (from -156° to -24°) */}
           <path
             d="M 10.6 32.5 A 43 43 0 0 1 89.4 32.5"
             fill="none"
-            stroke={isAnyJump ? 'rgba(250, 204, 21, 0.72)' : 'rgba(250, 204, 21, 0.28)'}
-            strokeWidth={isAnyJump ? '4' : '2.5'}
+            stroke={isAnyJump ? 'rgba(250, 204, 21, 0.78)' : 'rgba(250, 204, 21, 0.28)'}
+            strokeWidth={isAnyJump ? '4.5' : '2.5'}
             strokeLinecap="round"
           />
-          {/* Inner Track Ring */}
           <circle
             cx="50"
             cy="50"
-            r="34"
+            r="35"
             fill="none"
-            stroke="rgba(100, 116, 139, 0.35)"
-            strokeWidth="1"
+            stroke="rgba(148, 163, 184, 0.3)"
+            strokeWidth="1.2"
           />
-          {/* Subtle Sector Tick Marks separating Straight Jump vs Diagonal Jumps */}
-          <line x1="36" y1="15" x2="39" y2="23" stroke="rgba(250,204,21,0.35)" strokeWidth="1.2" />
-          <line x1="64" y1="15" x2="61" y2="23" stroke="rgba(250,204,21,0.35)" strokeWidth="1.2" />
         </svg>
 
-        {/* Active Outer Glow Accents */}
         {isLeft && !isAnyJump && (
           <div className="pointer-events-none absolute inset-0 rounded-full border-l-4 border-l-mana-cyan" />
         )}
@@ -314,85 +311,72 @@ function VirtualAnalogStick({
           <div className="pointer-events-none absolute inset-0 rounded-full border-b-4 border-b-mana-purple" />
         )}
 
-        {/* 1. Symmetric Top JUMP Indicator */}
+        {/* Top Jump */}
         <div
           className={`pointer-events-none absolute left-1/2 top-1.5 flex -translate-x-1/2 flex-col items-center transition-all ${
             isJumpUp ? 'scale-115 text-loot-gold' : 'text-loot-gold/75'
           }`}
         >
-          <ArrowUp className="h-3.5 w-3.5 stroke-[2.75]" />
-          <span className="-mt-0.5 text-[6px] font-extrabold tracking-tight leading-none">JMP</span>
+          <ArrowUp className="h-4 w-4 stroke-[2.75]" />
+          <span className="-mt-0.5 text-[7px] font-extrabold tracking-tight leading-none">JMP</span>
         </div>
 
-        {/* 2. Top-Left Diagonal Forward-Left Jump Indicator */}
         <ArrowUpLeft
-          className={`pointer-events-none absolute left-[17%] top-[17%] h-3.5 w-3.5 transition-all ${
-            isJumpLeft ? 'scale-125 text-loot-gold drop-shadow-[0_0_6px_rgba(250,204,21,0.9)]' : 'text-loot-gold/45'
+          className={`pointer-events-none absolute left-[16%] top-[16%] h-4 w-4 transition-all ${
+            isJumpLeft ? 'scale-125 text-loot-gold' : 'text-loot-gold/45'
           }`}
         />
-
-        {/* 3. Top-Right Diagonal Forward-Right Jump Indicator */}
         <ArrowUpRight
-          className={`pointer-events-none absolute right-[17%] top-[17%] h-3.5 w-3.5 transition-all ${
-            isJumpRight ? 'scale-125 text-loot-gold drop-shadow-[0_0_6px_rgba(250,204,21,0.9)]' : 'text-loot-gold/45'
+          className={`pointer-events-none absolute right-[16%] top-[16%] h-4 w-4 transition-all ${
+            isJumpRight ? 'scale-125 text-loot-gold' : 'text-loot-gold/45'
           }`}
         />
-
-        {/* 4. Left Run Indicator */}
         <ChevronLeft
-          className={`pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 transition-all ${
+          className={`pointer-events-none absolute left-2 top-1/2 h-5 w-5 -translate-y-1/2 transition-all ${
             stick.zone === 'left' ? 'scale-115 text-mana-cyan' : 'text-slate-400/75'
           }`}
         />
-
-        {/* 5. Right Run Indicator */}
         <ChevronRight
-          className={`pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 transition-all ${
+          className={`pointer-events-none absolute right-2 top-1/2 h-5 w-5 -translate-y-1/2 transition-all ${
             stick.zone === 'right' ? 'scale-115 text-mana-cyan' : 'text-slate-400/75'
           }`}
         />
-
-        {/* 6. Down Platform Drop Indicator */}
         <ChevronDown
-          className={`pointer-events-none absolute bottom-1.5 left-1/2 h-4 w-4 -translate-x-1/2 transition-all ${
+          className={`pointer-events-none absolute bottom-1.5 left-1/2 h-5 w-5 -translate-x-1/2 transition-all ${
             isDown ? 'scale-115 text-mana-purple' : 'text-slate-500/75'
           }`}
         />
 
-        {/* Center Pivot Dot */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-600/80" />
-
-        {/* Large Smooth Floating Thumb Knob (compositor-only translate3d) */}
+        {/* Large Smooth MLBB Thumb Knob (62px) */}
         <div
           data-testid="mobile-analog-knob"
           style={{
             transform: `translate3d(calc(-50% + ${stick.knobX}px), calc(-50% + ${stick.knobY}px), 0)`,
           }}
-          className={`pointer-events-none absolute left-1/2 top-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-colors ${
+          className={`pointer-events-none absolute left-1/2 top-1/2 flex h-[62px] w-[62px] items-center justify-center rounded-full border-2 shadow-xl transition-colors ${
             isAnyJump
-              ? 'border-loot-gold bg-loot-gold/30 shadow-[0_0_18px_rgba(250,204,21,0.45)]'
+              ? 'border-loot-gold bg-loot-gold/30 shadow-[0_0_20px_rgba(250,204,21,0.5)]'
               : isDown
-                ? 'border-mana-purple bg-mana-purple/30 shadow-[0_0_16px_rgba(168,85,247,0.4)]'
+                ? 'border-mana-purple bg-mana-purple/30 shadow-[0_0_18px_rgba(168,85,247,0.45)]'
                 : stick.active
-                  ? 'border-mana-cyan bg-mana-cyan/30 shadow-[0_0_18px_rgba(0,240,255,0.45)]'
-                  : 'border-slate-400/85 bg-slate-800/90'
+                  ? 'border-mana-cyan bg-mana-cyan/30 shadow-[0_0_20px_rgba(0,240,255,0.5)]'
+                  : 'border-slate-400/90 bg-slate-800/90'
           }`}
         >
           <div
-            className={`h-6 w-6 rounded-full border ${
+            className={`h-7 w-7 rounded-full border-2 ${
               isAnyJump
-                ? 'border-white/90 bg-loot-gold/70'
+                ? 'border-white/90 bg-loot-gold/75'
                 : isDown
-                  ? 'border-white/80 bg-mana-purple/65'
+                  ? 'border-white/80 bg-mana-purple/70'
                   : stick.active
-                    ? 'border-white/85 bg-mana-cyan/65'
-                    : 'border-slate-500/85 bg-slate-700/90'
+                    ? 'border-white/90 bg-mana-cyan/70'
+                    : 'border-slate-500 bg-slate-700/90'
             }`}
           />
         </div>
       </div>
 
-      {/* Subtle Direction Readout below stick in Deck mode */}
       {showLabel && (
         <span
           className={`text-[10px] font-bold tracking-wider tabular-nums ${
@@ -420,7 +404,6 @@ export function TouchControls({
   energy,
   nanoVials,
   ammoPacks,
-  isMeleeMode,
   meleeWeaponName,
   rangedWeaponName,
   styleRank = 'D',
@@ -432,7 +415,6 @@ export function TouchControls({
   const hasActiveRightSkill = canRanged || rightSkillKind !== 'none';
   const canAffordSkill = hasActiveRightSkill && energy >= rightSkillCost;
 
-  // Special single-thumb Dual Sword X-Combo chord helper for mobile ergonomics
   const handleDualComboDown = () => {
     onAction('ranged', true);
     onAction('melee', true);
@@ -450,7 +432,7 @@ export function TouchControls({
         ? 'G-SLAM'
         : rightSkillKind === 'dual_combo'
           ? 'DUAL X'
-          : 'THRUST';
+          : 'SKILL';
 
   const rightButtonSubLabel = !hasActiveRightSkill
     ? 'RMB'
@@ -458,20 +440,34 @@ export function TouchControls({
       ? `HOLD ${rightSkillCost}`
       : rightSkillCost > 0
         ? `${rightSkillCost} EN`
-        : 'RMB';
+        : 'READY';
 
-  const renderUtilityButtons = () => (
-    <div className="pointer-events-auto flex items-center justify-end gap-1.5">
+  // Mobile Legends–style Battle Spells (Circular 54px buttons with spacious gap)
+  const renderBattleSpells = () => (
+    <div className="pointer-events-auto flex items-center gap-2.5">
+      {hasInteractPrompt && (
+        <TouchBtn
+          action="interact"
+          onAction={onAction}
+          ariaLabel="Interaksi"
+          testId="mobile-btn-interact"
+          className="h-[54px] rounded-full border-loot-gold bg-loot-gold/25 px-4 text-xs font-extrabold text-loot-gold shadow-[0_0_18px_rgba(250,204,21,0.35)] animate-pulse whitespace-nowrap"
+        >
+          <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
+          <span>{interactLabel ? 'BUKA / AKSI' : 'AKSI [E]'}</span>
+        </TouchBtn>
+      )}
+
       {canAdrenaline && (
         <TouchBtn
           action="adrenaline"
           onAction={onAction}
           ariaLabel="Aktifkan Adrenaline Burst"
           testId="mobile-btn-adrenaline"
-          className="h-11 min-w-[48px] flex-col rounded-xl border-slayer-orange bg-slayer-orange/30 px-2 text-loot-gold shadow-md animate-pulse"
+          className="h-[54px] w-[54px] flex-col rounded-full border-slayer-orange bg-slayer-orange/35 text-loot-gold shadow-[0_0_16px_rgba(249,115,22,0.5)] animate-pulse"
         >
-          <Zap className="h-3.5 w-3.5" />
-          <span className="mt-0.5 text-[7px] font-extrabold leading-none">BURST</span>
+          <Zap className="h-4 w-4" />
+          <span className="mt-0.5 text-[9px] font-extrabold leading-none">BURST</span>
         </TouchBtn>
       )}
 
@@ -480,17 +476,17 @@ export function TouchControls({
         onAction={onAction}
         ariaLabel="Gunakan Vial Heal"
         testId="mobile-btn-heal"
-        className={`h-11 min-w-[52px] flex-col rounded-xl px-2 shadow-md ${
+        className={`relative h-[54px] w-[54px] flex-col rounded-full shadow-lg ${
           nanoVials > 0
-            ? 'border-loot-green/85 bg-abyss-950/85 text-loot-green active:bg-loot-green/30'
-            : 'border-slate-700/80 bg-abyss-950/70 text-slate-500'
+            ? 'border-loot-green bg-abyss-950/90 text-loot-green active:bg-loot-green/30'
+            : 'border-slate-700/80 bg-abyss-950/75 text-slate-500'
         }`}
       >
-        <div className="flex items-center gap-1">
-          <Heart className="h-3.5 w-3.5" />
-          <span className="text-[10px] font-bold tabular-nums">{nanoVials}</span>
-        </div>
-        <span className="text-[7px] font-bold tracking-wide leading-none opacity-90">VIAL</span>
+        <Heart className="h-4 w-4" />
+        <span className="mt-0.5 text-[9px] font-extrabold leading-none">VIAL</span>
+        <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-slate-900 bg-slate-900 px-1 text-[10px] font-extrabold tabular-nums text-white">
+          {nanoVials}
+        </span>
       </TouchBtn>
 
       <TouchBtn
@@ -498,121 +494,118 @@ export function TouchControls({
         onAction={onAction}
         ariaLabel="Reload Energi atau Ammo"
         testId="mobile-btn-ammo"
-        className={`h-11 min-w-[56px] flex-col rounded-xl px-2 shadow-md ${
+        className={`relative h-[54px] w-[54px] flex-col rounded-full shadow-lg ${
           ammoPacks > 0
-            ? 'border-mana-cyan/85 bg-abyss-950/85 text-mana-cyan active:bg-mana-cyan/30'
-            : 'border-slate-700/80 bg-abyss-950/70 text-slate-500'
+            ? 'border-mana-cyan bg-abyss-950/90 text-mana-cyan active:bg-mana-cyan/30'
+            : 'border-slate-700/80 bg-abyss-950/75 text-slate-500'
         }`}
       >
-        <div className="flex items-center gap-1">
-          <RotateCw className="h-3.5 w-3.5" />
-          <span className="text-[10px] font-bold tabular-nums">{ammoPacks}</span>
-        </div>
-        <span className="text-[7px] font-bold tracking-wide leading-none opacity-90">RELOAD</span>
+        <RotateCw className="h-4 w-4" />
+        <span className="mt-0.5 text-[9px] font-extrabold leading-none">RELOAD</span>
+        <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-slate-900 bg-slate-900 px-1 text-[10px] font-extrabold tabular-nums text-white">
+          {ammoPacks}
+        </span>
       </TouchBtn>
     </div>
   );
 
-  const renderActionCluster = () => (
-    <div className="pointer-events-auto relative flex flex-col items-end gap-2">
-      {/* Contextual Interact Trigger + Right-Aligned Vial & Reload Strip */}
-      <div className="flex items-center justify-end gap-1.5">
-        {hasInteractPrompt && (
-          <TouchBtn
-            action="interact"
-            onAction={onAction}
-            ariaLabel="Interaksi"
-            testId="mobile-btn-interact"
-            className="h-11 rounded-xl border-loot-gold bg-loot-gold/25 px-3 text-[11px] font-bold text-loot-gold shadow-lg animate-pulse"
-          >
-            <Sparkles className="mr-1 h-3.5 w-3.5 shrink-0" />
-            <span className="max-w-[96px] truncate">{interactLabel ? 'AKSI' : 'AKSI [E]'}</span>
-          </TouchBtn>
-        )}
-        {renderUtilityButtons()}
-      </div>
+  // Mobile Legends–style Right-Thumb Quarter-Circle Skill Arc
+  // Bottom-right anchor = Huge 98px ATK button; 3 large 68–70px circular buttons
+  // fanned around it with >= 14px edge-to-edge clearance so thumbs never mis-click.
+  const renderMlbbSkillArc = () => (
+    <div className="pointer-events-auto relative h-[188px] w-[192px] shrink-0">
+      {/* Subtle quarter-circle radial guide connecting the 3 skill buttons */}
+      <svg
+        viewBox="0 0 192 188"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <path
+          d="M 38 150 A 106 106 0 0 1 154 34"
+          fill="none"
+          stroke="rgba(148, 163, 184, 0.22)"
+          strokeWidth="2"
+          strokeDasharray="4 4"
+        />
+      </svg>
 
-      {/* Ergonomic Right-Thumb Combat Arc (Extra-Large ATK, Enlarged THRUST + Close DASH & JUMP) */}
-      <div
-        className={`relative ${
-          isDeck ? 'h-[130px] w-[212px]' : 'h-[130px] w-[212px]'
+      {/* SKILL 3 (Top of Arc, 90° above ATK): DASH (68×68px) */}
+      <TouchBtn
+        action="dash"
+        onAction={onAction}
+        ariaLabel="Dash"
+        testId="mobile-btn-dash"
+        className="absolute bottom-[116px] right-[10px] h-[68px] w-[68px] flex-col rounded-full border-[3px] border-mana-purple bg-abyss-950/90 text-mana-purple shadow-[0_0_16px_rgba(168,85,247,0.3)] active:bg-mana-purple/35"
+      >
+        <Wind className="h-6 w-6" />
+        <span className="mt-0.5 text-[10px] font-extrabold tracking-wide leading-none">DASH</span>
+      </TouchBtn>
+
+      {/* SKILL 2 (Diagonal 135° Upper-Left of ATK): THRUST / GUN / G-SLAM / DUAL X (70×70px) */}
+      <TouchBtn
+        action={rightSkillKind === 'dual_combo' ? undefined : 'ranged'}
+        onAction={rightSkillKind === 'dual_combo' ? undefined : onAction}
+        onCustomDown={rightSkillKind === 'dual_combo' ? handleDualComboDown : undefined}
+        onCustomUp={rightSkillKind === 'dual_combo' ? handleDualComboUp : undefined}
+        ariaLabel={
+          canRanged
+            ? 'Tembak Senjata Range'
+            : hasActiveRightSkill
+              ? `Skill ${rightSkillLabel}`
+              : 'Skill Senjata'
+        }
+        testId="mobile-btn-skill"
+        className={`absolute bottom-[86px] right-[96px] h-[70px] w-[70px] flex-col rounded-full border-[3px] shadow-lg ${
+          !hasActiveRightSkill
+            ? 'border-slate-600/80 bg-abyss-950/85 text-slate-400 active:bg-slate-800/80'
+            : !canAffordSkill
+              ? 'border-slate-600/85 bg-abyss-950/85 text-slate-500'
+              : canRanged
+                ? 'border-mana-cyan bg-mana-cyan/20 text-mana-cyan shadow-[0_0_18px_rgba(0,240,255,0.3)] active:bg-mana-cyan/40'
+                : rightSkillKind === 'ground_slam'
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.3)] active:bg-amber-500/40'
+                  : rightSkillKind === 'dual_combo'
+                    ? 'border-purple-400 bg-purple-500/25 text-purple-100 shadow-[0_0_18px_rgba(168,85,247,0.35)] active:bg-purple-500/45'
+                    : 'border-rose-400 bg-rose-500/25 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.35)] active:bg-rose-500/45'
         }`}
       >
-        {/* DASH — Positioned Closely Above JUMP for Effortless Jump-Dash Combos */}
-        <TouchBtn
-          action="dash"
-          onAction={onAction}
-          ariaLabel="Dash"
-          testId="mobile-btn-dash"
-          className="absolute bottom-[70px] right-[4px] h-[52px] w-[52px] flex-col rounded-full border-mana-purple/85 bg-abyss-950/85 text-mana-purple shadow-md active:bg-mana-purple/35"
-        >
-          <Wind className="h-[18px] w-[18px]" />
-          <span className="mt-0.5 text-[8px] font-extrabold leading-none">DASH</span>
-        </TouchBtn>
+        {canRanged ? <Crosshair className="h-5 w-5" /> : <Zap className="h-5 w-5" />}
+        <span className="mt-0.5 text-[10px] font-extrabold leading-none">{rightButtonLabel}</span>
+        <span className="mt-0.5 text-[8px] font-bold leading-none opacity-85 tabular-nums">
+          {rightButtonSubLabel}
+        </span>
+      </TouchBtn>
 
-        {/* RIGHT-CLICK SKILL / LONG THRUST / G-SLAM / DUAL X / GUN — Enlarged Upper-Left of ATK */}
-        <TouchBtn
-          action={rightSkillKind === 'dual_combo' ? undefined : 'ranged'}
-          onAction={rightSkillKind === 'dual_combo' ? undefined : onAction}
-          onCustomDown={rightSkillKind === 'dual_combo' ? handleDualComboDown : undefined}
-          onCustomUp={rightSkillKind === 'dual_combo' ? handleDualComboUp : undefined}
-          ariaLabel={
-            canRanged
-              ? 'Tembak Senjata Range'
-              : hasActiveRightSkill
-                ? `Klik Kanan ${rightSkillLabel}`
-                : 'Klik Kanan Long Thrust (Khusus Sword, Katana, Spear)'
-          }
-          testId="mobile-btn-skill"
-          className={`absolute bottom-[64px] right-[148px] h-[62px] w-[62px] flex-col rounded-full shadow-md ${
-            !hasActiveRightSkill
-              ? 'border-slate-600/75 bg-abyss-950/75 text-slate-400 active:bg-slate-800/80'
-              : !canAffordSkill
-                ? 'border-slate-600/80 bg-abyss-950/80 text-slate-500'
-                : canRanged
-                  ? 'border-mana-cyan/90 bg-mana-cyan/15 text-mana-cyan shadow-[0_0_12px_rgba(0,240,255,0.22)] active:bg-mana-cyan/35'
-                  : rightSkillKind === 'ground_slam'
-                    ? 'border-amber-400/90 bg-amber-500/15 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.22)] active:bg-amber-500/35'
-                    : rightSkillKind === 'dual_combo'
-                      ? 'border-purple-400/90 bg-purple-500/20 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.28)] active:bg-purple-500/40'
-                      : 'border-rose-400/90 bg-rose-500/20 text-rose-200 shadow-[0_0_14px_rgba(244,63,94,0.28)] active:bg-rose-500/40'
-          }`}
-        >
-          {canRanged ? <Crosshair className="h-[18px] w-[18px]" /> : <Zap className="h-[18px] w-[18px]" />}
-          <span className="mt-0.5 text-[9px] font-extrabold leading-none">
-            {rightButtonLabel}
-          </span>
-          <span className="text-[7px] leading-none opacity-85 tabular-nums">
-            {rightButtonSubLabel}
-          </span>
-        </TouchBtn>
+      {/* SKILL 1 (Left of ATK, 180°): JUMP & 2X FLIP (68×68px) */}
+      <TouchBtn
+        action="jump"
+        sourceId="btn"
+        onAction={onAction}
+        ariaLabel="Lompat dan Double Jump"
+        testId="mobile-btn-jump"
+        className="absolute bottom-[4px] right-[114px] h-[68px] w-[68px] flex-col rounded-full border-[3px] border-loot-gold bg-abyss-950/90 text-loot-gold shadow-[0_0_16px_rgba(250,204,21,0.28)] active:bg-loot-gold/35"
+      >
+        <ArrowUp className="h-5 w-5 stroke-[2.75]" />
+        <span className="text-[11px] font-extrabold tracking-wide leading-none">JUMP</span>
+        <span className="mt-0.5 text-[8px] font-bold opacity-85 leading-none">2X</span>
+      </TouchBtn>
 
-        {/* JUMP — Lower Right, Tightly Paired Under DASH & Next to ATK */}
-        <TouchBtn
-          action="jump"
-          sourceId="btn"
-          onAction={onAction}
-          ariaLabel="Lompat dan Double Jump"
-          testId="mobile-btn-jump"
-          className="absolute bottom-[4px] right-0 h-[58px] w-[58px] flex-col rounded-full border-loot-gold/90 bg-abyss-950/85 text-loot-gold shadow-lg active:bg-loot-gold/35"
-        >
-          <span className="text-[11px] font-extrabold tracking-wide leading-none">JUMP</span>
-          <span className="mt-0.5 text-[7px] opacity-80 leading-none">2X FLIP</span>
-        </TouchBtn>
-
-        {/* PRIMARY ATTACK / HOLD BLOCK — Extra-Large Dominant Anchor */}
-        <TouchBtn
-          action="melee"
-          onAction={onAction}
-          ariaLabel="Serang dan Blok"
-          testId="mobile-btn-attack"
-          className="absolute bottom-0 right-[66px] h-[86px] w-[86px] flex-col rounded-full border-slayer-orange bg-slayer-orange/25 text-white shadow-[0_0_24px_rgba(249,115,22,0.38)] active:bg-slayer-orange/50"
-        >
-          <Sword className="h-7 w-7 text-slayer-orange" />
-          <span className="mt-0.5 text-[11px] font-extrabold leading-none text-white">ATK</span>
-          <span className="mt-0.5 text-[8px] leading-none text-slayer-orange">HOLD BLK</span>
-        </TouchBtn>
-      </div>
+      {/* PRIMARY BASIC ATTACK ANCHOR (Bottom-Right Corner — Huge 98×98px MLBB Attack Button) */}
+      <TouchBtn
+        action="melee"
+        onAction={onAction}
+        ariaLabel="Serang dan Blok"
+        testId="mobile-btn-attack"
+        className="absolute bottom-0 right-0 h-[98px] w-[98px] flex-col rounded-full border-[4px] border-slayer-orange bg-gradient-to-b from-slayer-orange/40 to-slayer-red/35 text-white shadow-[0_0_28px_rgba(249,115,22,0.5)] active:from-slayer-orange/65 active:to-slayer-red/55"
+      >
+        <Sword className="h-8 w-8 text-amber-200 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
+        <span className="mt-0.5 text-sm font-black tracking-wider leading-none text-white">
+          ATK
+        </span>
+        <span className="mt-0.5 text-[8px] font-bold leading-none text-amber-200/95">
+          HOLD BLOK
+        </span>
+      </TouchBtn>
     </div>
   );
 
@@ -622,88 +615,90 @@ export function TouchControls({
       <section
         aria-label="Kontrol Sentuh Mobile"
         data-testid="mobile-control-deck"
-        className="flex flex-1 flex-col justify-between border-t-2 border-ancient-stone bg-abyss-950 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none touch-none"
+        className="flex flex-1 flex-col justify-between border-t-2 border-ancient-stone bg-abyss-950 px-3 pt-2.5 pb-[max(0.9rem,env(safe-area-inset-bottom))] select-none touch-none"
       >
-        {/* Top Deck Strip: Active Loadout Summary + Live Combat Telemetry */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 border-b border-ancient-stone/70 pb-2">
-            <div className="min-w-0">
-              <div className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                {rangedWeaponName ? 'Mode Range + Dagger' : 'Mode Melee Murni'}
-              </div>
-              <div className="truncate text-xs font-bold text-white">
-                {rangedWeaponName ? `${rangedWeaponName} · ${meleeWeaponName}` : meleeWeaponName}
-              </div>
+        {/* Top Compact Loadout + Live Combat Telemetry */}
+        <div className="flex items-center justify-between gap-2 border-b border-ancient-stone/70 pb-2">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-bold text-white">
+              {rangedWeaponName ? `${rangedWeaponName} · ${meleeWeaponName}` : meleeWeaponName}
             </div>
-            <div className="shrink-0 text-right text-[10px] font-bold text-mana-cyan">
+            <div className="text-[10px] font-semibold text-mana-cyan">
               {canRanged
                 ? `GUN (${rightSkillCost} EN)`
                 : rightSkillKind !== 'none'
                   ? `${rightSkillLabel} (${rightSkillCost} EN)`
                   : canAirSlam
-                    ? 'COMBO / SLAM'
-                    : 'NO SLAM'}
+                    ? 'COMBO / AIR SLAM'
+                    : 'QUICK COMBO'}
             </div>
           </div>
 
-          {/* Live Combat Status Strip (Style Rank, Adrenaline, Energy) */}
-          <div className="grid grid-cols-3 gap-2 border border-ancient-stone/70 bg-abyss-900/75 px-3 py-2 text-[10px] tabular-nums">
-            <div>
-              <div className="text-[8px] uppercase text-slate-400">Style Rank</div>
-              <div className="mt-0.5 font-pixel text-xs text-loot-gold">{styleRank}</div>
+          <div className="flex shrink-0 items-center gap-3 text-[10px] tabular-nums">
+            <div className="text-right">
+              <div className="text-[8px] uppercase text-slate-400">Rank</div>
+              <div className="font-pixel text-xs text-loot-gold">{styleRank}</div>
             </div>
-            <div>
+            <div className="w-20">
               <div className="flex justify-between text-[8px] uppercase text-slate-400">
-                <span>Adrenaline</span>
-                <span className="text-slayer-orange">{adrenalineActive ? 'ON' : `${adrenaline}%`}</span>
+                <span>ADR</span>
+                <span className="text-slayer-orange">
+                  {adrenalineActive ? 'ON' : `${adrenaline}%`}
+                </span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full border border-ancient-stone bg-abyss-950">
+              <div className="mt-1 h-1.5 w-full border border-ancient-stone bg-abyss-900">
                 <div
                   className="h-full bg-slayer-orange transition-all duration-100"
                   style={{ width: `${adrenalineActive ? 100 : adrenaline}%` }}
                 />
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-[8px] uppercase text-slate-400">Kontrol</div>
-              <div className="mt-0.5 text-[9px] font-semibold text-slate-300">
-                {isMeleeMode ? 'Kiri Gerak · Kanan Aksi' : 'Range · Kanan Aksi'}
-              </div>
+          </div>
+        </div>
+
+        {/* Lower Ergonomic MLBB Thumb Zone: Battle-Spell Row directly above Analog + Radial Skill Arc */}
+        <div className="mt-auto space-y-4 pb-1">
+          <div className="flex items-center justify-end">{renderBattleSpells()}</div>
+
+          <div className="flex items-end justify-between gap-2">
+            <div className="pb-1">
+              <VirtualAnalogStick
+                onAction={onAction}
+                onAnalogChange={onAnalogChange}
+                size={148}
+                showLabel
+              />
             </div>
+            {renderMlbbSkillArc()}
           </div>
-        </div>
-
-        {/* Main Ergonomic Thumb Zone: Left = Larger 6-Function Analog Stick, Right = All Actions (including 2nd Jump) */}
-        <div className="mt-auto mb-2 flex items-end justify-between gap-2 pt-3">
-          <div className="pb-0.5">
-            <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={140} showLabel />
-          </div>
-          {renderActionCluster()}
-        </div>
-
-        {/* Clean Single-Line Tactile Hint */}
-        <div className="text-center text-[10px] text-slate-500">
-          Kiri: Analog 6-Arah (◄ ► · ▲ Jump · ↖ ↗ Jump Maju · ▼) · Kanan: Semua Aksi &amp; Jump 2x
         </div>
       </section>
     );
   }
 
   // ── LANDSCAPE / TABLET FULL-VIEWPORT OVERLAY MODE ──
-  // Pure Left Controller (Larger 6-Function Analog Stick) + Pure Right Action Zone (Vial, Reload, Burst, Thrust, Dash, ATK, Jump)
+  // MLBB Classic Layout: Large Analog Bottom-Left · Battle Spells Bottom-Center-Right · Huge ATK & Skill Arc Bottom-Right
   return (
     <div
       aria-label="Kontrol Sentuh Mobile Overlay"
       data-testid="mobile-control-overlay"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between px-[max(0.65rem,env(safe-area-inset-left))] pr-[max(0.65rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between px-[max(0.85rem,env(safe-area-inset-left))] pr-[max(0.85rem,env(safe-area-inset-right))] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
     >
-      {/* Left Side: Larger 6-Function Virtual Analog Controller */}
-      <div className="pointer-events-auto">
-        <VirtualAnalogStick onAction={onAction} onAnalogChange={onAnalogChange} size={134} showLabel={false} />
+      {/* Left Side: Large Virtual Analog Stick */}
+      <div className="pointer-events-auto pb-1">
+        <VirtualAnalogStick
+          onAction={onAction}
+          onAnalogChange={onAnalogChange}
+          size={144}
+          showLabel={false}
+        />
       </div>
 
-      {/* Right Side: All Action Buttons Grouped Together */}
-      {renderActionCluster()}
+      {/* Right Side: Battle Spells (Left of Arc, MLBB Recall/Regen style) + Radial Skill Arc */}
+      <div className="flex items-end gap-3">
+        <div className="pb-2">{renderBattleSpells()}</div>
+        {renderMlbbSkillArc()}
+      </div>
     </div>
   );
 }

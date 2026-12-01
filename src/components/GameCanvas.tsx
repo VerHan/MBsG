@@ -634,6 +634,7 @@ export function GameCanvas({
       {/* Dedicated Portrait Handheld Control Deck OR Full-Viewport Landscape Touch Overlay */}
       {showTouchControls &&
         hud &&
+        !hud.introActive &&
         !puzzleReq &&
         !showInventory &&
         !showStudyGuide &&
