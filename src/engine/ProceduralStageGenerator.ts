@@ -32,6 +32,7 @@ import type {
   TorchProp,
 } from './LevelBuilder';
 import { STAGE_METADATA } from './LevelBuilder';
+import { STAGE_ENEMY_BUDGET } from './progressionRules';
 
 export type RoomArchetype =
   | 'tiered_catwalk'
@@ -157,9 +158,9 @@ const STAGE_CONFIGS: Record<1 | 2 | 3, StageConfig> = {
     rareWeapons: ['sword', 'spear', 'pistol', 'bow'],
     weaponTier: 'rare',
     weaponLevel: 1,
-    initialEnemyCount: 20,
-    maxActiveEnemies: 24,
-    respawnInterval: 22,
+    initialEnemyCount: STAGE_ENEMY_BUDGET[1].initialEnemyCount,
+    maxActiveEnemies: STAGE_ENEMY_BUDGET[1].maxActiveEnemies,
+    respawnInterval: STAGE_ENEMY_BUDGET[1].respawnInterval,
     groundPool: ['mana_husk', 'mana_husk', 'void_hopper', 'mana_husk'],
     heavyPool: ['void_hopper', 'corrupted_sentinel'],
     aerialPool: ['rift_drone', 'rift_drone'],
@@ -175,9 +176,9 @@ const STAGE_CONFIGS: Record<1 | 2 | 3, StageConfig> = {
     rareWeapons: ['katana', 'axe', 'shotgun', 'dual_pistol'],
     weaponTier: 'rare',
     weaponLevel: 1,
-    initialEnemyCount: 32,
-    maxActiveEnemies: 36,
-    respawnInterval: 17,
+    initialEnemyCount: STAGE_ENEMY_BUDGET[2].initialEnemyCount,
+    maxActiveEnemies: STAGE_ENEMY_BUDGET[2].maxActiveEnemies,
+    respawnInterval: STAGE_ENEMY_BUDGET[2].respawnInterval,
     groundPool: ['mana_husk', 'corrupted_sentinel', 'mana_stalker', 'void_hopper', 'rift_lancer'],
     heavyPool: ['rift_lancer', 'corrupted_sentinel', 'void_hopper'],
     aerialPool: ['rift_drone', 'pulse_acolyte', 'pulse_acolyte'],
@@ -193,9 +194,9 @@ const STAGE_CONFIGS: Record<1 | 2 | 3, StageConfig> = {
     rareWeapons: ['dual_sword', 'hammer', 'rifle', 'katana'],
     weaponTier: 'epic',
     weaponLevel: 2,
-    initialEnemyCount: 46,
-    maxActiveEnemies: 50,
-    respawnInterval: 13,
+    initialEnemyCount: STAGE_ENEMY_BUDGET[3].initialEnemyCount,
+    maxActiveEnemies: STAGE_ENEMY_BUDGET[3].maxActiveEnemies,
+    respawnInterval: STAGE_ENEMY_BUDGET[3].respawnInterval,
     groundPool: ['mana_stalker', 'corrupted_sentinel', 'void_hopper', 'rift_lancer', 'rift_brute'],
     heavyPool: ['rift_brute', 'rift_lancer', 'void_hopper'],
     aerialPool: ['pulse_acolyte', 'rift_drone', 'mana_wisp'],
@@ -248,38 +249,42 @@ function _mkCrumble(id: string, x: number, y: number, w: number): CrumblingPlatf
 }
 
 function _buildSupplyLoot(rng: SeededRng, stageNumber: 1 | 2 | 3, slotIndex: number): ChestDef['loot'] {
-  const shardBase = 16 + stageNumber * 6 + rng.int(0, 12);
+  const shardBase = 18 + stageNumber * 6 + rng.int(0, 12);
   const roll = slotIndex % 4;
 
   if (roll === 0) {
-    // HP + Energy Restorative Chest
+    // HP + Energy + Upgrade Core Chest
     return {
-      hpRestore: 26 + stageNumber * 6,
-      energyRestore: 38 + stageNumber * 6,
+      hpRestore: 30 + stageNumber * 6,
+      energyRestore: 42 + stageNumber * 6,
+      upgradeCores: 1,
       shards: shardBase,
     };
   }
   if (roll === 1) {
-    // Energy + Reload/Ammo Pack Chest
+    // Energy + Reload/Ammo Pack + Upgrade Core Chest
     return {
-      energyRestore: 52 + stageNumber * 8,
+      energyRestore: 54 + stageNumber * 8,
       ammoPacks: 1,
+      upgradeCores: 1,
       shards: shardBase + 4,
     };
   }
   if (roll === 2) {
-    // Nano-Vial + HP Medkit Chest
+    // Nano-Vial + HP Medkit + Upgrade Core Chest (only source of Nano-Vials!)
     return {
-      hpRestore: 22 + stageNumber * 4,
+      hpRestore: 26 + stageNumber * 5,
       nanoVials: 1,
+      upgradeCores: 1,
       shards: shardBase,
     };
   }
-  // Tactical Supply Bundle (HP + Energy + Reload Pack)
+  // Tactical Supply Bundle (HP + Energy + Reload Pack + Upgrade Core)
   return {
-    hpRestore: 20 + stageNumber * 4,
-    energyRestore: 40 + stageNumber * 5,
+    hpRestore: 24 + stageNumber * 5,
+    energyRestore: 44 + stageNumber * 5,
     ammoPacks: 1,
+    upgradeCores: 1,
     shards: shardBase + 6,
   };
 }
@@ -695,27 +700,26 @@ export function generateProceduralStage(
     endX: worldWidth,
   });
 
-  // ── EXACTLY 30 CHESTS: 1 RARE WEAPON CHEST + 29 SUPPLY CHESTS ──
-  // Pick 1 secret Rare Weapon Chest in chunks 2..5 (indices 10..29) so every player finds it elsewhere
-  const rareChestIndex = rng.int(10, CHEST_COUNT_PER_STAGE - 1);
-  const chosenStageWeapon = rng.pick(cfg.rareWeapons);
+  // ── EXACTLY 30 CHESTS: 1 FORGE VAULT CHEST (+2 UPGRADE CORES) + 29 SUPPLY & CORE CHESTS ──
+  // New weapons unlock ONLY from defeating each Stage Boss; chests supply Upgrade Cores, Nano-Vials, HP & Energy!
+  const forgeVaultIndex = rng.int(10, CHEST_COUNT_PER_STAGE - 1);
   const supplyOrder = rng.shuffle(Array.from({ length: CHEST_COUNT_PER_STAGE }, (_, i) => i));
 
   const interactables: InteractableInstance[] = [];
   for (let i = 0; i < CHEST_COUNT_PER_STAGE; i++) {
     const anchor = allChestAnchors[i];
-    if (i === rareChestIndex) {
+    if (i === forgeVaultIndex) {
       interactables.push(
         createChest(anchor.x, anchor.y, {
           tier: cfg.weaponTier,
           questionsRequired: 2,
           loot: {
-            weaponId: chosenStageWeapon,
-            weaponTier: cfg.weaponTier,
-            weaponLevel: cfg.weaponLevel,
+            upgradeCores: 2,
+            nanoVials: 1,
+            ammoPacks: 1,
             shards: 75 + stageNumber * 25,
-            energyRestore: 50,
-            hpRestore: 30,
+            energyRestore: 60,
+            hpRestore: 45,
           },
         })
       );

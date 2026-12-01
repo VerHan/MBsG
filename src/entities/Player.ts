@@ -31,6 +31,12 @@ import {
   canWeaponDualCombo,
   canWeaponGroundSlam,
 } from '../engine/combatRules';
+import {
+  BASE_PLAYER_MAX_HP,
+  MAX_WEAPON_LEVEL,
+  computeMaxHp,
+  createStage1StarterLoadout,
+} from '../engine/progressionRules';
 
 const GRAVITY = 880;
 const APEX_GRAVITY = 420;
@@ -113,32 +119,30 @@ export class Player {
   public state: PlayerState;
 
   constructor(initialState?: Partial<PlayerState>) {
+    const starter = createStage1StarterLoadout();
     this.state = {
-      hp: 100,
-      maxHp: 100,
+      hp: BASE_PLAYER_MAX_HP,
+      maxHp: BASE_PLAYER_MAX_HP,
       energy: 100,
       maxEnergy: 100,
       ammoPacks: 2,
       maxAmmoPacks: 6,
       shards: 0,
-      nanoVials: 3,
+      upgradeCores: 0,
+      nanoVials: 2,
       maxNanoVials: 5,
-      meleeWeapon: { defId: 'needle', tier: 'common', level: 1 },
-      rangedWeapon: null,
+      meleeWeapon: starter.meleeWeapon,
+      rangedWeapon: starter.rangedWeapon,
       armorId: 'recruit_mk1',
       styleRank: 'D',
       stylePoints: 0,
       adrenaline: 0,
-      weaponInventory: [
-        { defId: 'needle', tier: 'common', level: 1 },
-        { defId: 'dagger', tier: 'common', level: 1 },
-        { defId: 'pistol', tier: 'common', level: 1 },
-        { defId: 'bow', tier: 'common', level: 1 },
-      ],
+      weaponInventory: starter.weaponInventory,
       armorInventory: ['recruit_mk1'],
       ...initialState,
     };
 
+    this.state.upgradeCores = Math.max(0, Math.floor(this.state.upgradeCores ?? 0));
     this.state.meleeWeapon = { level: 1, ...this.state.meleeWeapon };
     if (this.state.rangedWeapon) {
       this.state.rangedWeapon = { level: 1, ...this.state.rangedWeapon };
@@ -158,7 +162,7 @@ export class Player {
   private _applyArmor() {
     const armor = ARMORS[this.state.armorId];
     if (!armor) return;
-    this.state.maxHp = 100 + armor.hpBonus;
+    this.state.maxHp = computeMaxHp(armor.hpBonus);
     this.state.hp = Math.min(this.state.hp, this.state.maxHp);
   }
 
@@ -175,6 +179,7 @@ export class Player {
       ammoPacks: this.state.ammoPacks,
       nanoVials: this.state.nanoVials,
       shards: this.state.shards,
+      upgradeCores: this.state.upgradeCores,
       meleeWeapon: { ...this.state.meleeWeapon },
       rangedWeapon: this.state.rangedWeapon ? { ...this.state.rangedWeapon } : null,
       armorId: this.state.armorId,
@@ -240,7 +245,7 @@ export class Player {
 
     const prev = this.state.weaponInventory[idx];
     const prevLv = getWeaponLevel(prev);
-    const nextLv = Math.min(3, Math.max(prevLv, getWeaponLevel(incoming)) + 1);
+    const nextLv = Math.min(MAX_WEAPON_LEVEL, Math.max(prevLv, getWeaponLevel(incoming)) + 1);
     const bestTier =
       tierOrder[incoming.tier] > tierOrder[prev.tier] ? incoming.tier : prev.tier;
 
@@ -263,12 +268,18 @@ export class Player {
     if (idx < 0) return { upgraded: false, weapon: null };
     const prev = this.state.weaponInventory[idx];
     const prevLv = getWeaponLevel(prev);
-    if (prevLv >= 3) return { upgraded: false, weapon: prev };
+    if (prevLv >= MAX_WEAPON_LEVEL) return { upgraded: false, weapon: prev };
 
+    const nextLv = prevLv + 1;
     const updated: WeaponInstance = {
       ...prev,
-      level: prevLv + 1,
-      tier: prevLv + 1 >= 2 && prev.tier === 'common' ? 'rare' : prev.tier,
+      level: nextLv,
+      tier:
+        nextLv >= 4 && prev.tier !== 'epic'
+          ? 'epic'
+          : nextLv >= 2 && prev.tier === 'common'
+            ? 'rare'
+            : prev.tier,
     };
     this.state.weaponInventory[idx] = updated;
     this._syncEquippedCopy(updated);
@@ -277,6 +288,7 @@ export class Player {
 
   upgradeWeaponWithShards(weaponId: WeaponId): {
     ok: boolean;
+    usedCore?: boolean;
     reason?: string;
     weapon?: WeaponInstance;
   } {
@@ -285,28 +297,39 @@ export class Player {
 
     const prev = this.state.weaponInventory[idx];
     const curLv = getWeaponLevel(prev);
-    if (curLv >= 3) return { ok: false, reason: 'Sudah mencapai Level MAX (Lv.3)!' };
-
-    const cost = WEAPON_UPGRADE_COST[curLv] ?? 80;
-    if (this.state.shards < cost) {
-      return { ok: false, reason: `Shards kurang! Butuh ${cost} Shards.` };
+    if (curLv >= MAX_WEAPON_LEVEL) {
+      return { ok: false, reason: `Sudah mencapai Level MAX (Lv.${MAX_WEAPON_LEVEL})!` };
     }
 
-    this.state.shards -= cost;
+    let usedCore = false;
+    if ((this.state.upgradeCores ?? 0) >= 1) {
+      this.state.upgradeCores -= 1;
+      usedCore = true;
+    } else {
+      const cost = WEAPON_UPGRADE_COST[curLv] ?? 145;
+      if (this.state.shards < cost) {
+        return {
+          ok: false,
+          reason: `Butuh 1 Upgrade Core (dari Chest) atau ${cost} Shards.`,
+        };
+      }
+      this.state.shards -= cost;
+    }
+
     const nextLv = curLv + 1;
     const updated: WeaponInstance = {
       ...prev,
       level: nextLv,
       tier:
-        nextLv === 3 && prev.tier !== 'epic'
+        nextLv >= 4 && prev.tier !== 'epic'
           ? 'epic'
-          : nextLv === 2 && prev.tier === 'common'
+          : nextLv >= 2 && prev.tier === 'common'
             ? 'rare'
             : prev.tier,
     };
     this.state.weaponInventory[idx] = updated;
     this._syncEquippedCopy(updated);
-    return { ok: true, weapon: updated };
+    return { ok: true, usedCore, weapon: updated };
   }
 
   private _syncEquippedCopy(updated: WeaponInstance) {
@@ -524,7 +547,7 @@ export class Player {
     const armorSpeedMult = armor?.attackSpeedMult ?? 1;
     const adrMult = this._adrenalineActive ? 0.72 : 1;
     const lv = getWeaponLevel(this.state.meleeWeapon);
-    const lvSpeedMult = lv === 3 ? 0.86 : lv === 2 ? 0.93 : 1;
+    const lvSpeedMult = lv >= 4 ? 0.82 : lv === 3 ? 0.86 : lv === 2 ? 0.93 : 1;
     // Deliberate, readable combo pacing so Hit 1 / 2 / 3 are visually distinct
     const comboCooldownMult = this.meleeCombo === 3 ? 1.35 : this.meleeCombo === 2 ? 1.15 : 0.96;
     this._meleeTimer =
@@ -664,7 +687,7 @@ export class Player {
     this.state.energy -= energyCost;
     const adrMult = this._adrenalineActive ? 0.7 : 1;
     const lv = getWeaponLevel(this.state.rangedWeapon);
-    const lvSpeedMult = lv === 3 ? 0.85 : lv === 2 ? 0.92 : 1;
+    const lvSpeedMult = lv >= 4 ? 0.81 : lv === 3 ? 0.85 : lv === 2 ? 0.92 : 1;
     const armorSpeedMult = armor?.attackSpeedMult ?? 1;
     this._rangedTimer = (def.attackCooldown / 60) * adrMult * lvSpeedMult * armorSpeedMult;
 

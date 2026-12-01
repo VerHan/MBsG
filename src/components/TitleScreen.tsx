@@ -499,8 +499,8 @@ export function TitleScreen({
                   30 CHEST SOAL / STAGE
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Jawab soal Informatika untuk membuka peti pemulih HP/Energi dan menemukan 1
-                  Senjata Langka tersembunyi di setiap stage.
+                  Bersihkan musuh lalu jawab soal (arena tetap aktif!) untuk memperoleh Upgrade Core
+                  senjata, Nano-Vial, HP/Energi, serta membuka Segel Boss (minimal 5 Chest).
                 </dd>
               </div>
               <div>
@@ -508,8 +508,8 @@ export function TitleScreen({
                   10 VARIASI BOSS PENJAGA
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  1 Boss acak berjaga di ujung tiap stage dengan pola serangan unik dan mekanik
-                  Pilar Rune perisai kebal.
+                  Mulai Stage 1 dengan Dagger + Pistol (150 HP). Kalahkan Boss di akhir stage untuk
+                  membuka senjata baru; HP &amp; Energi berlanjut ke stage berikutnya!
                 </dd>
               </div>
               <div>

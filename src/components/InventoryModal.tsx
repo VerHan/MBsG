@@ -370,7 +370,9 @@ export function InventoryModal({
     const lv = getWeaponLevel(inst);
     const scaledDmg = computeWeaponDamage(inst);
     const upgradeCost = WEAPON_UPGRADE_COST[lv];
-    const canAfford = upgradeCost !== undefined && playerState.shards >= upgradeCost;
+    const hasCore = (playerState.upgradeCores ?? 0) >= 1;
+    const canAfford =
+      upgradeCost !== undefined && (hasCore || playerState.shards >= upgradeCost);
     const equipped = isMelee
       ? playerState.meleeWeapon.defId === inst.defId
       : playerState.rangedWeapon?.defId === inst.defId;
@@ -468,15 +470,20 @@ export function InventoryModal({
               disabled={!canAfford}
               onClick={() => onUpgradeWeapon(inst.defId)}
               className={`inline-flex items-center gap-1 border px-2 py-0.5 font-bold transition ${
-                canAfford
-                  ? 'border-loot-gold bg-loot-gold/15 text-loot-gold hover:bg-loot-gold/30'
-                  : 'cursor-not-allowed border-ancient-stone/50 text-slate-500'
+                hasCore
+                  ? 'border-loot-green bg-loot-green/20 text-loot-green hover:bg-loot-green/35'
+                  : canAfford
+                    ? 'border-loot-gold bg-loot-gold/15 text-loot-gold hover:bg-loot-gold/30'
+                    : 'cursor-not-allowed border-ancient-stone/50 text-slate-500'
               }`}
             >
-              <ArrowUpCircle className="h-3 w-3" /> Upgrade Lv.{lv + 1} ({upgradeCost})
+              <ArrowUpCircle className="h-3 w-3" />{' '}
+              {hasCore
+                ? `Upgrade Lv.${lv + 1} (1 Core)`
+                : `Upgrade Lv.${lv + 1} (${upgradeCost} Shards)`}
             </button>
           ) : (
-            <span className="font-bold text-loot-gold">MAX LEVEL</span>
+            <span className="font-bold text-loot-gold">MAX LV.5</span>
           )}
         </div>
       </div>
@@ -491,11 +498,13 @@ export function InventoryModal({
           <div>
             <h2 className="font-pixel text-xs sm:text-sm text-loot-gold">SLAYER ARSENAL &amp; FORGE</h2>
             <p className="mt-1 text-[11px] text-slate-400">
-              Pilih salah satu: <strong className="text-slayer-orange">Mode Melee Murni</strong> (Skill sesuai senjata + Energy) ATAU{' '}
-              <strong className="text-mana-cyan">Mode Range + Short Dagger</strong> (Dagger tanpa Slam).
+              Buka Chest soal untuk mendapat <strong className="text-loot-green">Upgrade Core</strong> (up senjata hingga Lv.5). Senjata baru terbuka dengan mengalahkan <strong className="text-slayer-orange">Boss tiap Stage</strong>.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="border border-loot-green/60 bg-loot-green/15 px-2 py-1 text-[11px] font-bold text-loot-green tabular-nums">
+              {playerState.upgradeCores ?? 0} UPGRADE CORE
+            </span>
             <span className="px-2 py-1 text-[11px] font-bold text-loot-gold tabular-nums">
               {playerState.shards} SHARDS
             </span>

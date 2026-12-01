@@ -165,7 +165,8 @@ export function GameCanvas({
   useEffect(() => {
     if (gameOverReason) document.body.dataset.state = 'gameover';
     else if (clearSummary) document.body.dataset.state = 'clear';
-    else if (isPaused || showInventory || puzzleReq) document.body.dataset.state = 'paused';
+    else if (puzzleReq) document.body.dataset.state = 'puzzle_live';
+    else if (isPaused || showInventory) document.body.dataset.state = 'paused';
     else document.body.dataset.state = 'playing';
   }, [gameOverReason, clearSummary, isPaused, showInventory, puzzleReq]);
 
@@ -230,6 +231,7 @@ export function GameCanvas({
     };
     engine.onGameOver = (reason) => {
       engine.pauseForModal();
+      setPuzzleReq(null);
       setGameOverReason(reason);
     };
 
@@ -285,7 +287,7 @@ export function GameCanvas({
     setPuzzleReq(null);
     if (engine) {
       engine.resolvePuzzle(interactableId, success);
-      engine.resumeFromModal();
+      engine.exitPuzzleMode();
     }
   };
 
@@ -314,10 +316,11 @@ export function GameCanvas({
     if (res.ok && res.weapon) {
       engine.saveGear();
       setPlayerSnapshot({ ...engine.player.state });
+      const costTag = res.usedCore ? '1 Upgrade Core' : 'Shards';
       showToast(
-        `UPGRADE! ${WEAPONS[weaponId]?.name} -> Lv.${res.weapon.level} (${
-          res.weapon.level === 3 ? 'MAX GLOW!' : 'GLOWING!'
-        })`
+        `UPGRADE (${costTag})! ${WEAPONS[weaponId]?.name} -> Lv.${res.weapon.level}${
+          res.weapon.level === 5 ? ' (MAX RELIC!)' : '!'
+        }`
       );
     } else if (res.reason) {
       showToast(res.reason);
@@ -342,9 +345,10 @@ export function GameCanvas({
     }));
     engine.player.state.armorInventory = [...ARMOR_ORDER] as ArmorId[];
     engine.player.state.shards = Math.max(engine.player.state.shards, 200);
+    engine.player.state.upgradeCores = Math.max(engine.player.state.upgradeCores ?? 0, 5);
     engine.saveGear();
     setPlayerSnapshot({ ...engine.player.state });
-    showToast('Sandbox aktif: 13 Senjata (termasuk Bow) + 200 Shards & 6 Armor dibuka!');
+    showToast('Sandbox aktif: 13 Senjata + 5 Upgrade Core + 200 Shards & 6 Armor dibuka!');
   };
 
   const nextStageInfo = NEXT_STAGE_MAP[modeKey];
@@ -425,10 +429,13 @@ export function GameCanvas({
             request={puzzleReq}
             stageNumber={hud?.stageNumber ?? 1}
             answeredPuzzleIds={student?.answeredPuzzleIds ?? []}
+            hp={hud?.hp ?? 150}
+            maxHp={hud?.maxHp ?? 150}
+            nearbyDanger={hud?.nearbyEnemyDanger ?? false}
             onComplete={handlePuzzleComplete}
             onClose={() => {
               setPuzzleReq(null);
-              engineRef.current?.resumeFromModal();
+              engineRef.current?.exitPuzzleMode();
             }}
           />
         )}

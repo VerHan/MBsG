@@ -12,13 +12,17 @@ import type { DamageType, MeleeWeaponId, WeaponDef, WeaponId, WeaponInstance } f
 
 export const WEAPON_LEVEL_DMG_MULT: Record<number, number> = {
   1: 1.0,
-  2: 1.24,
-  3: 1.5,
+  2: 1.25,
+  3: 1.52,
+  4: 1.82,
+  5: 2.15,
 };
 
 export const WEAPON_UPGRADE_COST: Record<number, number> = {
-  1: 40, // Lv.1 -> Lv.2 (Glowing Aura)
-  2: 80, // Lv.2 -> Lv.3 (Overcharged Aura)
+  1: 35, // Lv.1 -> Lv.2 (Glowing Aura)
+  2: 65, // Lv.2 -> Lv.3 (Overcharged Aura)
+  3: 100, // Lv.3 -> Lv.4 (Abyssal Forge)
+  4: 145, // Lv.4 -> Lv.5 (MAX Relic)
 };
 
 export const DAMAGE_TYPE_LABEL: Record<DamageType, { label: string; detail: string; color: string }> = {
@@ -46,7 +50,7 @@ export function isLightRangedCompatibleMelee(id: WeaponId): boolean {
 }
 
 export function getWeaponLevel(inst: WeaponInstance): number {
-  return Math.max(1, Math.min(3, inst.level ?? 1));
+  return Math.max(1, Math.min(5, inst.level ?? 1));
 }
 
 export const WEAPONS: Record<string, WeaponDef> = {
@@ -281,5 +285,5 @@ export const MELEE_WEAPON_IDS = [
 ] as const;
 export const RANGED_WEAPON_IDS = ['pistol', 'dual_pistol', 'shotgun', 'bow', 'rifle'] as const;
 
-export const DEFAULT_MELEE = 'needle';
+export const DEFAULT_MELEE = 'dagger';
 export const DEFAULT_RANGED = 'pistol';

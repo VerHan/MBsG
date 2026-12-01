@@ -53,6 +53,15 @@ import {
   type CombatMoveType,
   type RightClickSkillKind,
 } from './combatRules';
+import {
+  MIN_CHESTS_FOR_BOSS_WEAKEN,
+  MONSTER_HEALTH_ORB_HEAL,
+  NEARBY_ENEMY_DANGER_RADIUS,
+  canEnemyRespawnNow,
+  computeBossChestModifier,
+  computeStageEntryVitals,
+  rollRegularMonsterDrop,
+} from './progressionRules';
 import { Player } from '../entities/Player';
 import {
   breakShieldViaRunicPillar,
@@ -183,13 +192,15 @@ interface GhostTrail {
 
 interface GroundDrop {
   id: string;
-  kind: 'energy_orb' | 'ammo_pack' | 'boss_relic';
+  kind: 'health_orb' | 'energy_orb' | 'ammo_pack' | 'boss_relic';
   x: number;
   y: number;
   vy: number;
   label: string;
+  hpAmount?: number;
   energyAmount?: number;
   ammoPacks?: number;
+  upgradeCores?: number;
   shards?: number;
   weaponId?: WeaponInstance['defId'];
   weaponTier?: WeaponInstance['tier'];
@@ -233,6 +244,12 @@ export interface HudSnapshot {
   nanoVials: number;
   maxNanoVials: number;
   shards: number;
+  upgradeCores: number;
+  chestsOpened: number;
+  chestsRequiredForBoss: number;
+  bossSealActive: boolean;
+  isPuzzleOpen: boolean;
+  nearbyEnemyDanger: boolean;
   meleeWeapon: WeaponInstance;
   rangedWeapon: WeaponInstance | null;
   armorId: ArmorId;
@@ -276,6 +293,8 @@ export interface HudSnapshot {
     shieldHp: number;
     shieldMaxHp: number;
     stunned: boolean;
+    sealActive: boolean;
+    sealLabel: string;
   };
   minimap?: {
     worldWidth: number;
@@ -310,6 +329,7 @@ export class GameEngine {
   public projectiles: ProjectileInstance[] = [];
   public interactables: InteractableInstance[] = [];
   public paused = false;
+  public isPuzzleOpen = false;
   public currentMode: GameMode = 'traverse';
 
   private _running = false;
@@ -328,6 +348,7 @@ export class GameEngine {
   private _bossBlinkCooldown = 0;
   private _bossBombs: BossBomb[] = [];
   private _kills = 0;
+  private _chestsOpenedThisStage = 0;
   private _hudSyncCounter = 0;
 
   // Stage 1 Slayer Corps Drop Pod landing & MC exit sequence
@@ -543,14 +564,24 @@ export class GameEngine {
     this._parryFlashTimer = 0;
     this._walkCycle = 0;
     this._kills = 0;
+    this._chestsOpenedThisStage = 0;
+    this.isPuzzleOpen = false;
     this._currentAreaId = '';
     this._lastStyleRank = 'D';
     this._scaleX = 1;
     this._scaleY = 1;
 
+    const prevHp = this.player?.state.hp ?? 150;
+    const prevEnergy = this.player?.state.energy ?? 100;
+
     if (!keepGear) {
-      const saved = cloudGear ?? this._loadSavedGear();
-      this.player = new Player(saved ?? undefined);
+      if (modeKey === 'stage_1') {
+        // Stage 1 fresh run ALWAYS starts with default Short Combat Dagger + Void Repeater Pistol & 150 HP cap
+        this.player = new Player();
+      } else {
+        const saved = cloudGear ?? this._loadSavedGear();
+        this.player = new Player(saved ?? undefined);
+      }
     }
 
     this.player.x = built.playerSpawn.x;
@@ -558,8 +589,16 @@ export class GameEngine {
     this.player.vx = 0;
     this.player.vy = 0;
     this._prevFacingRight = this.player.facingRight;
-    this.player.state.hp = this.player.state.maxHp;
-    this.player.state.energy = this.player.state.maxEnergy;
+
+    const entryVitals = computeStageEntryVitals({
+      keepGear,
+      prevHp,
+      prevEnergy,
+      maxHp: this.player.state.maxHp,
+      maxEnergy: this.player.state.maxEnergy,
+    });
+    this.player.state.hp = entryVitals.hp;
+    this.player.state.energy = entryVitals.energy;
     this.player.state.styleRank = 'D';
     this.player.state.stylePoints = 0;
 
@@ -997,7 +1036,12 @@ export class GameEngine {
     this._scaleY += (1 - this._scaleY) * Math.min(1, dt * 15);
 
     this._updateStageMechanisms(dt);
-    this._handlePlayerInput(dt);
+    if (this.isPuzzleOpen) {
+      // World stays LIVE during puzzle decryption; player stands still while answering!
+      this.player.vx *= Math.pow(0.001, dt);
+    } else {
+      this._handlePlayerInput(dt);
+    }
     for (let i = this._pendingComboStrikes.length - 1; i >= 0; i--) {
       this._pendingComboStrikes[i].delay -= dt;
       if (this._pendingComboStrikes[i].delay <= 0) {
@@ -2383,7 +2427,11 @@ export class GameEngine {
       p.vx *= 0.5;
     }
     this._spawnFloatingText(p.x + 7, p.y - 6, `-${res.finalDamage}`, '#EF4444', true);
+    if (this.isPuzzleOpen && p.state.hp > 0) {
+      this.onToast?.(`TERKENA SERANGAN (-${res.finalDamage} HP)! Bersihkan musuh sekitar chest dulu!`);
+    }
     if (p.state.hp <= 0) {
+      this.isPuzzleOpen = false;
       this.sound.play('game_over');
       this.onGameOver?.('Slayer gugur di medan tempur.');
     }
@@ -2434,9 +2482,16 @@ export class GameEngine {
       if (entry.timer > 0) continue;
 
       const distToPlayer = Math.abs(entry.x - px);
-      // Only respawn off-screen at fair tactical range (never pop on top of player)
-      if (distToPlayer < 340 || distToPlayer > 1650 || this.enemies.length >= maxActive) {
-        entry.timer = 1.6;
+      // Fair respawn: never pop near player, and give an extra-wide safe buffer while solving a chest puzzle
+      if (
+        !canEnemyRespawnNow({
+          distToPlayer,
+          activeEnemies: this.enemies.length,
+          maxActiveEnemies: maxActive,
+          isPuzzleOpen: this.isPuzzleOpen,
+        })
+      ) {
+        entry.timer = this.isPuzzleOpen ? 2.5 : 1.8;
         continue;
       }
 
@@ -2668,7 +2723,9 @@ export class GameEngine {
     }
   ) {
     this._bossFlashTimer = 0.09;
-    const res = damageBossDetailed(b, amount, {
+    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+    const scaledAmount = Math.max(1, Math.round(amount * bossMod.bossDamageTakenMult));
+    const res = damageBossDetailed(b, scaledAmount, {
       fromX: opts.fromX,
       isArmorBreak: opts.isArmorBreak,
       damageType: opts.damageType,
@@ -2704,12 +2761,14 @@ export class GameEngine {
       this._spawnFloatingText(bHitX, b.y - 8, `ARMOR -${res.finalDamage}`, '#FBBF24');
     } else if (res.flankedBlock) {
       this._spawnFloatingText(bHitX, b.y - 10, `FLANK CRIT! ${res.finalDamage}`, '#38BDF8', true);
+    } else if (bossMod.penaltyActive) {
+      this._spawnFloatingText(bHitX, b.y - 8, `${res.finalDamage} (SEGEL)`, '#FB7185', false);
     } else {
       this._spawnFloatingText(
         bHitX,
         b.y - 8,
         opts.isCrit ? `${res.finalDamage} CRIT!` : `${res.finalDamage}`,
-        '#FACC15',
+        bossMod.masteryActive ? '#4ADE80' : '#FACC15',
         opts.isCrit
       );
     }
@@ -2734,9 +2793,20 @@ export class GameEngine {
       }
       this.sound.play('boss_roar');
       this.triggerShake(5, 0.4);
-      this.onToast?.(
-        `BOSS BANGKIT: ${this.boss.def.name} [${this.boss.def.archetypeLabel}] — ${this.boss.def.title}!`
-      );
+      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+      if (bossMod.penaltyActive) {
+        this.onToast?.(
+          `SEGEL BOSS AKTIF! Baru buka ${bossMod.chestsOpened}/${bossMod.requiredChests} Chest — ${this.boss.def.name} lebih kebal & serangannya ${Math.round(bossMod.bossAttackDamageMult * 100)}%!`
+        );
+      } else if (bossMod.masteryActive) {
+        this.onToast?.(
+          `SLAYER MASTERY (${bossMod.chestsOpened} Chest)! ${this.boss.def.name} melemah — seranganmu +15% DMG!`
+        );
+      } else {
+        this.onToast?.(
+          `BOSS BANGKIT: ${this.boss.def.name} [${this.boss.def.archetypeLabel}] — ${this.boss.def.title}!`
+        );
+      }
     }
 
     if (!this.boss || this.boss.hp <= 0) return;
@@ -2818,7 +2888,8 @@ export class GameEngine {
       _aabb(b.x + 6, b.y + 4, Math.max(12, b.width - 12), b.height - 4, p.x, p.y, p.width, p.height)
     ) {
       this._bossContactCooldown = 0.85;
-      this._damagePlayer(b.def.contactDamage);
+      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+      this._damagePlayer(Math.max(1, Math.round(b.def.contactDamage * bossMod.bossAttackDamageMult)));
     }
   }
 
@@ -2900,7 +2971,8 @@ export class GameEngine {
         this.sound.play('boss_roar');
         const dist = Math.hypot(px - bomb.x, py - bomb.y);
         if (dist <= bomb.radius && !p.isInvincible && this._manaShieldTimer <= 0) {
-          this._damagePlayer(bomb.damage);
+          const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+          this._damagePlayer(Math.max(1, Math.round(bomb.damage * bossMod.bossAttackDamageMult)));
         }
         this._bossBombs.splice(i, 1);
       }
@@ -3139,9 +3211,10 @@ export class GameEngine {
         x: b.x + b.width / 2 - 8,
         y: b.y + b.height - 20,
         vy: -140,
-        label: 'BOSS RANDOM RELIC!',
+        label: 'BOSS WEAPON RELIC!',
         shards: drops.shards,
         ammoPacks: drops.ammoPacks,
+        upgradeCores: drops.upgradeCores ?? 2,
         weaponId: chosenWeaponId,
         weaponTier: chosenTier,
         weaponLevel: chosenLevel,
@@ -3150,7 +3223,7 @@ export class GameEngine {
         armorId: drops.armorId,
         life: 999,
       });
-      this.onToast?.(`${b.def.name} KALAH! Ambil Random Boss Relic Drop lalu masuk Exit Gate!`);
+      this.onToast?.(`${b.def.name} KALAH! Ambil Boss Relic (Senjata Baru + Upgrade Core) lalu masuk Exit Gate!`);
     } else {
       this.player.state.shards += 150;
       this.onToast?.(`${b.def.name} DIKALAHKAN! +150 Shards! Masuk Exit Gate di kanan!`);
@@ -3243,10 +3316,15 @@ export class GameEngine {
       }
 
       if (_aabb(p.x, p.y, p.width, p.height, d.x - 4, d.y - 4, 22, 22)) {
-        if (d.kind === 'energy_orb') {
-          p.state.energy = Math.min(p.state.maxEnergy, p.state.energy + (d.energyAmount ?? 20));
+        if (d.kind === 'health_orb') {
+          const heal = d.hpAmount ?? MONSTER_HEALTH_ORB_HEAL;
+          p.state.hp = Math.min(p.state.maxHp, p.state.hp + heal);
           this.sound.play('player_heal');
-          this._spawnFloatingText(p.x + 7, p.y - 8, `+${d.energyAmount ?? 20} EN`, '#00F0FF');
+          this._spawnFloatingText(p.x + 7, p.y - 8, `+${heal} HP`, '#22C55E');
+        } else if (d.kind === 'energy_orb') {
+          p.state.energy = Math.min(p.state.maxEnergy, p.state.energy + (d.energyAmount ?? 16));
+          this.sound.play('player_heal');
+          this._spawnFloatingText(p.x + 7, p.y - 8, `+${d.energyAmount ?? 16} EN`, '#00F0FF');
         } else if (d.kind === 'ammo_pack') {
           p.state.ammoPacks = Math.min(p.state.maxAmmoPacks, p.state.ammoPacks + 1);
           this.sound.play('pylon_repair');
@@ -3259,6 +3337,10 @@ export class GameEngine {
           if (d.shards) {
             p.state.shards += d.shards;
             got.push(`+${d.shards} Shards`);
+          }
+          if (d.upgradeCores) {
+            p.state.upgradeCores = (p.state.upgradeCores ?? 0) + d.upgradeCores;
+            got.push(`+${d.upgradeCores} Upgrade Core`);
           }
           if (d.ammoPacks) {
             p.state.ammoPacks = Math.min(p.state.maxAmmoPacks, p.state.ammoPacks + d.ammoPacks);
@@ -3444,10 +3526,19 @@ export class GameEngine {
         }
       } else {
         const p = this.player;
+        const incomingDmg =
+          proj.source === 'boss'
+            ? Math.max(
+                1,
+                Math.round(
+                  proj.damage * computeBossChestModifier(this._chestsOpenedThisStage).bossAttackDamageMult
+                )
+              )
+            : proj.damage;
         if (_aabb(proj.x, proj.y, proj.width, proj.height, p.x, p.y, p.width, p.height)) {
           if (p.isParryWindow && this._manaShieldTimer <= 0) {
             // Perfect Parry reflects enemy projectiles back with 2x power!
-            this._damagePlayer(proj.damage);
+            this._damagePlayer(incomingDmg);
             proj.source = 'player';
             proj.vx = -proj.vx * 1.65;
             proj.vy = -proj.vy * 1.4;
@@ -3457,7 +3548,7 @@ export class GameEngine {
             proj.hitTargets.clear();
             proj.life = Math.max(proj.life, 1.5);
           } else {
-            this._damagePlayer(proj.damage);
+            this._damagePlayer(incomingDmg);
             proj.alive = false;
           }
         } else if (this.mode.state.mode === 'defense' && this.level.pylonPos) {
@@ -3486,9 +3577,31 @@ export class GameEngine {
     this.player.state.shards += earned;
     this._spawnFloatingText(enemy.x + enemy.width / 2, enemy.y - 10, `+${earned} SHARDS`, '#00F0FF');
 
-    // Drop Energy / Reserve Ammo Packs from slain enemies
-    const roll = Math.random();
-    if (roll < 0.16) {
+    // Regular monsters NEVER drop Nano-Vials: only tiny Health Orbs (+6 HP), Energy Orbs, or rare Ammo Packs
+    const dropKind = rollRegularMonsterDrop(Math.random());
+    if (dropKind === 'health_orb') {
+      this._groundDrops.push({
+        id: `drop_${this._dropIdCounter++}`,
+        kind: 'health_orb',
+        x: enemy.x + enemy.width / 2 - 4,
+        y: enemy.y,
+        vy: -125,
+        label: 'HP',
+        hpAmount: MONSTER_HEALTH_ORB_HEAL,
+        life: 12,
+      });
+    } else if (dropKind === 'energy_orb') {
+      this._groundDrops.push({
+        id: `drop_${this._dropIdCounter++}`,
+        kind: 'energy_orb',
+        x: enemy.x + enemy.width / 2 - 4,
+        y: enemy.y,
+        vy: -120,
+        label: 'EN',
+        energyAmount: 16,
+        life: 12,
+      });
+    } else if (dropKind === 'ammo_pack') {
       this._groundDrops.push({
         id: `drop_${this._dropIdCounter++}`,
         kind: 'ammo_pack',
@@ -3497,18 +3610,7 @@ export class GameEngine {
         vy: -130,
         label: 'AMMO',
         ammoPacks: 1,
-        life: 16,
-      });
-    } else if (roll < 0.45) {
-      this._groundDrops.push({
-        id: `drop_${this._dropIdCounter++}`,
-        kind: 'energy_orb',
-        x: enemy.x + enemy.width / 2 - 4,
-        y: enemy.y,
-        vy: -120,
-        label: 'EN',
-        energyAmount: 20,
-        life: 12,
+        life: 14,
       });
     }
   }
@@ -3527,7 +3629,7 @@ export class GameEngine {
       if (!item.inRange) continue;
 
       if (item.data.kind === 'chest' && !item.data.opened) {
-        this.pauseForModal();
+        this.enterPuzzleMode();
         this.onPuzzleTrigger?.({
           trigger: 'chest',
           questionsRequired: item.data.chest.questionsRequired,
@@ -3538,7 +3640,7 @@ export class GameEngine {
       }
 
       if (item.data.kind === 'generic' && item.data.subType === 'puzzle_shrine' && !item.used) {
-        this.pauseForModal();
+        this.enterPuzzleMode();
         this.onPuzzleTrigger?.({
           trigger: 'shrine',
           questionsRequired: 3,
@@ -3549,7 +3651,7 @@ export class GameEngine {
       }
 
       if (item.data.kind === 'terminal' && item.data.cooldownTimer <= 0) {
-        this.pauseForModal();
+        this.enterPuzzleMode();
         this.onPuzzleTrigger?.({
           trigger: 'terminal',
           questionsRequired: 1,
@@ -3575,7 +3677,7 @@ export class GameEngine {
 
       if (item.data.kind === 'generic' && item.data.subType === 'runic_pillar') {
         if (this.boss && this.boss.shieldActive) {
-          this.pauseForModal();
+          this.enterPuzzleMode();
           this.onPuzzleTrigger?.({
             trigger: 'pillar',
             questionsRequired: 1,
@@ -3589,7 +3691,7 @@ export class GameEngine {
       }
 
       if (item.data.kind === 'gate' && item.data.gateType === 'quick_decrypt' && !item.data.isOpen) {
-        this.pauseForModal();
+        this.enterPuzzleMode();
         this.onPuzzleTrigger?.({
           trigger: 'gate',
           questionsRequired: 1,
@@ -3634,6 +3736,7 @@ export class GameEngine {
     if (item.data.kind === 'chest') {
       item.data.opened = true;
       item.used = true;
+      this._chestsOpenedThisStage++;
       this.sound.play('chest_open');
       this.particles.emit('chest_open', item.x + 16, item.y + 8);
 
@@ -3641,6 +3744,10 @@ export class GameEngine {
       this.player.state.shards += loot.shards;
       const unlockedNames: string[] = [`+${loot.shards} Shards`];
 
+      if (loot.upgradeCores) {
+        this.player.state.upgradeCores = (this.player.state.upgradeCores ?? 0) + loot.upgradeCores;
+        unlockedNames.push(`+${loot.upgradeCores} Upgrade Core`);
+      }
       if (loot.hpRestore) {
         this.player.state.hp = Math.min(
           this.player.state.maxHp,
@@ -4554,6 +4661,17 @@ export class GameEngine {
         ctx.fillRect(Math.round(d.x), y, 10, 8);
         ctx.fillStyle = '#00F0FF';
         ctx.fillRect(Math.round(d.x + 2), y + 2, 6, 4);
+      } else if (d.kind === 'health_orb') {
+        // Small emerald HP drop (+6 HP) from defeated regular enemies
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+        ctx.beginPath();
+        ctx.arc(Math.round(d.x + 3), y + 3, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(Math.round(d.x), y + 1, 6, 4);
+        ctx.fillRect(Math.round(d.x + 1), y, 4, 6);
+        ctx.fillStyle = '#DCFCE7';
+        ctx.fillRect(Math.round(d.x + 2), y + 2, 2, 2);
       } else {
         ctx.fillStyle = '#00F0FF';
         ctx.fillRect(Math.round(d.x), y, 6, 6);
@@ -5404,6 +5522,20 @@ export class GameEngine {
       ? Math.min(100, Math.max(0, Math.round((this.player.x / this.level.worldWidth) * 100)))
       : 0;
 
+    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+    const nearbyEnemyDanger =
+      this.enemies.some(
+        (e) =>
+          e.alive &&
+          Math.hypot(e.x - this.player.x, e.y - this.player.y) <= NEARBY_ENEMY_DANGER_RADIUS
+      ) ||
+      Boolean(
+        this.boss &&
+          this.boss.hp > 0 &&
+          Math.hypot(this.boss.x - this.player.x, this.boss.y - this.player.y) <=
+            NEARBY_ENEMY_DANGER_RADIUS + 40
+      );
+
     this.onHudUpdate?.({
       mode: this.mode.state.mode,
       stageNumber: this.level?.stageNumber ?? 1,
@@ -5423,6 +5555,12 @@ export class GameEngine {
       nanoVials: this.player.state.nanoVials,
       maxNanoVials: this.player.state.maxNanoVials,
       shards: this.player.state.shards,
+      upgradeCores: this.player.state.upgradeCores ?? 0,
+      chestsOpened: this._chestsOpenedThisStage,
+      chestsRequiredForBoss: MIN_CHESTS_FOR_BOSS_WEAKEN,
+      bossSealActive: bossMod.penaltyActive,
+      isPuzzleOpen: this.isPuzzleOpen,
+      nearbyEnemyDanger,
       meleeWeapon: this.player.state.meleeWeapon,
       rangedWeapon: this.player.state.rangedWeapon,
       armorId: this.player.state.armorId,
@@ -5486,6 +5624,8 @@ export class GameEngine {
               shieldHp: this.boss.shieldHp,
               shieldMaxHp: this.boss.shieldMaxHp,
               stunned: this.boss.stunTimer > 0,
+              sealActive: bossMod.penaltyActive,
+              sealLabel: bossMod.statusLabel,
             }
           : undefined,
       minimap:
@@ -5556,6 +5696,21 @@ export class GameEngine {
     this._accumulator = 0;
   }
 
+  enterPuzzleMode() {
+    this.isPuzzleOpen = true;
+    this.player.setBlocking(false);
+    this.input.setEnabled(false);
+    this._emitHud();
+  }
+
+  exitPuzzleMode() {
+    this.isPuzzleOpen = false;
+    if (!this.paused) {
+      this.input.setEnabled(true);
+    }
+    this._emitHud();
+  }
+
   pauseForModal() {
     this.paused = true;
     this.input.setEnabled(false);
@@ -5563,6 +5718,7 @@ export class GameEngine {
 
   resumeFromModal() {
     this.paused = false;
+    this.isPuzzleOpen = false;
     this.input.setEnabled(true);
     this._lastTime = performance.now();
     this._accumulator = 0;

@@ -5,7 +5,7 @@
 // ============================================================
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Cpu, ShieldAlert, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cpu, Heart, ShieldAlert, XCircle } from 'lucide-react';
 import type { PuzzleQuestion, StudentAnswerLog } from '../types';
 import type { PuzzleRequest } from '../engine/GameEngine';
 import puzzleBank from '../data/puzzles.json';
@@ -14,6 +14,9 @@ interface PuzzleModalProps {
   request: PuzzleRequest;
   stageNumber: 1 | 2 | 3;
   answeredPuzzleIds?: string[];
+  hp?: number;
+  maxHp?: number;
+  nearbyDanger?: boolean;
   onComplete: (
     interactableId: string,
     success: boolean,
@@ -26,6 +29,9 @@ export function PuzzleModal({
   request,
   stageNumber,
   answeredPuzzleIds = [],
+  hp = 150,
+  maxHp = 150,
+  nearbyDanger = false,
   onComplete,
   onClose,
 }: PuzzleModalProps) {
@@ -124,18 +130,20 @@ export function PuzzleModal({
 
   if (!current) return null;
 
+  const hpPct = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-abyss-950/85 p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-abyss-950/55 p-3 sm:p-4"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       <div
-        className={`max-h-[92dvh] w-full max-w-xl overflow-y-auto border-2 border-mana-cyan bg-abyss-900 p-4 sm:p-5 shadow-2xl scanlines ${
-          !inputReady ? 'pointer-events-none' : ''
-        }`}
+        className={`max-h-[92dvh] w-full max-w-xl overflow-y-auto border-2 bg-abyss-900/95 p-4 sm:p-5 shadow-2xl scanlines ${
+          nearbyDanger ? 'border-slayer-red' : 'border-mana-cyan'
+        } ${!inputReady ? 'pointer-events-none' : ''}`}
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-ancient-stone pb-2.5">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-ancient-stone pb-2.5">
           <div className="flex items-center gap-2 text-xs font-bold text-mana-cyan">
             <Cpu className="h-4 w-4 shrink-0" />
             <span>SLAYER HELM · {request.title}</span>
@@ -147,6 +155,34 @@ export function PuzzleModal({
             <span className="text-slate-400 tabular-nums">
               Soal {stepIndex + 1}/{questions.length}
             </span>
+          </div>
+        </div>
+
+        {/* Live Arena Warning & Real-Time HP Bar (NO PAUSE!) */}
+        <div
+          className={`mb-3 flex flex-wrap items-center justify-between gap-2 border px-2.5 py-1.5 text-[11px] tabular-nums ${
+            nearbyDanger
+              ? 'border-slayer-red/80 bg-slayer-red/15 text-rose-200 animate-pulse'
+              : 'border-amber-500/50 bg-amber-500/10 text-amber-200'
+          }`}
+        >
+          <span className="flex items-center gap-1.5 font-bold">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            {nearbyDanger
+              ? 'AWAS! MUSUH MENDEKAT — SEGERA JAWAB ATAU TUTUP!'
+              : 'LIVE ARENA · Musuh tetap aktif (Tidak Pause)'}
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1 font-bold text-white">
+              <Heart className="h-3 w-3 text-slayer-red" />
+              {Math.round(hp)}/{Math.round(maxHp)}
+            </span>
+            <div className="h-2 w-16 border border-ancient-stone bg-abyss-950">
+              <div
+                className="h-full bg-gradient-to-r from-slayer-red to-slayer-orange transition-all duration-100"
+                style={{ width: `${hpPct}%` }}
+              />
+            </div>
           </div>
         </div>
 
@@ -209,19 +245,19 @@ export function PuzzleModal({
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between pt-2 text-[11px]">
-          <span className="flex items-center gap-1 text-slate-400">
-            <ShieldAlert className="h-3.5 w-3.5 text-slayer-orange" />
-            Simulasi di-pause &amp; progres dicatat otomatis
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px]">
+          <span className="flex items-center gap-1 text-slate-300">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-slayer-orange" />
+            Bersihkan musuh sekitar dulu · Hadiah: Upgrade Core &amp; Supply
           </span>
           <div className="flex gap-2">
             {!answered && (
               <button
                 type="button"
                 onClick={onClose}
-                className="border border-ancient-stone px-3 py-1.5 text-slate-300 hover:border-slate-400"
+                className="border border-ancient-stone px-3 py-1.5 text-slate-200 hover:border-slayer-orange hover:text-white"
               >
-                Batal [ESC]
+                Tutup &amp; Lawan [ESC]
               </button>
             )}
             {answered && (

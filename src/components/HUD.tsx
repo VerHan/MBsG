@@ -257,6 +257,18 @@ export function HUD({
                     />
                   </div>
                 )}
+                <div
+                  className={`mt-1 flex items-center justify-between gap-1 text-[8px] font-bold tabular-nums ${
+                    hud.bossSealActive ? 'text-amber-300' : 'text-loot-green'
+                  }`}
+                >
+                  <span>
+                    CHEST {hud.chestsOpened}/{hud.chestsRequiredForBoss}
+                  </span>
+                  <span className="truncate">
+                    {hud.bossSealActive ? 'SEGEL BOSS AKTIF' : 'BOSS TERBUKA ✓'}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -271,6 +283,11 @@ export function HUD({
                   <span className="shrink-0 border border-mana-purple/60 bg-mana-purple/20 px-1 text-[7px] font-pixel tracking-tight text-purple-200 uppercase">
                     {hud.boss.archetypeLabel}
                   </span>
+                  {hud.boss.sealActive && (
+                    <span className="shrink-0 border border-slayer-red bg-slayer-red/30 px-1 text-[7px] font-pixel text-rose-100">
+                      SEGEL
+                    </span>
+                  )}
                   {hud.boss.isBlocking && (
                     <span className="shrink-0 border border-amber-400/80 bg-amber-500/25 px-1 text-[7px] font-pixel text-amber-200">
                       GUARD
@@ -412,12 +429,19 @@ export function HUD({
                 e.currentTarget.blur();
                 onOpenInventory();
               }}
-              className={`flex items-center justify-center gap-1 border border-ancient-stone bg-abyss-950/90 text-[10px] font-bold text-loot-gold hover:border-loot-gold active:scale-95 ${
-                compactMobile ? 'h-9 w-9' : 'min-h-[40px] px-2.5'
-              }`}
+              className={`relative flex items-center justify-center gap-1 border bg-abyss-950/90 text-[10px] font-bold hover:border-loot-gold active:scale-95 ${
+                hud.upgradeCores > 0
+                  ? 'border-loot-green text-loot-green'
+                  : 'border-ancient-stone text-loot-gold'
+              } ${compactMobile ? 'h-9 w-9' : 'min-h-[40px] px-2.5'}`}
             >
               <Package className="h-4 w-4" />
               {!compactMobile && <span>GEAR</span>}
+              {hud.upgradeCores > 0 && (
+                <span className="border border-loot-green bg-abyss-950 px-1 text-[9px] font-bold text-loot-green tabular-nums">
+                  +{hud.upgradeCores}
+                </span>
+              )}
             </button>
             <button
               type="button"

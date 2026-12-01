@@ -55,7 +55,7 @@ export interface WeaponDef {
 export interface WeaponInstance {
   defId: WeaponId;
   tier: WeaponTier;
-  /** Upgrade level: 1 = Base, 2 = Glowing (+24% DMG), 3 = Overcharged (+50% DMG) */
+  /** Upgrade level: 1 = Base, 2 = +25%, 3 = +52%, 4 = +82%, 5 = MAX (+115% DMG) */
   level?: number;
 }
 
@@ -199,6 +199,7 @@ export interface BossDef {
     armorId?: ArmorId;
     shards: number;
     ammoPacks: number;
+    upgradeCores?: number;
   };
 }
 
@@ -247,6 +248,7 @@ export interface ChestDef {
     energyRestore?: number;
     ammoPacks?: number;
     nanoVials?: number;
+    upgradeCores?: number;
     shards: number;
   };
 }
@@ -310,6 +312,7 @@ export interface PlayerState {
   ammoPacks: number;
   maxAmmoPacks: number;
   shards: number;
+  upgradeCores: number;
   nanoVials: number;
   maxNanoVials: number;
   meleeWeapon: WeaponInstance;
@@ -358,6 +361,7 @@ export interface SavedGearState {
   ammoPacks: number;
   nanoVials: number;
   shards: number;
+  upgradeCores?: number;
   meleeWeapon: WeaponInstance;
   /** Nullable: only 1H Dagger/Sword can pair with a Ranged gun; 2H weapons carry off-hand shield/sheath */
   rangedWeapon: WeaponInstance | null;

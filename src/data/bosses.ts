@@ -28,9 +28,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 15,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'sword', weaponTier: 'rare', level: 1 },
+        { weaponId: 'spear', weaponTier: 'rare', level: 1 },
+        { weaponId: 'needle', weaponTier: 'rare', level: 1 },
+        { weaponId: 'bow', weaponTier: 'rare', level: 1 },
+      ],
       armorId: 'vanguard',
       shards: 180,
       ammoPacks: 2,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -62,9 +69,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 18,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'axe', weaponTier: 'rare', level: 1 },
+        { weaponId: 'sword', weaponTier: 'rare', level: 1 },
+        { weaponId: 'spear', weaponTier: 'rare', level: 1 },
+        { weaponId: 'shotgun', weaponTier: 'rare', level: 1 },
+      ],
       armorId: 'vanguard',
       shards: 220,
       ammoPacks: 2,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -96,9 +110,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 16,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'shotgun', weaponTier: 'rare', level: 1 },
+        { weaponId: 'dual_pistol', weaponTier: 'rare', level: 1 },
+        { weaponId: 'bow', weaponTier: 'rare', level: 1 },
+        { weaponId: 'needle', weaponTier: 'rare', level: 1 },
+      ],
       armorId: 'rift_stalker',
       shards: 230,
       ammoPacks: 3,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -130,9 +151,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 17,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'spear', weaponTier: 'rare', level: 1 },
+        { weaponId: 'sword', weaponTier: 'rare', level: 1 },
+        { weaponId: 'katana', weaponTier: 'rare', level: 1 },
+        { weaponId: 'bow', weaponTier: 'rare', level: 1 },
+      ],
       armorId: 'vanguard',
       shards: 240,
       ammoPacks: 2,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -165,9 +193,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 20,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'axe', weaponTier: 'rare', level: 2 },
+        { weaponId: 'hammer', weaponTier: 'rare', level: 1 },
+        { weaponId: 'katana', weaponTier: 'rare', level: 2 },
+        { weaponId: 'shotgun', weaponTier: 'rare', level: 2 },
+      ],
       armorId: 'rift_stalker',
       shards: 280,
       ammoPacks: 3,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -204,9 +239,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 21,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'hammer', weaponTier: 'epic', level: 1 },
+        { weaponId: 'axe', weaponTier: 'epic', level: 1 },
+        { weaponId: 'shotgun', weaponTier: 'rare', level: 2 },
+        { weaponId: 'spear', weaponTier: 'epic', level: 1 },
+      ],
       armorId: 'aether_praetor',
       shards: 310,
       ammoPacks: 3,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -238,9 +280,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 18,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'katana', weaponTier: 'epic', level: 1 },
+        { weaponId: 'dual_pistol', weaponTier: 'epic', level: 1 },
+        { weaponId: 'bow', weaponTier: 'epic', level: 1 },
+        { weaponId: 'needle', weaponTier: 'epic', level: 2 },
+      ],
       armorId: 'rift_stalker',
       shards: 320,
       ammoPacks: 3,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -272,9 +321,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 16,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'rifle', weaponTier: 'epic', level: 1 },
+        { weaponId: 'dual_pistol', weaponTier: 'epic', level: 1 },
+        { weaponId: 'bow', weaponTier: 'epic', level: 2 },
+        { weaponId: 'spear', weaponTier: 'epic', level: 1 },
+      ],
       armorId: 'rift_stalker',
       shards: 330,
       ammoPacks: 3,
+      upgradeCores: 2,
     },
     phases: [
       {
@@ -306,9 +362,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 22,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'dual_sword', weaponTier: 'epic', level: 2 },
+        { weaponId: 'katana', weaponTier: 'epic', level: 2 },
+        { weaponId: 'hammer', weaponTier: 'epic', level: 2 },
+        { weaponId: 'rifle', weaponTier: 'epic', level: 2 },
+      ],
       armorId: 'aether_praetor',
       shards: 440,
       ammoPacks: 3,
+      upgradeCores: 3,
     },
     phases: [
       {
@@ -340,9 +403,16 @@ export const BOSSES: Record<BossId, BossDef> = {
     contactDamage: 24,
     hasRunicPillar: true,
     drops: {
+      dropPool: [
+        { weaponId: 'dual_sword', weaponTier: 'epic', level: 2 },
+        { weaponId: 'rifle', weaponTier: 'epic', level: 2 },
+        { weaponId: 'hammer', weaponTier: 'epic', level: 2 },
+        { weaponId: 'katana', weaponTier: 'epic', level: 2 },
+      ],
       armorId: 'aether_praetor',
       shards: 500,
       ammoPacks: 3,
+      upgradeCores: 3,
     },
     phases: [
       {
