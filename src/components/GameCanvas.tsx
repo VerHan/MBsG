@@ -40,6 +40,13 @@ import {
 import type { InputAction } from '../engine/InputManager';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
 import { getNextStageKey } from '../engine/progressionRules';
+import {
+  IN_GAME_VIEWPORT_CONTENT,
+  evaluateInGameTouchEnd,
+  isGameSurfaceOrTouchControl,
+  isInsideInGameScrollable,
+  isNativeDomClickButton,
+} from '../engine/inGameZoomGuard';
 import { STAGE_CLEAR_LORE } from '../data/worldLore';
 import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
 import { resolveBgmDuckFactor, resolveBgmTrack } from '../engine/bgmTracks';
@@ -165,6 +172,82 @@ export function GameCanvas({
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Disable mobile pinch-zoom & double-tap zoom strictly while in-game, then restore on exit
+  useEffect(() => {
+    const htmlEl = document.documentElement;
+    const bodyEl = document.body;
+    htmlEl.classList.add('riftbound-in-game');
+    bodyEl.classList.add('riftbound-in-game');
+
+    const metaViewport = document.querySelector('meta[name="viewport"]');
+    const originalViewportContent = metaViewport?.getAttribute('content') ?? null;
+    if (metaViewport) {
+      metaViewport.setAttribute('content', IN_GAME_VIEWPORT_CONTENT);
+    }
+
+    let lastTouchEndMs = 0;
+
+    const handleGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const handleDblClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (target && target.closest('input, textarea')) return;
+      e.preventDefault();
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1 || !isInsideInGameScrollable(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      const res = evaluateInGameTouchEnd({
+        touchCount: e.touches.length,
+        nowMs: performance.now(),
+        lastTouchEndMs,
+        isTouchControlOrCanvas: isGameSurfaceOrTouchControl(e.target),
+        isNativeClickButton: isNativeDomClickButton(e.target),
+        isInsideScrollable: isInsideInGameScrollable(e.target),
+      });
+      lastTouchEndMs = res.nextLastTouchEndMs;
+      if (res.preventDefault) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('gesturestart', handleGesture, { passive: false });
+    document.addEventListener('gesturechange', handleGesture, { passive: false });
+    document.addEventListener('gestureend', handleGesture, { passive: false });
+    document.addEventListener('dblclick', handleDblClick, { passive: false });
+    document.addEventListener('touchstart', handleTouchStart, { passive: false });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+    document.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+    return () => {
+      htmlEl.classList.remove('riftbound-in-game');
+      bodyEl.classList.remove('riftbound-in-game');
+      if (metaViewport && originalViewportContent !== null) {
+        metaViewport.setAttribute('content', originalViewportContent);
+      }
+      document.removeEventListener('gesturestart', handleGesture);
+      document.removeEventListener('gesturechange', handleGesture);
+      document.removeEventListener('gestureend', handleGesture);
+      document.removeEventListener('dblclick', handleDblClick);
+      document.removeEventListener('touchstart', handleTouchStart);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
+    };
   }, []);
 
   const isPortraitMobile = viewport.w < 768 && viewport.h > viewport.w;

@@ -103,6 +103,7 @@ function TouchBtn({
       tabIndex={-1}
       aria-label={ariaLabel}
       data-testid={testId}
+      data-touch-btn="true"
       onPointerDown={handleDown}
       onPointerUp={handleUp}
       onPointerCancel={handleUp}
@@ -179,17 +180,41 @@ function VirtualAnalogStick({
   }, [applySample]);
 
   useEffect(() => {
+    const handleGlobalEnd = (ev: PointerEvent) => {
+      if (pointerIdRef.current !== null && ev.pointerId === pointerIdRef.current) {
+        releaseStick();
+      }
+    };
+    const handleGlobalBlur = () => {
+      if (pointerIdRef.current !== null) {
+        releaseStick();
+      }
+    };
+    window.addEventListener('pointerup', handleGlobalEnd);
+    window.addEventListener('pointercancel', handleGlobalEnd);
+    window.addEventListener('blur', handleGlobalBlur);
     return () => {
+      window.removeEventListener('pointerup', handleGlobalEnd);
+      window.removeEventListener('pointercancel', handleGlobalEnd);
+      window.removeEventListener('blur', handleGlobalBlur);
       onAnalogChange(0, 0, false);
       if (prevJumpRef.current) {
         prevJumpRef.current = false;
         onAction('jump', false, 'analog');
       }
     };
-  }, [onAction, onAnalogChange]);
+  }, [onAction, onAnalogChange, releaseStick]);
 
   const updateFromClientPos = useCallback(
     (clientX: number, clientY: number) => {
+      const el = baseRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        centerRef.current = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      }
       const dx = clientX - centerRef.current.x;
       const dy = clientY - centerRef.current.y;
       const sample = computeAnalogStickVector(dx, dy, maxRadius, 0.16);
@@ -199,7 +224,7 @@ function VirtualAnalogStick({
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (pointerIdRef.current !== null) return;
+    if (pointerIdRef.current !== null && pointerIdRef.current !== e.pointerId) return;
     e.preventDefault();
     e.stopPropagation();
     const el = baseRef.current;
@@ -501,7 +526,7 @@ export const TouchControls = memo(function TouchControls({
 
   // Mobile Legends–style Battle Spells (Circular 54px buttons with spacious gap)
   const renderBattleSpells = () => (
-    <div className="pointer-events-auto flex items-center gap-2.5">
+    <div className="pointer-events-auto flex items-center gap-2.5 touch-none">
       {hasInteractPrompt && (
         <TouchBtn
           action="interact"
@@ -572,7 +597,7 @@ export const TouchControls = memo(function TouchControls({
   const renderCombatCluster = () => (
     <div
       data-testid="mobile-combat-cluster"
-      className="pointer-events-auto flex shrink-0 flex-col items-center gap-3"
+      className="pointer-events-auto flex shrink-0 flex-col items-center gap-3 touch-none"
     >
       {/* Top Mobility Row: JUMP & DASH (enlarged, generously spaced) */}
       <div className="flex w-full items-center justify-around gap-3">
@@ -735,10 +760,10 @@ export const TouchControls = memo(function TouchControls({
     <div
       aria-label="Kontrol Sentuh Mobile Overlay"
       data-testid="mobile-control-overlay"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between px-[max(0.9rem,env(safe-area-inset-left))] pr-[max(0.9rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-end justify-between px-[max(0.9rem,env(safe-area-inset-left))] pr-[max(0.9rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] touch-none select-none"
     >
       {/* Left Side: Enlarged Virtual Analog Stick */}
-      <div className="pointer-events-auto pb-1">
+      <div className="pointer-events-auto pb-1 touch-none">
         <VirtualAnalogStick
           onAction={onAction}
           onAnalogChange={onAnalogChange}
@@ -748,8 +773,8 @@ export const TouchControls = memo(function TouchControls({
       </div>
 
       {/* Right Side: Battle Spells (Left of Combat Cluster) + 2x2 Combat Cluster */}
-      <div className="flex items-end gap-3.5">
-        <div className="pb-2">{renderBattleSpells()}</div>
+      <div className="flex items-end gap-3.5 touch-none">
+        <div className="pb-2 touch-none">{renderBattleSpells()}</div>
         {renderCombatCluster()}
       </div>
     </div>

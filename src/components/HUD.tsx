@@ -297,7 +297,7 @@ export const HUD = memo(function HUD({
         </div>
 
         {/* Top-Right: Compact Essential Controls */}
-        <div className="pointer-events-auto flex items-center gap-1 font-mono">
+        <div className="pointer-events-auto flex items-center gap-1 font-mono touch-manipulation">
           <button
             type="button"
             tabIndex={-1}
@@ -306,7 +306,7 @@ export const HUD = memo(function HUD({
               e.currentTarget.blur();
               onOpenInventory();
             }}
-            className={`relative flex items-center justify-center gap-1 border bg-abyss-950/90 text-[10px] font-bold hover:border-loot-gold active:scale-95 ${
+            className={`touch-manipulation relative flex items-center justify-center gap-1 border bg-abyss-950/90 text-[10px] font-bold hover:border-loot-gold active:scale-95 ${
               hud.upgradeCores > 0
                 ? 'border-loot-green text-loot-green'
                 : 'border-ancient-stone text-loot-gold'
@@ -328,7 +328,7 @@ export const HUD = memo(function HUD({
               e.currentTarget.blur();
               onToggleTouchControls();
             }}
-            className={`flex items-center justify-center border active:scale-95 h-9 w-9 ${
+            className={`touch-manipulation flex items-center justify-center border active:scale-95 h-9 w-9 ${
               showTouchControls
                 ? 'border-mana-cyan bg-mana-cyan/20 text-mana-cyan'
                 : 'border-ancient-stone bg-abyss-950/90 text-slate-400 hover:text-white'
@@ -345,7 +345,7 @@ export const HUD = memo(function HUD({
               e.currentTarget.blur();
               onToggleBgm();
             }}
-            className={`flex items-center justify-center border active:scale-95 h-9 w-9 ${
+            className={`touch-manipulation flex items-center justify-center border active:scale-95 h-9 w-9 ${
               bgmEnabled
                 ? 'border-loot-green/80 bg-loot-green/15 text-loot-green'
                 : 'border-ancient-stone bg-abyss-950/90 text-slate-500 hover:text-white'
@@ -361,7 +361,7 @@ export const HUD = memo(function HUD({
               e.currentTarget.blur();
               onPause();
             }}
-            className="flex h-9 w-9 items-center justify-center border border-ancient-stone bg-abyss-950/90 text-slate-200 hover:border-mana-cyan active:scale-95"
+            className="touch-manipulation flex h-9 w-9 items-center justify-center border border-ancient-stone bg-abyss-950/90 text-slate-200 hover:border-mana-cyan active:scale-95"
           >
             <Pause className="h-4 w-4" />
           </button>

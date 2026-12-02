@@ -30,3 +30,31 @@
     transparent 3px
   );
 }
+
+/* Mobile zoom & gesture lock — strictly active only while in-game */
+html.riftbound-in-game,
+body.riftbound-in-game,
+body.riftbound-in-game #root {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.riftbound-in-game button,
+body.riftbound-in-game a {
+  touch-action: manipulation;
+}
+
+body.riftbound-in-game [data-touch-btn="true"],
+body.riftbound-in-game [data-testid="mobile-analog-stick"],
+body.riftbound-in-game [data-testid="game-canvas"] {
+  touch-action: none;
+}
+
+body.riftbound-in-game .overflow-y-auto,
+body.riftbound-in-game [data-in-game-scroll="true"] {
+  touch-action: pan-y;
+}
