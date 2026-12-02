@@ -216,6 +216,7 @@ export interface PuzzleQuestion {
   options: [string, string, string, string];
   correctIndex: number;
   explanation: string;
+  clue?: string;
   usedIn: PuzzleTrigger[];
 }
 
@@ -369,6 +370,8 @@ export interface StageStatsRecord {
 export type StageKey = 'stage_1' | 'stage_2' | 'stage_3';
 
 export interface SavedGearState {
+  hp?: number;
+  energy?: number;
   ammoPacks: number;
   nanoVials: number;
   shards: number;
@@ -412,6 +415,8 @@ export interface StudentProgress {
   /** Per-stage chest accuracy & kill breakdown for Admin grading */
   stageStats?: Partial<Record<StageKey, StageStatsRecord>>;
   savedGear?: SavedGearState;
+  /** Snapshot of player HP, Energy, Vials & Gear carried into Stage 2 (from Stage 1 clear) and Stage 3 (from Stage 2 clear) */
+  stageCheckpoints?: Partial<Record<StageKey, SavedGearState>>;
   recentAnswers: StudentAnswerLog[];
   gameRecords?: Record<string, GameProgressRecord>;
   createdAt?: number;

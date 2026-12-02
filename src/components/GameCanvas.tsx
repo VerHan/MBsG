@@ -39,6 +39,7 @@ import {
 } from '../engine/GameEngine';
 import type { InputAction } from '../engine/InputManager';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
+import { getNextStageKey } from '../engine/progressionRules';
 import { STAGE_CLEAR_LORE } from '../data/worldLore';
 import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
 import { resolveBgmDuckFactor, resolveBgmTrack } from '../engine/bgmTracks';
@@ -232,6 +233,10 @@ export function GameCanvas({
       const stageKey = toStageKey(k);
       const gear = engine.player.exportSavedGear();
       engine.saveGear();
+      const nextStageKey = getNextStageKey(stageKey);
+      if (nextStageKey) {
+        engine.saveStageCheckpoint(nextStageKey, gear);
+      }
 
       const unsyncedKillsDelta = Math.max(0, kills - syncedRunKillsRef.current);
       syncedRunKillsRef.current = Math.max(syncedRunKillsRef.current, kills);
@@ -280,7 +285,13 @@ export function GameCanvas({
     };
 
     const initialSeed = `${curStudent?.usernameKey ?? 'guest'}_${initialMode}_${Date.now()}`;
-    engine.loadPlayableMode(initialMode, false, curStudent?.savedGear ?? null, initialSeed);
+    const initialEntryGear =
+      initialMode === 'stage_1'
+        ? null
+        : initialMode === 'stage_2' || initialMode === 'stage_3'
+          ? curStudent?.stageCheckpoints?.[initialMode] ?? curStudent?.savedGear ?? null
+          : curStudent?.savedGear ?? null;
+    engine.loadPlayableMode(initialMode, false, initialEntryGear, initialSeed);
     engine.start();
 
     return () => {
@@ -331,10 +342,17 @@ export function GameCanvas({
     latestRunKillsRef.current = 0;
     syncedRunKillsRef.current = 0;
     const runSeed = `${studentRef.current?.usernameKey ?? 'guest'}_${nextMode}_${Date.now()}`;
+    const entryGear = keepGear
+      ? null
+      : nextMode === 'stage_1'
+        ? null
+        : nextMode === 'stage_2' || nextMode === 'stage_3'
+          ? studentRef.current?.stageCheckpoints?.[nextMode] ?? studentRef.current?.savedGear ?? null
+          : studentRef.current?.savedGear ?? null;
     engine.loadPlayableMode(
       nextMode,
       keepGear,
-      keepGear ? null : studentRef.current?.savedGear ?? null,
+      entryGear,
       runSeed
     );
     engine.resumeFromModal();
@@ -667,6 +685,18 @@ export function GameCanvas({
             <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto border-2 border-slayer-red bg-abyss-900 p-5 sm:p-6 text-center shadow-2xl">
               <h2 className="font-pixel text-base text-slayer-red">SIGNAL LOST</h2>
               <p className="mt-2 text-xs text-slate-300">{gameOverReason}</p>
+              {(modeKey === 'stage_2' || modeKey === 'stage_3') &&
+                (() => {
+                  const cp = student?.stageCheckpoints?.[modeKey];
+                  const prevLabel = modeKey === 'stage_2' ? 'Stage 1' : 'Stage 2';
+                  return (
+                    <p className="mt-2 border border-ancient-stone/70 bg-abyss-950/70 px-3 py-1.5 text-[11px] text-amber-200">
+                      {cp && typeof cp.hp === 'number' && typeof cp.energy === 'number'
+                        ? `Respawn membawa stat akhir ${prevLabel} (HP ${cp.hp} · EN ${cp.energy}).`
+                        : `Respawn membawa stat & perlengkapan masuk dari ${prevLabel}.`}
+                    </p>
+                  );
+                })()}
               <div className="mt-5 flex flex-col gap-2">
                 <button
                   type="button"

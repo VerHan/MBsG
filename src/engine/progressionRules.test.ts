@@ -16,6 +16,7 @@ import {
   computeMaxHp,
   computeStageEntryVitals,
   createStage1StarterLoadout,
+  getNextStageKey,
   rollChestVialDrop,
   rollRegularMonsterDrop,
   rollRequiredChestsForBoss,
@@ -56,7 +57,7 @@ test('Stage 1 starter loadout only grants Short Combat Dagger + Void Repeater Pi
   );
 });
 
-test('Stage-to-stage vitals carry over HP & Energy when keepGear is true and reset on fresh run', () => {
+test('Stage-to-stage vitals carry over HP & Energy on transition, checkpoint respawn, and reset on fresh Stage 1', () => {
   const carry = computeStageEntryVitals({
     keepGear: true,
     prevHp: 62,
@@ -75,6 +76,31 @@ test('Stage-to-stage vitals carry over HP & Energy when keepGear is true and res
   });
   assert.deepEqual(clampedCarry, { hp: 1, energy: 100 });
 
+  // Dying in Stage 2 (keepGear: false) restores Stage 1 exit checkpoint HP & Energy instead of full 150/100
+  const respawnFromStage1Checkpoint = computeStageEntryVitals({
+    keepGear: false,
+    prevHp: 0,
+    prevEnergy: 0,
+    maxHp: 150,
+    maxEnergy: 100,
+    checkpointHp: 64,
+    checkpointEnergy: 38,
+  });
+  assert.deepEqual(respawnFromStage1Checkpoint, { hp: 64, energy: 38 });
+
+  // Checkpoint clamping handles edge values safely
+  const clampedCheckpoint = computeStageEntryVitals({
+    keepGear: false,
+    prevHp: 0,
+    prevEnergy: 0,
+    maxHp: 150,
+    maxEnergy: 100,
+    checkpointHp: 0,
+    checkpointEnergy: 220,
+  });
+  assert.deepEqual(clampedCheckpoint, { hp: 1, energy: 100 });
+
+  // Stage 1 fresh run (no checkpoint) restores full HP & Energy
   const fresh = computeStageEntryVitals({
     keepGear: false,
     prevHp: 40,
@@ -83,6 +109,19 @@ test('Stage-to-stage vitals carry over HP & Energy when keepGear is true and res
     maxEnergy: 100,
   });
   assert.deepEqual(fresh, { hp: 150, energy: 100 });
+
+  // Stage progression mapping & Player.exportSavedGear vitals export
+  assert.equal(getNextStageKey('stage_1'), 'stage_2');
+  assert.equal(getNextStageKey('stage_2'), 'stage_3');
+  assert.equal(getNextStageKey('stage_3'), null);
+  assert.equal(getNextStageKey(null), null);
+
+  const player = new Player();
+  player.state.hp = 73.4;
+  player.state.energy = 41.8;
+  const exported = player.exportSavedGear();
+  assert.equal(exported.hp, 73);
+  assert.equal(exported.energy, 42);
 });
 
 test('Nano-Vial capacity is 10 and every chest rolls a 50% chance for +1 Nano-Vial', () => {

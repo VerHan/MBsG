@@ -5,10 +5,19 @@
 // ============================================================
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Cpu, Heart, ShieldAlert, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Heart,
+  Lightbulb,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
 import type { PuzzleQuestion, StudentAnswerLog } from '../types';
 import type { PuzzleRequest } from '../engine/GameEngine';
 import { selectStagePuzzlePool } from '../engine/progressionRules';
+import { getPuzzleFeedback, resolvePuzzleOptionState } from '../engine/puzzleFeedback';
 import puzzleBank from '../data/puzzles.json';
 
 interface PuzzleModalProps {
@@ -292,21 +301,25 @@ export function PuzzleModal({
           >
             {current.options.map((opt, idx) => {
               const label = String.fromCharCode(65 + idx);
+              const optState = resolvePuzzleOptionState({
+                optionIndex: idx,
+                selectedIndex: selected,
+                correctIndex: current.correctIndex,
+              });
               let style =
                 'border-ancient-stone bg-abyss-950/90 text-slate-200 hover:border-mana-cyan';
-              if (answered) {
-                if (idx === current.correctIndex) {
-                  style = 'border-loot-green bg-loot-green/15 text-loot-green';
-                } else if (idx === selected) {
-                  style = 'border-slayer-red bg-slayer-red/15 text-slayer-red';
-                } else {
-                  style = 'border-ancient-stone/50 bg-abyss-950/40 text-slate-500';
-                }
+              if (optState === 'correct') {
+                style = 'border-loot-green bg-loot-green/15 text-loot-green';
+              } else if (optState === 'wrong') {
+                style = 'border-slayer-red bg-slayer-red/15 text-slayer-red';
+              } else if (optState === 'muted') {
+                style = 'border-ancient-stone/50 bg-abyss-950/40 text-slate-500';
               }
               return (
                 <button
                   key={`${current.id}_opt_${idx}`}
                   type="button"
+                  data-option-state={optState}
                   disabled={answered || !inputReady}
                   onClick={() => handleSelect(idx)}
                   className={`min-h-[42px] flex w-full items-center gap-3 border px-3.5 py-2 text-left text-xs transition ${style}`}
@@ -321,28 +334,40 @@ export function PuzzleModal({
             })}
           </div>
 
-          {answered && (
-            <div
-              className={`mt-3.5 border p-3 text-xs ${
-                isCorrect
-                  ? 'border-loot-green/60 bg-loot-green/10 text-loot-green'
-                  : 'border-slayer-red/60 bg-slayer-red/10 text-slayer-red'
-              }`}
-            >
-              <div className="mb-1 flex items-center gap-1.5 font-bold">
-                {isCorrect ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" /> DEKRIPSI BERHASIL!
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="h-4 w-4" /> DEKRIPSI GAGAL — MANA FEEDBACK!
-                  </>
-                )}
-              </div>
-              <p className="text-slate-200">{current.explanation}</p>
-            </div>
-          )}
+          {answered &&
+            selected !== null &&
+            (() => {
+              const feedback = getPuzzleFeedback(current, selected);
+              const isClue = feedback.mode === 'clue';
+              return (
+                <div
+                  data-testid="puzzle-feedback-box"
+                  data-feedback-mode={feedback.mode}
+                  className={`mt-3.5 border p-3 text-xs ${
+                    isClue
+                      ? 'border-amber-400/70 bg-amber-500/10 text-amber-200'
+                      : 'border-loot-green/60 bg-loot-green/10 text-loot-green'
+                  }`}
+                >
+                  <div className="mb-1 flex items-center gap-1.5 font-bold">
+                    {isClue ? (
+                      <>
+                        <XCircle className="h-4 w-4 text-slayer-red" />
+                        <span className="text-slayer-red">JAWABAN BELUM TEPAT</span>
+                        <span className="mx-1 text-slate-500">·</span>
+                        <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
+                        <span className="text-amber-300">CLUE</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" /> {feedback.heading}
+                      </>
+                    )}
+                  </div>
+                  <p className="text-slate-200 leading-relaxed">{feedback.body}</p>
+                </div>
+              );
+            })()}
         </div>
 
         {/* Pinned Footer Actions */}

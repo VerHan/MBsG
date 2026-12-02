@@ -112,14 +112,14 @@ service cloud.firestore {
         && request.resource.data.usernameKey == studentKey
         && request.resource.data.className is string
         && request.resource.data.className.size() <= 40
-        && request.resource.data.totalKills is int
+        && request.resource.data.totalKills is number
         && request.resource.data.totalKills >= 0
-        && request.resource.data.puzzlesAttempted is int
+        && request.resource.data.puzzlesAttempted is number
         && request.resource.data.puzzlesAttempted >= 0
-        && request.resource.data.puzzlesCorrect is int
+        && request.resource.data.puzzlesCorrect is number
         && request.resource.data.puzzlesCorrect >= 0
         && request.resource.data.puzzlesCorrect <= request.resource.data.puzzlesAttempted
-        && request.resource.data.updatedAt is int;
+        && request.resource.data.updatedAt is number;
       allow delete: if true;
     }
 

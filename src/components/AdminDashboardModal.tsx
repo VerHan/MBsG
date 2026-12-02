@@ -92,6 +92,7 @@ export function AdminDashboardModal({
 }: AdminDashboardModalProps) {
   const [students, setStudents] = useState<StudentProgress[]>([]);
   const [source, setSource] = useState<'firebase' | 'local'>('local');
+  const [cloudError, setCloudError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [classFilter, setClassFilter] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -122,6 +123,7 @@ export function AdminDashboardModal({
       const res = await getAllStudents();
       setStudents(res.entries);
       setSource(res.source);
+      setCloudError(res.cloudError ?? null);
     } finally {
       setLoading(false);
     }
@@ -390,14 +392,20 @@ export function AdminDashboardModal({
               type="button"
               onClick={() => setShowCloudSetup((v) => !v)}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                isFirebaseConfigured()
+                source === 'firebase'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
+                  : cloudError
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-400'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
               }`}
             >
-              {isFirebaseConfigured() ? (
+              {source === 'firebase' ? (
                 <>
-                  <Cloud className="h-3.5 w-3.5" /> Cloud Aktif
+                  <Cloud className="h-3.5 w-3.5" /> Cloud Terhubung
+                </>
+              ) : cloudError ? (
+                <>
+                  <CloudOff className="h-3.5 w-3.5" /> Cloud Terblokir (Rules)
                 </>
               ) : (
                 <>
@@ -410,17 +418,49 @@ export function AdminDashboardModal({
 
         {/* Scrollable Content */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-          {/* Transparent Storage Notice */}
-          {source === 'local' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
-              <strong className="text-slate-900">Mode Penyimpanan Lokal Aktif:</strong> Data akun
-              peserta saat ini tersimpan di browser perangkat ini. Untuk menggabungkan hasil dari
-              beberapa komputer lab, gunakan tombol{' '}
-              <strong className="text-slate-900">Backup JSON</strong> lalu{' '}
-              <strong className="text-slate-900">Impor JSON</strong> di perangkat guru, atau
-              sambungkan proyek Firebase Anda sendiri melalui tombol{' '}
-              <strong className="text-slate-900">Hubungkan DB Sendiri</strong>.
+          {/* Transparent Storage / Firestore Rules Notice */}
+          {source === 'local' && cloudError ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950">
+              <div className="font-bold text-amber-900">
+                Firestore ({existingCfg?.projectId ?? 'Firebase'}) menolak akses baca/tulis (Missing or insufficient permissions)
+              </div>
+              <p className="mt-1 text-amber-900/90">
+                Konfigurasi Firebase sudah terpasang, tetapi aturan default Firestore masih memblokir
+                aplikasi sehingga database masih kosong. Buka{' '}
+                <strong>Firebase Console → Firestore Database → Rules</strong>, tempel aturan di bawah,
+                lalu klik <strong>Publish</strong>. Setelah itu data akun siswa otomatis terekam.
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyRules}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-800"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Salin firestore.rules
+                </button>
+                <button
+                  type="button"
+                  onClick={refreshData}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Tes Koneksi Ulang
+                </button>
+              </div>
             </div>
+          ) : (
+            source === 'local' && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+                <strong className="text-slate-900">Mode Penyimpanan Lokal Aktif:</strong> Data akun
+                peserta saat ini tersimpan di browser perangkat ini. Untuk menggabungkan hasil dari
+                beberapa komputer lab, gunakan tombol{' '}
+                <strong className="text-slate-900">Backup JSON</strong> lalu{' '}
+                <strong className="text-slate-900">Impor JSON</strong> di perangkat guru, atau
+                sambungkan proyek Firebase Anda sendiri melalui tombol{' '}
+                <strong className="text-slate-900">Hubungkan DB Sendiri</strong>.
+              </div>
+            )
           )}
 
           {statusMessage && (

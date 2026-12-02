@@ -11,6 +11,7 @@ import type {
   PlayerState,
   PuzzleTrigger,
   SavedGearState,
+  StageKey,
   StyleRank,
   WaveConfig,
   WeaponInstance,
@@ -598,11 +599,20 @@ export class GameEngine {
 
     const prevHp = this.player?.state.hp ?? 150;
     const prevEnergy = this.player?.state.energy ?? 100;
+    const isCarryOverStage = modeKey === 'stage_2' || modeKey === 'stage_3';
+    let checkpointVitals: { hp?: number; energy?: number } | null = null;
 
     if (!keepGear) {
       if (modeKey === 'stage_1') {
-        // Stage 1 fresh run ALWAYS starts with default Short Combat Dagger + Void Repeater Pistol & 150 HP cap
+        // Stage 1 fresh run ALWAYS starts with default Short Combat Dagger + Void Repeater Pistol & full 150 HP / 100 EN
         this.player = new Player();
+      } else if (isCarryOverStage) {
+        // Stage 2 & Stage 3 carry over end-of-previous-stage HP, Energy, Vials, and Gear on entry AND respawn
+        const checkpoint = cloudGear ?? this._loadStageCheckpoint(modeKey) ?? this._loadSavedGear();
+        this.player = new Player(checkpoint ?? undefined);
+        if (checkpoint && (typeof checkpoint.hp === 'number' || typeof checkpoint.energy === 'number')) {
+          checkpointVitals = { hp: checkpoint.hp, energy: checkpoint.energy };
+        }
       } else {
         const saved = cloudGear ?? this._loadSavedGear();
         this.player = new Player(saved ?? undefined);
@@ -621,11 +631,17 @@ export class GameEngine {
       prevEnergy,
       maxHp: this.player.state.maxHp,
       maxEnergy: this.player.state.maxEnergy,
+      checkpointHp: checkpointVitals?.hp,
+      checkpointEnergy: checkpointVitals?.energy,
     });
     this.player.state.hp = entryVitals.hp;
     this.player.state.energy = entryVitals.energy;
     this.player.state.styleRank = 'D';
     this.player.state.stylePoints = 0;
+
+    if (isCarryOverStage && (keepGear || !this._loadStageCheckpoint(modeKey))) {
+      this.saveStageCheckpoint(modeKey, this.player.exportSavedGear());
+    }
 
     this._scarfPoints = Array.from({ length: 4 }, (_, i) => ({
       x: this.player.x + 6 - i * 1.4,
@@ -3451,10 +3467,27 @@ export class GameEngine {
     }
   }
 
-  private _loadSavedGear(): Partial<PlayerState> | null {
+  public saveStageCheckpoint(stageKey: StageKey, gear: SavedGearState) {
+    try {
+      localStorage.setItem(`${this._gearStorageKey}_cp_${stageKey}`, JSON.stringify(gear));
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  private _loadStageCheckpoint(stageKey: StageKey): SavedGearState | null {
+    try {
+      const raw = localStorage.getItem(`${this._gearStorageKey}_cp_${stageKey}`);
+      return raw ? (JSON.parse(raw) as SavedGearState) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private _loadSavedGear(): SavedGearState | null {
     try {
       const raw = localStorage.getItem(this._gearStorageKey);
-      return raw ? (JSON.parse(raw) as Partial<PlayerState>) : null;
+      return raw ? (JSON.parse(raw) as SavedGearState) : null;
     } catch {
       return null;
     }

@@ -182,6 +182,8 @@ export class Player {
 
   exportSavedGear(): SavedGearState {
     return {
+      hp: Math.max(1, Math.round(this.state.hp)),
+      energy: Math.max(0, Math.round(this.state.energy)),
       ammoPacks: this.state.ammoPacks,
       nanoVials: this.state.nanoVials,
       shards: this.state.shards,

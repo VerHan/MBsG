@@ -30,6 +30,7 @@ import { stripUndefinedDeep } from './firebaseHelpers';
 import { buildRiftboundGameRecord } from './studentAnalytics';
 
 import { markStageStudiedInList } from '../engine/flowchartSimRules';
+import { getNextStageKey } from '../engine/progressionRules';
 
 const ACTIVE_USER_KEY = 'riftbound_active_user_v1';
 const STUDENTS_MAP_KEY = 'riftbound_students_v1';
@@ -80,6 +81,7 @@ function _hydrateProgress(
     stageBestShards: raw.stageBestShards ?? {},
     stageStats: raw.stageStats ? { ...raw.stageStats } : {},
     savedGear: raw.savedGear,
+    stageCheckpoints: raw.stageCheckpoints ? { ...raw.stageCheckpoints } : {},
     recentAnswers: Array.isArray(raw.recentAnswers) ? raw.recentAnswers.slice(0, 40) : [],
     gameRecords: raw.gameRecords ? { ...raw.gameRecords } : {},
     createdAt: raw.createdAt ?? raw.updatedAt ?? Date.now(),
@@ -118,6 +120,7 @@ export function createEmptyProgress(username: string, className = ''): StudentPr
     stageBestKills: {},
     stageBestShards: {},
     stageStats: {},
+    stageCheckpoints: {},
     recentAnswers: [],
     gameRecords: {},
     createdAt: now,
@@ -291,6 +294,10 @@ export function importStudentsToLocal(entries: StudentProgress[]): number {
         stageStats: {
           ...(existing?.stageStats ?? {}),
           ...(incoming.stageStats ?? {}),
+        },
+        stageCheckpoints: {
+          ...(existing?.stageCheckpoints ?? {}),
+          ...(incoming.stageCheckpoints ?? {}),
         },
         gameRecords: {
           ...(existing?.gameRecords ?? {}),
@@ -559,6 +566,14 @@ export async function recordModeClear(
     };
   }
 
+  const stageCheckpoints: Partial<Record<StageKey, SavedGearState>> = {
+    ...(current.stageCheckpoints ?? {}),
+  };
+  const nextStageKey = getNextStageKey(stageKey);
+  if (nextStageKey && gear) {
+    stageCheckpoints[nextStageKey] = { ...gear };
+  }
+
   const draft: StudentProgress = {
     ...current,
     totalKills: current.totalKills + killsToAdd,
@@ -569,6 +584,7 @@ export async function recordModeClear(
     stageBestShards,
     stageStats,
     savedGear: gear ?? current.savedGear,
+    stageCheckpoints,
     updatedAt: now,
   };
   const next = _hydrateProgress({
@@ -599,6 +615,7 @@ export async function syncStudentGear(
 export async function getAllStudents(): Promise<{
   entries: StudentProgress[];
   source: 'firebase' | 'local';
+  cloudError?: string;
 }> {
   const localMap = _readLocalMap();
   const mergedMap: Record<string, StudentProgress> = {};
@@ -607,6 +624,7 @@ export async function getAllStudents(): Promise<{
   }
 
   let source: 'firebase' | 'local' = 'local';
+  let cloudError: string | undefined;
   const db = getDb();
   if (db && isFirebaseConfigured() && navigator.onLine) {
     try {
@@ -625,6 +643,7 @@ export async function getAllStudents(): Promise<{
       }
       source = 'firebase';
     } catch (err) {
+      cloudError = err instanceof Error ? err.message : String(err);
       console.warn('[ProgressService] Admin load fallback to local:', err);
     }
   }
@@ -632,6 +651,7 @@ export async function getAllStudents(): Promise<{
   return {
     entries: Object.values(mergedMap).sort((a, b) => b.updatedAt - a.updatedAt),
     source,
+    cloudError,
   };
 }
 

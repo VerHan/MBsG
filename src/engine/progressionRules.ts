@@ -8,7 +8,7 @@
 //   - Escalating enemy counts per stage & fair puzzle respawn radius
 // ============================================================
 
-import type { PuzzleQuestion, WeaponInstance } from '../types';
+import type { PuzzleQuestion, StageKey, WeaponInstance } from '../types';
 
 export const BASE_PLAYER_MAX_HP = 150;
 export const MAX_WEAPON_LEVEL = 5;
@@ -153,24 +153,46 @@ export function createStage1StarterLoadout(): {
   };
 }
 
+export function getNextStageKey(stageKey?: StageKey | null): StageKey | null {
+  if (stageKey === 'stage_1') return 'stage_2';
+  if (stageKey === 'stage_2') return 'stage_3';
+  return null;
+}
+
 export function computeStageEntryVitals(params: {
   keepGear: boolean;
   prevHp: number;
   prevEnergy: number;
   maxHp: number;
   maxEnergy: number;
+  checkpointHp?: number;
+  checkpointEnergy?: number;
 }): { hp: number; energy: number } {
   const safeMaxHp = Math.max(1, Math.round(params.maxHp));
   const safeMaxEnergy = Math.max(1, Math.round(params.maxEnergy));
 
-  if (!params.keepGear) {
-    return { hp: safeMaxHp, energy: safeMaxEnergy };
+  if (params.keepGear) {
+    return {
+      hp: Math.max(1, Math.min(safeMaxHp, Math.round(params.prevHp))),
+      energy: Math.max(0, Math.min(safeMaxEnergy, Math.round(params.prevEnergy))),
+    };
   }
 
-  return {
-    hp: Math.max(1, Math.min(safeMaxHp, Math.round(params.prevHp))),
-    energy: Math.max(0, Math.min(safeMaxEnergy, Math.round(params.prevEnergy))),
-  };
+  if (
+    typeof params.checkpointHp === 'number' ||
+    typeof params.checkpointEnergy === 'number'
+  ) {
+    const targetHp =
+      typeof params.checkpointHp === 'number' ? params.checkpointHp : safeMaxHp;
+    const targetEnergy =
+      typeof params.checkpointEnergy === 'number' ? params.checkpointEnergy : safeMaxEnergy;
+    return {
+      hp: Math.max(1, Math.min(safeMaxHp, Math.round(targetHp))),
+      energy: Math.max(0, Math.min(safeMaxEnergy, Math.round(targetEnergy))),
+    };
+  }
+
+  return { hp: safeMaxHp, energy: safeMaxEnergy };
 }
 
 export function computeBossChestModifier(
