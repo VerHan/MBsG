@@ -7,6 +7,14 @@
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import {
   collection,
   getDocs,
   getFirestore,
@@ -16,10 +24,11 @@ import {
 } from 'firebase/firestore';
 import {
   FIREBASE_COLLECTIONS,
+  mapFirebaseAuthError,
   type FirebaseConfigInput,
 } from './firebaseHelpers';
 
-export { FIREBASE_COLLECTIONS, type FirebaseConfigInput };
+export { FIREBASE_COLLECTIONS, type FirebaseConfigInput, type User as FirebaseAdminUser };
 
 const CONFIG_STORAGE_KEY = 'riftbound_firebase_config_v1';
 
@@ -39,6 +48,7 @@ const DEFAULT_FIREBASE_CONFIG: FirebaseConfigInput = {
 let _activeFingerprint: string | null = null;
 let _app: FirebaseApp | null = null;
 let _db: Firestore | null = null;
+let _auth: Auth | null = null;
 
 function _configFingerprint(cfg: FirebaseConfigInput): string {
   return `${cfg.projectId.trim()}::${cfg.apiKey.trim().slice(-8)}`;
@@ -101,6 +111,7 @@ export function saveCustomFirebaseConfig(cfg: FirebaseConfigInput) {
   _activeFingerprint = null;
   _app = null;
   _db = null;
+  _auth = null;
 }
 
 export function clearCustomFirebaseConfig() {
@@ -108,6 +119,7 @@ export function clearCustomFirebaseConfig() {
   _activeFingerprint = null;
   _app = null;
   _db = null;
+  _auth = null;
 }
 
 export function isFirebaseConfigured(): boolean {
@@ -128,6 +140,7 @@ export function getFirebaseApp(): FirebaseApp | null {
     const existing = getApps().find((a) => a.name === appName);
     _app = existing ?? initializeApp(cfg, appName);
     _db = getFirestore(_app);
+    _auth = getAuth(_app);
     _activeFingerprint = fingerprint;
     return _app;
   } catch (err) {
@@ -151,6 +164,68 @@ export function getDb(): Firestore | null {
     _db = getFirestore(app);
   }
   return _db;
+}
+
+export function getFirebaseAuth(): Auth | null {
+  const cfg = getFirebaseConfig();
+  if (!cfg) return null;
+
+  const fingerprint = _configFingerprint(cfg);
+  if (_auth && _activeFingerprint === fingerprint) {
+    return _auth;
+  }
+
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (!_auth) {
+    _auth = getAuth(app);
+  }
+  return _auth;
+}
+
+export function subscribeAdminAuth(callback: (user: User | null) => void): () => void {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(auth, callback);
+}
+
+export async function loginAdminWithEmail(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; user?: User; error?: string }> {
+  const cleanEmail = email.trim();
+  if (!cleanEmail || !password) {
+    return { ok: false, error: 'Masukkan email dan kata sandi admin terlebih dahulu.' };
+  }
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    return { ok: false, error: 'Konfigurasi Firebase belum tersedia.' };
+  }
+  try {
+    const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    return { ok: true, user: cred.user };
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '')
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    return { ok: false, error: mapFirebaseAuthError(code) };
+  }
+}
+
+export async function logoutAdmin(): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth) return;
+  try {
+    await signOut(auth);
+  } catch {
+    // ignore sign-out errors
+  }
 }
 
 /** Verify live Firestore connectivity and read permission on the `students` collection. */

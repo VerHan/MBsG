@@ -14,8 +14,11 @@ import {
   Database,
   Download,
   FileSpreadsheet,
+  Lock,
+  LogOut,
   RefreshCw,
   Search,
+  ShieldCheck,
   Swords,
   Trash2,
   Upload,
@@ -49,8 +52,12 @@ import {
   getFirebaseConfig,
   getFirebaseConfigSource,
   isFirebaseConfigured,
+  loginAdminWithEmail,
+  logoutAdmin,
   saveCustomFirebaseConfig,
+  subscribeAdminAuth,
   testFirestoreConnection,
+  type FirebaseAdminUser,
 } from '../services/firebase';
 import {
   FIRESTORE_RULES_TEMPLATE,
@@ -90,6 +97,13 @@ export function AdminDashboardModal({
   onClose,
   onActiveStudentDeleted,
 }: AdminDashboardModalProps) {
+  const [authReady, setAuthReady] = useState(false);
+  const [adminUser, setAdminUser] = useState<FirebaseAdminUser | null>(null);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [students, setStudents] = useState<StudentProgress[]>([]);
   const [source, setSource] = useState<'firebase' | 'local'>('local');
   const [cloudError, setCloudError] = useState<string | null>(null);
@@ -117,6 +131,18 @@ export function AdminDashboardModal({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    const unsubscribe = subscribeAdminAuth((user) => {
+      setAdminUser(user);
+      setAuthReady(true);
+      if (!user) {
+        setStudents([]);
+        setSelectedStudentKey(null);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
   const refreshData = async () => {
     setLoading(true);
     try {
@@ -130,8 +156,33 @@ export function AdminDashboardModal({
   };
 
   useEffect(() => {
+    if (!authReady || !adminUser) return;
     refreshData();
-  }, [activeStudent]);
+  }, [authReady, adminUser, activeStudent]);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoggingIn(true);
+    try {
+      const res = await loginAdminWithEmail(loginEmail, loginPassword);
+      if (!res.ok) {
+        setLoginError(res.error ?? 'Gagal masuk sebagai admin.');
+      } else {
+        setLoginPassword('');
+        setStatusMessage(null);
+      }
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleAdminLogout = async () => {
+    await logoutAdmin();
+    setStudents([]);
+    setSelectedStudentKey(null);
+    setStatusMessage(null);
+  };
 
   useEffect(() => {
     setPage(1);
@@ -312,6 +363,130 @@ export function AdminDashboardModal({
     }
   };
 
+  if (!authReady) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Memeriksa sesi admin"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      >
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-2xl">
+          Memeriksa sesi autentikasi admin...
+        </div>
+      </div>
+    );
+  }
+
+  if (!adminUser) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Login Panel Admin dan Guru MBsG"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span>Akses Terproteksi · Firebase Auth</span>
+              </div>
+              <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900">
+                Login Panel Admin &amp; Guru
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup login admin"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <form onSubmit={handleAdminLogin} className="space-y-4 px-6 py-5">
+            <p className="text-xs leading-relaxed text-slate-600">
+              Masuk menggunakan akun <strong>Email &amp; Kata Sandi</strong> yang sudah Anda
+              daftarkan di Firebase Authentication proyek{' '}
+              <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] font-semibold text-slate-800">
+                {existingCfg?.projectId ?? 'Firebase'}
+              </code>
+              .
+            </p>
+
+            <div>
+              <label
+                htmlFor="admin-login-email"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Email Admin / Guru
+              </label>
+              <input
+                id="admin-login-email"
+                type="email"
+                required
+                autoComplete="username"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="nama@sekolah.sch.id"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-login-password"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Kata Sandi
+              </label>
+              <input
+                id="admin-login-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Masukkan kata sandi"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none"
+              />
+            </div>
+
+            {loginError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700"
+              >
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn || !loginEmail.trim() || !loginPassword}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-50"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {loggingIn ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
+            </button>
+
+            <p className="border-t border-slate-100 pt-3 text-[11px] leading-relaxed text-slate-500">
+              Khusus guru/admin. Tidak ada tombol daftar mandiri di aplikasi ini agar siswa tidak
+              dapat membuat akun admin sendiri.
+            </p>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -338,20 +513,37 @@ export function AdminDashboardModal({
                 <span className="font-medium text-slate-500">
                   Sumber: {source === 'firebase' ? 'Database Cloud (Firebase)' : 'Penyimpanan Lokal Perangkat'}
                 </span>
+                <span aria-hidden="true" className="hidden text-slate-300 sm:inline">
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span>{adminUser.email ?? 'Admin Terautentikasi'}</span>
+                </span>
               </div>
               <h2 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
                 Rekap Akun Peserta, Kelas, Progres Game &amp; Skor
               </h2>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup panel admin"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 whitespace-nowrap"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Keluar Admin
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup panel admin"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">

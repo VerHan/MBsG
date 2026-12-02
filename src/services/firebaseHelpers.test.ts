@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FIRESTORE_RULES_TEMPLATE,
+  mapFirebaseAuthError,
   parseFirebaseConfigSnippet,
   stripUndefinedDeep,
 } from './firebaseHelpers';
@@ -62,8 +63,20 @@ test('parseFirebaseConfigSnippet parses Firebase Console JS snippet and raw JSON
   assert.equal(parseFirebaseConfigSnippet('{ "apiKey": "only-key" }'), null);
 });
 
-test('FIRESTORE_RULES_TEMPLATE includes validated rules for students and platform_apps collections', () => {
+test('FIRESTORE_RULES_TEMPLATE protects student listing, deletion, and catalog writes behind Firebase Auth admin', () => {
+  assert.match(FIRESTORE_RULES_TEMPLATE, /function isAdmin\(\)/);
+  assert.match(FIRESTORE_RULES_TEMPLATE, /request\.auth != null/);
   assert.match(FIRESTORE_RULES_TEMPLATE, /match \/students\/\{studentKey\}/);
+  assert.match(FIRESTORE_RULES_TEMPLATE, /allow get: if true;/);
+  assert.match(FIRESTORE_RULES_TEMPLATE, /allow list: if isAdmin\(\);/);
+  assert.match(FIRESTORE_RULES_TEMPLATE, /allow delete: if isAdmin\(\);/);
   assert.match(FIRESTORE_RULES_TEMPLATE, /match \/platform_apps\/\{appId\}/);
   assert.match(FIRESTORE_RULES_TEMPLATE, /puzzlesCorrect <= request\.resource\.data\.puzzlesAttempted/);
+});
+
+test('mapFirebaseAuthError returns clear Indonesian messages for common Firebase Auth codes', () => {
+  assert.match(mapFirebaseAuthError('auth/invalid-credential'), /Email atau kata sandi admin salah/i);
+  assert.match(mapFirebaseAuthError('auth/too-many-requests'), /Terlalu banyak percobaan/i);
+  assert.match(mapFirebaseAuthError('auth/operation-not-allowed'), /Email\/Password belum diaktifkan/i);
+  assert.match(mapFirebaseAuthError('auth/network-request-failed'), /Koneksi internet/i);
 });

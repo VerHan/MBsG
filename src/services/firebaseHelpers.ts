@@ -97,12 +97,54 @@ function normalizeConfig(input: Partial<FirebaseConfigInput>): FirebaseConfigInp
   return out;
 }
 
+/**
+ * Converts Firebase Auth error codes/messages into clear, user-friendly Indonesian messages
+ * without exposing raw stack traces or echoing sensitive input.
+ */
+export function mapFirebaseAuthError(codeOrMessage: string): string {
+  const s = codeOrMessage.toLowerCase();
+  if (
+    s.includes('auth/invalid-credential') ||
+    s.includes('auth/wrong-password') ||
+    s.includes('auth/user-not-found') ||
+    s.includes('auth/invalid-login-credentials')
+  ) {
+    return 'Email atau kata sandi admin salah. Periksa kembali akun di Firebase Console → Authentication → Users.';
+  }
+  if (s.includes('auth/invalid-email')) {
+    return 'Format alamat email tidak valid.';
+  }
+  if (s.includes('auth/too-many-requests')) {
+    return 'Terlalu banyak percobaan gagal. Tunggu beberapa saat lalu coba masuk lagi.';
+  }
+  if (s.includes('auth/operation-not-allowed')) {
+    return 'Metode login Email/Password belum diaktifkan di Firebase Console → Authentication → Sign-in method.';
+  }
+  if (s.includes('auth/user-disabled')) {
+    return 'Akun admin ini sedang dinonaktifkan di Firebase Console.';
+  }
+  if (s.includes('auth/network-request-failed')) {
+    return 'Koneksi internet bermasalah. Pastikan perangkat terhubung ke jaringan lalu coba lagi.';
+  }
+  return 'Gagal masuk ke Panel Admin. Pastikan Email & Kata Sandi sudah terdaftar di Firebase Authentication.';
+}
+
 export const FIRESTORE_RULES_TEMPLATE = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Helper: hanya akun guru/admin yang login lewat Firebase Authentication
+    function isAdmin() {
+      return request.auth != null;
+    }
+
     // Koleksi akun & progres belajar siswa MBsG
     match /students/{studentKey} {
-      allow read: if true;
+      // Siswa boleh membaca 1 dokumen miliknya berdasarkan key nama untuk lanjut main
+      allow get: if true;
+      // Hanya admin/guru yang login yang boleh melihat daftar seluruh siswa di Panel Admin
+      allow list: if isAdmin();
+
+      // Siswa bisa menyimpan/memperbarui progres miliknya dengan validasi struktur data
       allow create, update: if request.resource.data.keys().hasAll([
           'username', 'usernameKey', 'className', 'updatedAt'
         ])
@@ -120,13 +162,16 @@ service cloud.firestore {
         && request.resource.data.puzzlesCorrect >= 0
         && request.resource.data.puzzlesCorrect <= request.resource.data.puzzlesAttempted
         && request.resource.data.updatedAt is number;
-      allow delete: if true;
+
+      // Hanya admin/guru yang login yang boleh menghapus data siswa
+      allow delete: if isAdmin();
     }
 
     // Koleksi media pembelajaran yang diunggah guru di MBsG
     match /platform_apps/{appId} {
       allow read: if true;
-      allow create, update: if request.resource.data.keys().hasAll([
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll([
           'id', 'title', 'subject', 'creator', 'learningPurpose'
         ])
         && request.resource.data.id == appId
@@ -135,7 +180,7 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 120
         && request.resource.data.subject is string
         && request.resource.data.creator is string;
-      allow delete: if true;
+      allow delete: if isAdmin();
     }
   }
 }
