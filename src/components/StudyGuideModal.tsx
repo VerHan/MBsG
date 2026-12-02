@@ -199,6 +199,12 @@ export function StudyGuidePage({
               const item = STAGE_STUDY_GUIDES[stageKey];
               const isActive = stageKey === activeStage;
               const isRead = hasStudiedStage(studiedStages, stageKey);
+              const shortTabLabel =
+                stageKey === 'stage_1'
+                  ? 'Komputasi 1'
+                  : stageKey === 'stage_2'
+                    ? 'Komputasi 2'
+                    : 'Logika 1';
               return (
                 <button
                   key={stageKey}
@@ -206,22 +212,22 @@ export function StudyGuidePage({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 xl:text-sm ${
                     isActive
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span>
-                    Stage {item.stageNumber} · {item.subjectTopic.split(',')[0].split('&')[0].trim()}
+                    Stage {item.stageNumber} · {shortTabLabel}
                   </span>
                   {isRead && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                 </button>
               );
             })}
-            <span className="inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-semibold text-slate-400 whitespace-nowrap shrink-0">
+            <span className="inline-flex min-h-[38px] items-center gap-1 px-2.5 text-xs font-semibold text-slate-400 whitespace-nowrap shrink-0">
               <Clock className="h-3.5 w-3.5 shrink-0" />
-              Stage 4–9 Coming Soon
+              <span>4–9 Segera</span>
             </span>
           </nav>
 
@@ -553,13 +559,12 @@ export function StudyGuidePage({
                 {topic.embedFlowchartSimulator && <FlowchartSimulator embedded />}
 
                 {/* Interactive/Visual Schematic Diagram for lessons without embedded FlowchartSimulator */}
-                {!topic.embedFlowchartSimulator &&
-                  (activeStage !== 'stage_1' || (currentPage.lessonIndex ?? 0) <= 1) && (
-                    <StudyVisualDiagram
-                      stageKey={activeStage}
-                      lessonIndex={currentPage.lessonIndex ?? 0}
-                    />
-                  )}
+                {!topic.embedFlowchartSimulator && (
+                  <StudyVisualDiagram
+                    stageKey={activeStage}
+                    lessonIndex={currentPage.lessonIndex ?? 0}
+                  />
+                )}
 
                 {/* Rich 4-Pillar Structured Cards (Stage 1 Part 1) */}
                 {topic.subConcepts && (

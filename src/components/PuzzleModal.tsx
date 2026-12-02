@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Cpu, Heart, ShieldAlert, XCircle } from 'lucide-react';
 import type { PuzzleQuestion, StudentAnswerLog } from '../types';
 import type { PuzzleRequest } from '../engine/GameEngine';
+import { selectStagePuzzlePool } from '../engine/progressionRules';
 import puzzleBank from '../data/puzzles.json';
 
 interface PuzzleModalProps {
@@ -37,19 +38,28 @@ export function PuzzleModal({
 }: PuzzleModalProps) {
   const questions = useMemo(() => {
     const all = (puzzleBank.questions ?? []) as PuzzleQuestion[];
-    const byStage = all.filter((q) => q.stage === stageNumber);
-    const stagePool = byStage.length > 0 ? byStage : all;
-    const byTrigger = stagePool.filter((q) => q.usedIn.includes(request.trigger));
-    const pool = byTrigger.length > 0 ? byTrigger : stagePool;
+    const { primary, fallback } = selectStagePuzzlePool(all, stageNumber);
 
-    // Prioritize questions the student hasn't solved yet
-    const unseen = pool.filter((q) => !answeredPuzzleIds.includes(q.id));
-    const seen = pool.filter((q) => answeredPuzzleIds.includes(q.id));
+    const filterTrigger = (list: PuzzleQuestion[]) => {
+      const matched = list.filter((q) => q.usedIn.includes(request.trigger));
+      return matched.length > 0 ? matched : list;
+    };
 
-    const shuffledUnseen = [...unseen].sort(() => Math.random() - 0.5);
-    const shuffledSeen = [...seen].sort(() => Math.random() - 0.5);
+    const primaryPool = filterTrigger(primary.length > 0 ? primary : all);
+    const fallbackPool = filterTrigger(fallback);
 
-    return [...shuffledUnseen, ...shuffledSeen].slice(0, Math.max(1, request.questionsRequired));
+    const shuffle = (arr: PuzzleQuestion[]) => [...arr].sort(() => Math.random() - 0.5);
+
+    // Prioritize unseen questions from this stage's primary part, then unseen fallback, then seen
+    const primaryUnseen = shuffle(primaryPool.filter((q) => !answeredPuzzleIds.includes(q.id)));
+    const fallbackUnseen = shuffle(fallbackPool.filter((q) => !answeredPuzzleIds.includes(q.id)));
+    const primarySeen = shuffle(primaryPool.filter((q) => answeredPuzzleIds.includes(q.id)));
+    const fallbackSeen = shuffle(fallbackPool.filter((q) => answeredPuzzleIds.includes(q.id)));
+
+    return [...primaryUnseen, ...fallbackUnseen, ...primarySeen, ...fallbackSeen].slice(
+      0,
+      Math.max(1, request.questionsRequired)
+    );
   }, [request, stageNumber, answeredPuzzleIds]);
 
   const [stepIndex, setStepIndex] = useState(0);

@@ -2,10 +2,9 @@
 // RIFTBOUND: SLAYER CORPS — Procedural Stage, NPC & Chest Algorithm
 // Generates unique per-player / per-run stage layouts from a seed:
 //   - 6 shuffled modular room archetypes (parameterized heights/hazards)
-//   - EXACTLY 30 chests per stage (30 unique Informatics questions/stage)
-//   - STRICTLY 1 Rare Weapon Chest per stage (hidden in randomized chunk)
-//   - 29 Supply Chests containing ONLY HP, Energy, Nano-Vials, Reload Packs & Shards
-//   - Procedural NPC/Enemy squad formations escalating per stage (20 -> 32 -> 46)
+//   - Scaled chest budget per stage (12 -> 15 -> 17 chests, capped within 10–17)
+//   - 1 Forge Vault Chest (+2 Upgrade Cores) + remaining Supply & Core Chests
+//   - Procedural NPC/Enemy squad formations escalating per stage (22 -> 36 -> 52)
 //   - Tactical respawn configuration scaling per stage
 // ============================================================
 
@@ -32,7 +31,7 @@ import type {
   TorchProp,
 } from './LevelBuilder';
 import { STAGE_METADATA } from './LevelBuilder';
-import { STAGE_ENEMY_BUDGET } from './progressionRules';
+import { STAGE_CHEST_BUDGET, STAGE_ENEMY_BUDGET } from './progressionRules';
 
 export type RoomArchetype =
   | 'tiered_catwalk'
@@ -223,9 +222,7 @@ const ARCHETYPE_TITLES: Record<RoomArchetype, { name: string; subtitle: string }
   ascending_terrace: { name: 'ASCENDING TERRACE', subtitle: 'Teras bertingkat & lift vertikal menuju dek langit' },
 };
 
-const CHEST_COUNT_PER_STAGE = 30;
 const CHUNK_COUNT = 6;
-const CHESTS_PER_CHUNK = 5; // 6 * 5 = 30 chests exactly
 const START_WIDTH = 420;
 const CHUNK_WIDTH = 920;
 const BOSS_WIDTH = 1260;
@@ -660,8 +657,9 @@ export function generateProceduralStage(
       { type: rng.pick(['banner', 'lantern', 'silk_web', 'obelisk'] as const), x: ox + 710, y: GROUND_Y, color: cfg.accentColor }
     );
 
-    // Choose EXACTLY 5 chests from this chunk's anchors
-    const chosenChunkAnchors = rng.shuffle(anchors).slice(0, CHESTS_PER_CHUNK);
+    // Choose per-stage scaled chest count for this chunk (Stage 1: 12, Stage 2: 15, Stage 3: 17 total)
+    const targetForChunk = STAGE_CHEST_BUDGET[stageNumber].perChunkCounts[c] ?? 2;
+    const chosenChunkAnchors = rng.shuffle(anchors).slice(0, targetForChunk);
     allChestAnchors.push(...chosenChunkAnchors);
     chunkEnemySlots.push(eSlots);
   }
@@ -700,13 +698,15 @@ export function generateProceduralStage(
     endX: worldWidth,
   });
 
-  // ── EXACTLY 30 CHESTS: 1 FORGE VAULT CHEST (+2 UPGRADE CORES) + 29 SUPPLY & CORE CHESTS ──
+  // ── SCALED CHEST CAPACITY (12 -> 15 -> 17): 1 FORGE VAULT CHEST (+2 CORES) + SUPPLY CHESTS ──
   // New weapons unlock ONLY from defeating each Stage Boss; chests supply Upgrade Cores, Nano-Vials, HP & Energy!
-  const forgeVaultIndex = rng.int(10, CHEST_COUNT_PER_STAGE - 1);
-  const supplyOrder = rng.shuffle(Array.from({ length: CHEST_COUNT_PER_STAGE }, (_, i) => i));
+  const chestBudget = STAGE_CHEST_BUDGET[stageNumber];
+  const chestCount = Math.min(chestBudget.chestCount, allChestAnchors.length);
+  const forgeVaultIndex = rng.int(Math.floor(chestCount / 2), chestCount - 1);
+  const supplyOrder = rng.shuffle(Array.from({ length: chestCount }, (_, i) => i));
 
   const interactables: InteractableInstance[] = [];
-  for (let i = 0; i < CHEST_COUNT_PER_STAGE; i++) {
+  for (let i = 0; i < chestCount; i++) {
     const anchor = allChestAnchors[i];
     if (i === forgeVaultIndex) {
       interactables.push(

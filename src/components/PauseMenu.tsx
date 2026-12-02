@@ -38,9 +38,9 @@ const MODE_OPTIONS: Array<{
   label: string;
   icon: 'stage' | 'survival' | 'defense';
 }> = [
-  { key: 'stage_1', label: 'Stage 1 (Komputasi)', icon: 'stage' },
-  { key: 'stage_2', label: 'Stage 2 (Logika)', icon: 'stage' },
-  { key: 'stage_3', label: 'Stage 3 (Biner)', icon: 'stage' },
+  { key: 'stage_1', label: 'Stage 1 (Komputasi 1)', icon: 'stage' },
+  { key: 'stage_2', label: 'Stage 2 (Komputasi 2)', icon: 'stage' },
+  { key: 'stage_3', label: 'Stage 3 (Logika 1)', icon: 'stage' },
   { key: 'survival', label: 'Survival 45s', icon: 'survival' },
   { key: 'defense', label: 'Hold The Fort', icon: 'defense' },
 ];

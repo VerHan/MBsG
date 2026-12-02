@@ -96,7 +96,7 @@ test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page
     const guide = STAGE_STUDY_GUIDES[key];
     assert.ok(guide, `Missing guide for ${key}`);
     assert.ok(STAGE_STUDY_THEMES[key], `Missing visual theme for ${key}`);
-    assert.ok(guide.topics.length >= 4, `${key} should have >= 4 core topic blocks`);
+    assert.ok(guide.topics.length >= 3, `${key} should have >= 3 core topic blocks`);
     assert.ok(guide.referenceRows.length >= 5, `${key} should have >= 5 reference table rows`);
     assert.ok(guide.quickChecks.length >= 3, `${key} should have >= 3 quick-check flashcards`);
     assert.ok(guide.chestTips.length >= 3, `${key} should have >= 3 chest/boss tips`);
@@ -138,16 +138,28 @@ test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page
   assert.equal(getStudyGuideForMode('defense').stageNumber, 2);
   assert.equal(getStudyGuideForMode('stage_3').stageNumber, 3);
 
-  // Stage 1 overhauled 5-part curriculum checks
+  // Stage 1: Berpikir Komputasional (Bagian 1 — 4 Pillars, Flowchart & Pseudocode, Simulator)
   const s1 = STAGE_STUDY_GUIDES.stage_1;
-  assert.equal(s1.topics.length, 5);
+  assert.match(s1.subjectTopic, /Berpikir Komputasional.*Bagian 1/i);
+  assert.equal(s1.topics.length, 3);
   assert.equal(s1.topics[0].subConcepts?.length, 4);
   assert.equal(s1.topics[1].symbolTable?.rows.length, 5);
   assert.ok(s1.topics[1].codeBlock?.code.includes('IF hp < 50 THEN'));
-  assert.equal(s1.topics[2].controlStructures?.length, 3);
-  assert.equal(s1.topics[2].controlStructures?.[2].traceTable?.rows.length, 5);
-  assert.deepEqual(s1.topics[3].sortWalkthrough?.initialArray, [25, 10, 30, 5]);
-  assert.deepEqual(s1.topics[3].sortWalkthrough?.finalSorted, [5, 10, 25, 30]);
-  assert.equal(s1.topics[4].embedFlowchartSimulator, true);
+  assert.equal(s1.topics[2].embedFlowchartSimulator, true);
+
+  // Stage 2: Berpikir Komputasional (Bagian 2 — 3 Control Structures + Trace Table, Bubble Sort, Simulator)
+  const s2 = STAGE_STUDY_GUIDES.stage_2;
+  assert.match(s2.subjectTopic, /Berpikir Komputasional.*Bagian 2/i);
+  assert.equal(s2.topics.length, 3);
+  assert.equal(s2.topics[0].controlStructures?.length, 3);
+  assert.equal(s2.topics[0].controlStructures?.[2].traceTable?.rows.length, 5);
+  assert.deepEqual(s2.topics[1].sortWalkthrough?.initialArray, [25, 10, 30, 5]);
+  assert.deepEqual(s2.topics[1].sortWalkthrough?.finalSorted, [5, 10, 25, 30]);
+  assert.equal(s2.topics[2].embedFlowchartSimulator, true);
+
+  // Stage 3: Gerbang Logika & Aljabar Boolean (Bagian 1)
+  const s3 = STAGE_STUDY_GUIDES.stage_3;
+  assert.match(s3.subjectTopic, /Gerbang Logika.*Bagian 1/i);
+  assert.equal(s3.topics.length, 4);
 });
 

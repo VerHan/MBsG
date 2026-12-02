@@ -70,7 +70,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'surface',
     environmentLabel: 'Permukaan Darat (Langit Terbuka & Pulau Awan di Kejauhan)',
     exitLandmark: 'Mulut Goa Bawah Tanah',
-    informaticsTopic: 'Berpikir Komputasional (Dekomposisi, Pola, Abstraksi, Algoritma)',
+    informaticsTopic: 'Berpikir Komputasional · Bag. 1 (4 Pilar, Flowchart & Pseudocode)',
     mcBelief: 'Masih memercayai sebagian doktrin bahwa sumber polusi Mana berasal dari bawah tanah.',
     loreSummary:
       'MC bergabung ke Slayer Corps lalu dikirim turun menuju permukaan menggunakan Drop Pod. Alih-alih kembali melapor ke Pulau Awan, MC memilih kabur ke daratan yang hancur untuk menelusuri mulut goa terlarang di ujung reruntuhan.',
@@ -89,7 +89,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Dalam Tanah (Langit-Langit Batu, Stalaktit & Pipa Tambang)',
     exitLandmark: 'Poros Lift Tambang Tua',
-    informaticsTopic: 'Gerbang Logika & Aljabar Boolean (AND, OR, NOT, XOR, NAND)',
+    informaticsTopic: 'Berpikir Komputasional · Bag. 2 (Struktur Kendali, Trace Table & Bubble Sort)',
     mcBelief: 'Mulai curiga mengapa fasilitas tambang tua Slayer Corps justru tersembunyi di bawah tanah.',
     loreSummary:
       'Memasuki mulut goa, langit hilang sepenuhnya digantikan langit-langit batu gelap, stalaktit, dan terowongan bekas penggalian Slayer Corps. Pipa ekstraktor tua masih mengalirkan cahaya biru pucat menuju permukaan.',
@@ -108,7 +108,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'deep_cavern',
     environmentLabel: 'Gua Obsidian Dalam (Langit-Langit Kristal & Segel Kuno)',
     exitLandmark: 'Celah Jurang Strata Keempat',
-    informaticsTopic: 'Sistem Bilangan Biner, Desimal & Heksadesimal',
+    informaticsTopic: 'Gerbang Logika & Aljabar Boolean · Bag. 1 (AND, OR, NOT, XOR, De Morgan)',
     mcBelief: 'Menyadari bahwa catatan resmi Slayer Corps menyembunyikan sifat asli teknologi Core mereka.',
     loreSummary:
       'Lebih dalam lagi di bawah tanah, batu obsidian dipenuhi urat kristal ungu yang menyerap kabut Mana beracun di sekitarnya. Prasasti batu tua bertuliskan simbol Hero justru dipasang menghadap ke luar, bukan ke dalam.',
@@ -126,7 +126,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Terowongan Saluran Kuno Bawah Tanah',
     exitLandmark: 'Pintu Air Bawah Bumi',
-    informaticsTopic: 'Materi Informatika Lanjutan (Segera Hadir)',
+    informaticsTopic: 'Gerbang Logika & Aljabar Boolean · Bag. 2 (Segera Hadir)',
     mcBelief: 'Menguji hipotesis apakah polusi Mana berasal dari kebocoran, bukan serangan monster.',
     loreSummary:
       'Terowongan panjang berisi aliran Mana yang mengkristal akibat kelebihan muatan selama dua abad. Saluran kuno yang dulu mengalirkan kelebihan Mana ke sarang Naga kini tersumbat total.',
@@ -144,7 +144,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Kompleks Industri Bawah Tanah',
     exitLandmark: 'Terowongan Rel Bawah',
-    informaticsTopic: 'Materi Informatika Lanjutan (Segera Hadir)',
+    informaticsTopic: 'Sistem Bilangan Biner & Heksadesimal · Bag. 1 (Segera Hadir)',
     mcBelief: 'Yakin bahwa teknologi kebanggaan Pulau Awan berdiri di atas tubuh makhluk yang mereka kutuk.',
     loreSummary:
       'Laboratorium rahasia generasi pertama Slayer Corps di kedalaman bumi. Di sini fragmen sisik dan tulang Naga Abyssal dipotong menjadi reaktor Core agar manusia bisa menyerap dan mengendalikan energi tanpa kehadiran Hero.',
@@ -162,7 +162,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'deep_cavern',
     environmentLabel: 'Makam Batu Bawah Tanah',
     exitLandmark: 'Gerbang Monumen Perang',
-    informaticsTopic: 'Materi Informatika Lanjutan (Segera Hadir)',
+    informaticsTopic: 'Sistem Biner, ASCII & Bitwise · Bag. 2 (Segera Hadir)',
     mcBelief: 'Mempertanyakan mengapa manusia zaman dulu mampu memakai sihir tanpa mesin Core.',
     loreSummary:
       'Makam para penyihir manusia dari masa 200 tahun lalu. Ukiran batu memperlihatkan manusia bertarung berdampingan dengan Hero yang memancarkan aura Mana lembut seperti matahari kedua.',
@@ -256,7 +256,7 @@ export const PROLOGUE_CHAPTERS: readonly PrologueChapter[] = [
     chapterCode: 'ARSIP 04 · MISI PENURUNAN',
     altitudeLabel: 'Stage 1 (Permukaan) → Stage 2–9 (Bawah Tanah)',
     title: 'BERTAHAN, BUKA CHEST, UNGKAP KEBENARAN',
-    body: 'Bekali dirimu dengan memecahkan 30 Chest soal Informatika di tiap lapisan untuk memulihkan energi dan menemukan senjata langka. Kalahkan Boss penjaga Mulut Goa di Stage 1 agar bisa turun menembus terowongan bawah tanah.',
+    body: 'Bekali dirimu dengan memecahkan 12–17 Chest soal Informatika di tiap lapisan (sesuai tingkat kesulitannya) untuk mengumpulkan Upgrade Core, memulihkan energi, dan mematahkan Segel Boss penjaga Mulut Goa agar bisa turun menembus terowongan bawah tanah.',
     highlight: 'Bersiaplah—Drop Pod siap menghantam permukaan!',
   },
 ];

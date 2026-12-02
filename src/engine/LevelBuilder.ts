@@ -2,7 +2,7 @@
 // RIFTBOUND: SLAYER CORPS — Multi-Stage Level Builder
 // Stage 1, 2, 3 delegate to ProceduralStageGenerator (seeded per player/run):
 //   - 6 shuffled modular room archetypes + safe start + boss sanctum
-//   - EXACTLY 30 chests per stage (1 Rare Weapon + 29 HP/Energy/Item chests)
+//   - Scaled chests per stage (12 -> 15 -> 17 chests with Upgrade Cores & Supplies)
 //   - Escalating enemy counts + tactical off-screen respawn
 // Standalone arenas: Survival Courtyard & Hold The Fort
 // ============================================================
@@ -161,19 +161,19 @@ export const STAGE_METADATA: Record<
   1: {
     title: 'STAGE 1: PERMUKAAN TERCEMAR (0 m)',
     subtitle: 'Zona Jatuh Pod → Cari Mulut Goa Bawah Tanah',
-    themeTopic: 'Berpikir Komputasional',
+    themeTopic: 'Berpikir Komputasional (Bagian 1)',
     parallaxTheme: 'ruins',
   },
   2: {
     title: 'STAGE 2: TEROWONGAN BAWAH TANAH (-450 m)',
     subtitle: 'Lorong Tambang Lama Slayer Corps — Dalam Tanah',
-    themeTopic: 'Gerbang Logika',
+    themeTopic: 'Berpikir Komputasional (Bagian 2)',
     parallaxTheme: 'foundry',
   },
   3: {
     title: 'STAGE 3: GUA KRISTAL ABYSSAL (-1.100 m)',
     subtitle: 'Lapisan Obsidian & Jejak Segel Naga Abyssal',
-    themeTopic: 'Sistem Biner',
+    themeTopic: 'Gerbang Logika & Boolean (Bagian 1)',
     parallaxTheme: 'rift_scar',
   },
 };

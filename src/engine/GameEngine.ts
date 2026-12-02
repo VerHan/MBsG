@@ -55,7 +55,6 @@ import {
   type RightClickSkillKind,
 } from './combatRules';
 import {
-  MIN_CHESTS_FOR_BOSS_WEAKEN,
   MONSTER_HEALTH_ORB_HEAL,
   NEARBY_ENEMY_DANGER_RADIUS,
   canEnemyRespawnNow,
@@ -2725,7 +2724,7 @@ export class GameEngine {
     }
   ) {
     this._bossFlashTimer = 0.09;
-    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
     const scaledAmount = Math.max(1, Math.round(amount * bossMod.bossDamageTakenMult));
     const res = damageBossDetailed(b, scaledAmount, {
       fromX: opts.fromX,
@@ -2795,7 +2794,7 @@ export class GameEngine {
       }
       this.sound.play('boss_roar');
       this.triggerShake(5, 0.4);
-      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
       if (bossMod.penaltyActive) {
         this.onToast?.(
           `SEGEL BOSS AKTIF! Baru buka ${bossMod.chestsOpened}/${bossMod.requiredChests} Chest — ${this.boss.def.name} lebih kebal & serangannya ${Math.round(bossMod.bossAttackDamageMult * 100)}%!`
@@ -2890,7 +2889,7 @@ export class GameEngine {
       _aabb(b.x + 6, b.y + 4, Math.max(12, b.width - 12), b.height - 4, p.x, p.y, p.width, p.height)
     ) {
       this._bossContactCooldown = 0.85;
-      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
       this._damagePlayer(Math.max(1, Math.round(b.def.contactDamage * bossMod.bossAttackDamageMult)));
     }
   }
@@ -2973,7 +2972,7 @@ export class GameEngine {
         this.sound.play('boss_roar');
         const dist = Math.hypot(px - bomb.x, py - bomb.y);
         if (dist <= bomb.radius && !p.isInvincible && this._manaShieldTimer <= 0) {
-          const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+          const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
           this._damagePlayer(Math.max(1, Math.round(bomb.damage * bossMod.bossAttackDamageMult)));
         }
         this._bossBombs.splice(i, 1);
@@ -3533,7 +3532,9 @@ export class GameEngine {
             ? Math.max(
                 1,
                 Math.round(
-                  proj.damage * computeBossChestModifier(this._chestsOpenedThisStage).bossAttackDamageMult
+                  proj.damage *
+                    computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1)
+                      .bossAttackDamageMult
                 )
               )
             : proj.damage;
@@ -5524,7 +5525,7 @@ export class GameEngine {
       ? Math.min(100, Math.max(0, Math.round((this.player.x / this.level.worldWidth) * 100)))
       : 0;
 
-    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage);
+    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
     const nearbyEnemyDanger =
       this.enemies.some(
         (e) =>
@@ -5541,7 +5542,7 @@ export class GameEngine {
     this.onHudUpdate?.({
       mode: this.mode.state.mode,
       stageNumber: this.level?.stageNumber ?? 1,
-      themeTopic: this.level?.themeTopic ?? 'Berpikir Komputasional',
+      themeTopic: this.level?.themeTopic ?? 'Berpikir Komputasional (Bagian 1)',
       segmentName: this.mode.state.segment.name,
       areaName: area?.name ?? this.mode.state.segment.name,
       areaSubtitle: area?.subtitle ?? '',
@@ -5559,7 +5560,7 @@ export class GameEngine {
       shards: this.player.state.shards,
       upgradeCores: this.player.state.upgradeCores ?? 0,
       chestsOpened: this._chestsOpenedThisStage,
-      chestsRequiredForBoss: MIN_CHESTS_FOR_BOSS_WEAKEN,
+      chestsRequiredForBoss: bossMod.requiredChests,
       bossSealActive: bossMod.penaltyActive,
       isPuzzleOpen: this.isPuzzleOpen,
       nearbyEnemyDanger,

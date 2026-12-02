@@ -23,6 +23,19 @@ export { FIREBASE_COLLECTIONS, type FirebaseConfigInput };
 
 const CONFIG_STORAGE_KEY = 'riftbound_firebase_config_v1';
 
+/**
+ * Default public Firebase Web App configuration for MBsG (project: mbsg-4104d).
+ * Can still be overridden via VITE_FIREBASE_* env vars or custom config in Panel Admin.
+ */
+const DEFAULT_FIREBASE_CONFIG: FirebaseConfigInput = {
+  apiKey: 'AIzaSyD5sIUiGVztMArcInc8F9r2uK5SH-ETGrE',
+  authDomain: 'mbsg-4104d.firebaseapp.com',
+  projectId: 'mbsg-4104d',
+  storageBucket: 'mbsg-4104d.firebasestorage.app',
+  messagingSenderId: '635746370060',
+  appId: '1:635746370060:web:9624f18a10beeba852a429',
+};
+
 let _activeFingerprint: string | null = null;
 let _app: FirebaseApp | null = null;
 let _db: Firestore | null = null;
@@ -31,18 +44,23 @@ function _configFingerprint(cfg: FirebaseConfigInput): string {
   return `${cfg.projectId.trim()}::${cfg.apiKey.trim().slice(-8)}`;
 }
 
-export function getFirebaseConfigSource(): 'env' | 'local' | 'none' {
+export function getFirebaseConfigSource(): 'env' | 'local' | 'default' | 'none' {
   const envKey = import.meta.env.VITE_FIREBASE_API_KEY as string | undefined;
   const envProject = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
   if (envKey && envProject) return 'env';
 
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!raw) return 'none';
-    const parsed = JSON.parse(raw) as Partial<FirebaseConfigInput>;
-    if (parsed.apiKey && parsed.projectId) return 'local';
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<FirebaseConfigInput>;
+      if (parsed.apiKey && parsed.projectId) return 'local';
+    }
   } catch {
-    return 'none';
+    // ignore storage read errors
+  }
+
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+    return 'default';
   }
   return 'none';
 }
@@ -64,11 +82,16 @@ export function getFirebaseConfig(): FirebaseConfigInput | null {
 
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as FirebaseConfigInput;
-    if (parsed.apiKey && parsed.projectId) return parsed;
+    if (raw) {
+      const parsed = JSON.parse(raw) as FirebaseConfigInput;
+      if (parsed.apiKey && parsed.projectId) return parsed;
+    }
   } catch {
-    return null;
+    // fall through to default config
+  }
+
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+    return DEFAULT_FIREBASE_CONFIG;
   }
   return null;
 }
@@ -91,6 +114,28 @@ export function isFirebaseConfigured(): boolean {
   return getFirebaseConfig() !== null;
 }
 
+export function getFirebaseApp(): FirebaseApp | null {
+  const cfg = getFirebaseConfig();
+  if (!cfg) return null;
+
+  const fingerprint = _configFingerprint(cfg);
+  if (_app && _activeFingerprint === fingerprint) {
+    return _app;
+  }
+
+  try {
+    const appName = `mbsg-${fingerprint.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    const existing = getApps().find((a) => a.name === appName);
+    _app = existing ?? initializeApp(cfg, appName);
+    _db = getFirestore(_app);
+    _activeFingerprint = fingerprint;
+    return _app;
+  } catch (err) {
+    console.warn('[Firebase] Gagal inisialisasi:', err);
+    return null;
+  }
+}
+
 export function getDb(): Firestore | null {
   const cfg = getFirebaseConfig();
   if (!cfg) return null;
@@ -100,17 +145,12 @@ export function getDb(): Firestore | null {
     return _db;
   }
 
-  try {
-    const appName = `mbsg-${fingerprint.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-    const existing = getApps().find((a) => a.name === appName);
-    _app = existing ?? initializeApp(cfg, appName);
-    _db = getFirestore(_app);
-    _activeFingerprint = fingerprint;
-    return _db;
-  } catch (err) {
-    console.warn('[Firebase] Gagal inisialisasi:', err);
-    return null;
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (!_db) {
+    _db = getFirestore(app);
   }
+  return _db;
 }
 
 /** Verify live Firestore connectivity and read permission on the `students` collection. */

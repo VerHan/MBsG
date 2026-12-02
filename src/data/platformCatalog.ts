@@ -79,20 +79,20 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     artworkKey: 'riftbound',
     accentColor: '#0284C7',
     summary:
-      'Jelajahi 3 stage prosedural, buka 30 chest soal per stage untuk mengumpulkan energi dan 1 senjata langka, lalu kalahkan 10 variasi Boss penjaga gerbang.',
+      'Jelajahi 3 stage prosedural dengan 12–17 chest soal per stage sesuai tingkat kesulitan (1 materi dibagi 2 stage), kumpulkan Upgrade Core senjata, lalu kalahkan 10 variasi Boss penjaga gerbang.',
     learningPurpose:
       'Membantu siswa melatih logika pemrograman dan konsep inti Informatika secara aktif. Siswa perlu memahami materi yang diampu agar mampu membuka peti energi, merancang strategi senjata, dan menuntaskan tantangan permainan tanpa hafalan pasif.',
     cpStatement:
       'CP Informatika Fase D–E: Peserta didik mampu menerapkan berpikir komputasional untuk menghasilkan solusi algoritmik persoalan sehari-hari, memahami representasi data biner serta operasi logika Boolean pada sistem komputer, dan mengevaluasi langkah penyelesaian secara sistematis.',
     learningObjectives: [
       'Menerapkan empat pilar Berpikir Komputasional, simbol flowchart, serta pembacaan pseudocode dalam menyelesaikan tantangan.',
+      'Menelusuri struktur kendali (sekuensial, percabangan, perulangan), Trace Table, dan algoritma pengurutan Bubble Sort.',
       'Menentukan keluaran rangkaian Gerbang Logika (AND, OR, NOT, XOR, NAND, NOR) dan menyederhanakan ekspresi Boolean.',
-      'Mengonversi bilangan desimal, biner, dan heksadesimal serta memahami representasi karakter ASCII dan operasi bitwise.',
     ],
     learningTopics: [
-      'Stage 1: Dekomposisi, Abstraksi, Pengenalan Pola, Flowchart & Pseudocode',
-      'Stage 2: Gerbang Logika (AND, OR, NOT, XOR, NAND, NOR) & Aljabar Boolean',
-      'Stage 3: Sistem Biner, Konversi Desimal–Heksadesimal, ASCII & Bitwise',
+      'Stage 1 (12 Chest · Dasar): Berpikir Komputasional Bag. 1 — 4 Pilar, Flowchart & Pseudocode',
+      'Stage 2 (15 Chest · Menengah): Berpikir Komputasional Bag. 2 — Struktur Kendali, Trace Table & Bubble Sort',
+      'Stage 3 (17 Chest · Lanjutan): Gerbang Logika Bag. 1 — AND, OR, NOT, XOR, Hukum De Morgan & Half Adder',
     ],
     gameRules: [
       'Kendalikan karakter untuk bergerak, melompat, menghindar (dash), dan mengalahkan monster menggunakan tombol keyboard (A/D, Space/W, Shift, J/K, E) atau tombol sentuh di layar HP.',

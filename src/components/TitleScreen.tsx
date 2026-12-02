@@ -34,6 +34,7 @@ import type { PlayableModeKey } from '../engine/LevelBuilder';
 import { STAGE_STUDY_GUIDES } from '../data/studyGuides';
 import { WORLD_STAGE_LORE } from '../data/worldLore';
 import { hasStudiedStage } from '../engine/flowchartSimRules';
+import { STAGE_CHEST_BUDGET } from '../engine/progressionRules';
 import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
 import {
   clearCustomFirebaseConfig,
@@ -83,7 +84,7 @@ const STAGE_META: Record<
   }
 > = {
   stage_1: {
-    cardTitle: 'Berpikir Komputasional',
+    cardTitle: 'Berpikir Komputasional (Bag. 1)',
     depthTag: '0 m · Permukaan Tercemar → Mulut Goa',
     lockHint: '',
     bossSummary: '1 Boss Acak Penjaga Mulut Goa (Colossus / Bomber / Agresif)',
@@ -92,7 +93,7 @@ const STAGE_META: Record<
     stageLabelColor: 'text-amber-700',
   },
   stage_2: {
-    cardTitle: 'Gerbang Logika & Boolean',
+    cardTitle: 'Berpikir Komputasional (Bag. 2)',
     depthTag: '-450 m · Terowongan Bawah Tanah',
     lockHint: 'Buat akun & selesaikan Stage 1 agar progres tersimpan untuk membuka Stage 2.',
     bossSummary: '1 Boss Acak Bawah Tanah (Armored / Blocker / Forge Titan)',
@@ -101,7 +102,7 @@ const STAGE_META: Record<
     stageLabelColor: 'text-sky-700',
   },
   stage_3: {
-    cardTitle: 'Sistem Biner & Heksadesimal',
+    cardTitle: 'Gerbang Logika & Boolean (Bag. 1)',
     depthTag: '-1.100 m · Gua Kristal Abyssal',
     lockHint: 'Buat akun & selesaikan Stage 2 agar progres tersimpan untuk membuka Stage 3.',
     bossSummary: '1 Boss Acak Gua Dalam (Terbang / Ranged / Aetherion)',
@@ -551,20 +552,20 @@ export function TitleScreen({
             <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="font-mono text-xs font-bold text-sky-700 tabular-nums">
-                  3 STAGE PROSEDURAL
+                  1 MATERI = 2 STAGE
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Setiap stage memiliki tema materi berbeda dengan tata letak arena, platform, dan
-                  posisi peti yang diacak tiap sesi bermain.
+                  Materi Berpikir Komputasional dibagi ke Stage 1 (Bagian 1) &amp; Stage 2 (Bagian 2)
+                  agar lebih fokus sebelum masuk Gerbang Logika di Stage 3.
                 </dd>
               </div>
               <div>
                 <dt className="font-mono text-xs font-bold text-amber-700 tabular-nums">
-                  30 CHEST SOAL / STAGE
+                  12–17 CHEST SOAL / STAGE
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Bersihkan musuh lalu jawab soal (arena tetap aktif!) untuk memperoleh Upgrade Core
-                  senjata, Nano-Vial, HP/Energi, serta membuka Segel Boss (minimal 5 Chest).
+                  Jumlah chest mengikuti tingkat kesulitan stage (12 → 15 → 17). Jawab soal untuk
+                  Upgrade Core senjata, Nano-Vial, &amp; membuka Segel Boss (min. 5–7 Chest).
                 </dd>
               </div>
               <div>
@@ -691,6 +692,7 @@ export function TitleScreen({
             {STAGE_ORDER.map((stageKey) => {
               const guide = STAGE_STUDY_GUIDES[stageKey];
               const meta = STAGE_META[stageKey];
+              const chestBudget = STAGE_CHEST_BUDGET[guide.stageNumber];
               const unlocked = isStageUnlocked(student, stageKey);
               const cleared = completedStages.includes(stageKey);
               const studied = hasStudiedStage(studiedStages, stageKey);
@@ -706,7 +708,7 @@ export function TitleScreen({
                   {/* Stage Header */}
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className={`font-mono font-bold ${meta.stageLabelColor}`}>
-                      STAGE {guide.stageNumber}
+                      STAGE {guide.stageNumber} · {chestBudget.difficultyLabel.toUpperCase()}
                     </span>
                     {cleared ? (
                       <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
@@ -733,6 +735,15 @@ export function TitleScreen({
                       }
                     >
                       {studied ? 'Materi dipahami ✓' : 'Belum dipelajari'}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+                    <span className="text-amber-700">{chestBudget.chestCount} Chest Soal</span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="text-slate-600">
+                      Min. {chestBudget.minChestsForBoss} Chest (Segel Boss)
                     </span>
                   </div>
                   <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-600">

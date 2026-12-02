@@ -118,15 +118,15 @@ export const STAGE_STUDY_GUIDES: Record<StageKey, StageStudyGuide> = {
     stageKey: 'stage_1',
     stageNumber: 1,
     stageTitle: 'Stage 1 — Permukaan Tercemar & Zona Jatuh Pod',
-    subjectTopic: 'Berpikir Komputasional',
+    subjectTopic: 'Berpikir Komputasional (Bagian 1)',
     chestMission:
-      '30 Chest Soal Live · Hadiah Upgrade Core Senjata, Nano-Vial & Energy · Wajib min. 5 Chest untuk mematahkan Segel Boss',
+      '12 Chest Soal Live · Level Dasar (Mudah) · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 5 Chest untuk mematahkan Segel Boss',
     bossNote:
       '1 Boss Acak Penjaga Mulut Goa (drop senjata baru!) · Materi terkunci selama di dalam arena',
     intro:
-      'Berpikir Komputasional (Computational Thinking) adalah metode pemecahan masalah secara sistematis, logis, dan terstruktur dengan cara merumuskan persoalan serta solusinya agar dapat dijalankan secara efektif oleh manusia maupun komputer. Berpikir komputasional tidak berarti harus selalu menggunakan komputer atau menulis kode; konsep ini adalah pola pikir untuk mengurai masalah rumit menjadi langkah-langkah yang jelas dan efisien.',
+      'Berpikir Komputasional (Computational Thinking) adalah metode pemecahan masalah secara sistematis, logis, dan terstruktur agar dapat dijalankan efektif oleh manusia maupun komputer. Pada Bagian 1 (Stage 1), kamu akan menguasai Empat Pilar Utama serta cara menyajikan algoritma lewat Flowchart dan Pseudocode.',
     introSecondary:
-      'Materi ini dirancang selaras dengan konsep kurikulum Informatika dan mencakup seluruh landasan teori untuk soal pada Stage 1: Berpikir Komputasional. Pahami dan ingat baik-baik karena selama permainan berlangsung, panduan materi tidak dapat dibuka.',
+      'Materi Berpikir Komputasional dibagi menjadi 2 stage (Stage 1 & Stage 2) agar setiap konsep dipahami lebih matang dengan 12 Chest fokus pada Stage 1. Pahami baik-baik sebelum masuk arena karena selama bermain panduan materi terkunci.',
     topics: [
       {
         title: '1. Empat Pilar Utama Berpikir Komputasional',
@@ -258,7 +258,72 @@ SELESAI`,
         },
       },
       {
-        title: '3. Tiga Struktur Kendali Dasar Algoritma',
+        title: '3. Simulasi Interaktif: Mengenal Simbol & Alur Flowchart',
+        summary:
+          'Gunakan simulator di bawah ini untuk mengklik setiap simbol Flowchart (Terminator, Input, Decision, Process, Output) dan melihat bagaimana perubahan nilai HP mengubah jalur eksekusi program secara langsung.',
+        keyPoints: [
+          'Klik langsung salah satu dari 6 simbol di dalam diagram SVG untuk membuka penjelasan resmi fungsinya pada Kartu Info Simbol.',
+          'Geser Slider HP (0–100) untuk menguji bagaimana simbol Decision (Belah Ketupat) memisahkan kondisi TRUE dan FALSE.',
+          'Tekan Langkah Berikutnya untuk menelusuri alur mulai dari Terminator MULAI hingga SELESAI.',
+        ],
+        example:
+          'Saat hp = 40 (< 50), jalur aktif melintasi cabang kiri YA → status = "KRITIS". Saat hp = 50 atau lebih, jalur berpindah ke cabang kanan TIDAK → status = "AMAN".',
+        embedFlowchartSimulator: true,
+      },
+    ],
+    referenceTitle: 'Ringkasan Cepat 4 Pilar & 5 Simbol Flowchart (Stage 1)',
+    referenceHeaders: ['Simbol / Pilar', 'Bentuk / Prinsip', 'Contoh Pemakaian'],
+    referenceRows: [
+      { label: 'Dekomposisi', meaning: 'Pecah masalah besar → kecil', note: 'Membagi panitia pentas seni per divisi' },
+      { label: 'Abstraksi', meaning: 'Ambil inti, buang detail', note: 'Peta KRL hanya memuat rute & stasiun' },
+      { label: 'Terminator', meaning: 'Kapsul / Oval', note: 'Mulai (Start) & Selesai (End)' },
+      { label: 'Input/output', meaning: 'Jajar Genjang', note: 'Baca nilai HP / Tampilkan status' },
+      { label: 'Process', meaning: 'Persegi Panjang', note: 'Pengolahan data / status = "KRITIS"' },
+      { label: 'Decision', meaning: 'Belah Ketupat (Diamond)', note: 'Apakah HP < 50? (YA / TIDAK)' },
+    ],
+    quickChecks: [
+      {
+        question: 'Peta KRL hanya menampilkan nama stasiun & garis rute tanpa gambar gedung. Ini contoh pilar apa?',
+        answer: 'Abstraksi (Abstraction)',
+        explanation:
+          'Abstraksi menyaring informasi penting yang relevan dan mengabaikan detail yang tidak dibutuhkan.',
+      },
+      {
+        question: 'Simbol flowchart berbentuk Belah Ketupat (Diamond) digunakan untuk apa?',
+        answer: 'Decision (Keputusan / Percabangan)',
+        explanation:
+          'Belah ketupat menguji syarat logika yang bercabang menjadi jalur YA (True) atau TIDAK (False), seperti "HP < 50 ?".',
+      },
+      {
+        question: 'Simbol apa yang digunakan untuk membaca input nilai HP atau menampilkan output status?',
+        answer: 'Jajar Genjang (Parallelogram — Input/Output)',
+        explanation:
+          'Jajar Genjang selalu mewakili aktivitas memasukkan data (input) atau menampilkan hasil (output).',
+      },
+    ],
+    chestTips: [
+      'Stage 1 memuat 12 Chest fokus (Level Dasar) — materi terkunci saat bermain, jadi kuasai 4 Pilar & 5 Simbol Flowchart dulu!',
+      'Soal chest berlangsung secara LIVE tanpa pause: bersihkan dulu monster di sekitar peti agar kamu bisa membaca soal dengan aman.',
+      'Buka minimal 5 dari 12 Chest untuk mematahkan Segel Boss & kumpulkan Upgrade Core senjata sebelum melawan Boss penjaga Mulut Goa!',
+    ],
+  },
+
+  stage_2: {
+    stageKey: 'stage_2',
+    stageNumber: 2,
+    stageTitle: 'Stage 2 — Terowongan Bawah Tanah (-450 m)',
+    subjectTopic: 'Berpikir Komputasional (Bagian 2)',
+    chestMission:
+      '15 Chest Soal Live · Level Menengah · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 6 Chest untuk mematahkan Segel Boss',
+    bossNote:
+      '1 Boss Acak Bawah Tanah (drop senjata baru!) · Materi terkunci selama di dalam arena',
+    intro:
+      'Melanjutkan Berpikir Komputasional ke Bagian 2 (Stage 2): kini kamu akan menelusuri cara kerja program secara mendalam lewat Tiga Struktur Kendali Dasar (Sekuensial, Percabangan, Perulangan), membaca Trace Table, dan menerapkan algoritma pengurutan Bubble Sort.',
+    introSecondary:
+      'Karena tingkat kesulitan naik ke Menengah di Terowongan Bawah Tanah, kapasitas Chest naik menjadi 15 Chest (wajib minimal 6 Chest untuk mematahkan Segel Boss). Pastikan kamu bisa melakukan tracing kode & 1 pass Bubble Sort sebelum turun!',
+    topics: [
+      {
+        title: '1. Tiga Struktur Kendali Dasar Algoritma',
         summary:
           'Seluruh program komputer—mulai dari kalkulator sederhana hingga game modern—hanya dibangun dari kombinasi tiga struktur kendali dasar berikut: Sekuensial (Sequence), Percabangan (Selection / Branching), dan Perulangan (Iteration / Looping).',
         keyPoints: [
@@ -321,7 +386,7 @@ AKHIR ULANGI`,
         ],
       },
       {
-        title: '4. Penerapan Algoritma: Pengurutan Data (Bubble Sort)',
+        title: '2. Penerapan Algoritma: Pengurutan Data (Bubble Sort)',
         summary:
           'Salah satu penerapan klasik berpikir komputasional adalah pengurutan data (sorting). Bubble Sort bekerja dengan cara membandingkan dua elemen yang bersebelahan secara berulang dan menukarnya jika urutannya salah. Pada pengurutan naik (ascending), nilai terbesar akan perlahan "mengapung" ke posisi paling kanan pada akhir setiap putaran (pass).',
         keyPoints: [
@@ -361,36 +426,30 @@ AKHIR ULANGI`,
         },
       },
       {
-        title: '5. Simulasi Interaktif: Alur Flowchart Percabangan',
+        title: '3. Simulasi Interaktif: Tracing Keputusan & Variabel',
         summary:
-          'Gunakan simulator di bawah ini untuk mengubah nilai HP karakter dan menelusuri langkah demi langkah bagaimana sebuah flowchart mengambil keputusan pada simbol Decision (Belah Ketupat) untuk menentukan status karakter ("KRITIS" atau "AMAN").',
+          'Latih kemampuan penelusuran (tracing) percabanganmu sebelum menghadapi 15 Chest Menengah di Stage 2. Ubah nilai HP dan amati Live Variable Panel di setiap langkah eksekusi.',
         keyPoints: [
-          'Geser Slider HP (0–100) untuk melihat perubahan jalur aktif secara real-time saat kondisi hp < 50 berubah antara TRUE dan FALSE.',
-          'Gunakan tombol Langkah Sebelumnya, Langkah Berikutnya, dan Reset untuk melacak nilai variabel di Live Variable Panel.',
-          'Klik langsung salah satu dari 6 simbol di dalam diagram SVG untuk membuka penjelasan resmi fungsinya pada Kartu Info Simbol.',
+          'Geser Slider HP ke nilai batas (misal 49, 50, 51) untuk menguji perbedaan syarat hp < 50 secara presisi.',
+          'Gunakan tombol Langkah Sebelumnya, Langkah Berikutnya, dan Reset untuk mengecek nilai variabel hp dan status.',
+          'Pastikan kamu bisa menebak hasil sebelum menekan tombol langkah berikutnya!',
         ],
         example:
-          'Saat hp = 40 (< 50), jalur aktif melintasi cabang kiri YA → status = "KRITIS". Saat hp = 50 atau lebih, jalur berpindah ke cabang kanan TIDAK → status = "AMAN".',
+          'Batas kritis adalah hp < 50: pada hp = 49 hasilnya TRUE ("KRITIS"), sedangkan tepat di hp = 50 hasilnya FALSE ("AMAN").',
         embedFlowchartSimulator: true,
       },
     ],
-    referenceTitle: 'Ringkasan Cepat Simbol Flowchart & Struktur Kendali',
-    referenceHeaders: ['Simbol / Konsep', 'Bentuk / Prinsip', 'Contoh Pemakaian'],
+    referenceTitle: 'Ringkasan Cepat Struktur Kendali, Trace Table & Bubble Sort (Stage 2)',
+    referenceHeaders: ['Konsep', 'Prinsip Kerja', 'Hasil / Contoh Kunci'],
     referenceRows: [
-      { label: 'Terminator', meaning: 'Kapsul / Oval', note: 'Mulai (Start) & Selesai (End)' },
-      { label: 'Flow', meaning: 'Garis Panah', note: 'Menunjukkan arah urutan eksekusi' },
-      { label: 'Input/output', meaning: 'Jajar Genjang', note: 'Baca nilai HP / Tampilkan status' },
-      { label: 'Process', meaning: 'Persegi Panjang', note: 'total = total + i · status = "KRITIS"' },
-      { label: 'Decision', meaning: 'Belah Ketupat (Diamond)', note: 'Apakah HP < 50? (YA / TIDAK)' },
-      { label: 'Bubble Sort', meaning: 'Bandingkan elemen bersebelahan', note: '[25,10,30,5] → Pass 1: [10,25,5,30]' },
+      { label: 'Sekuensial', meaning: 'Urut dari atas ke bawah', note: 'Input p, Input l, luas = p * l, Output' },
+      { label: 'Percabangan', meaning: 'Pilih cabang True / False', note: 'hp = 40 < 50 → status = "KRITIS"' },
+      { label: 'Perulangan', meaning: 'Ulang blok selama syarat benar', note: 'i = 1..4 → total = 0+1+2+3+4 = 10' },
+      { label: 'Trace Table', meaning: 'Catat variabel tiap iterasi', note: 'Mencegah salah hitung saat looping' },
+      { label: 'Bubble Sort (Pass 1)', meaning: 'Tukar elemen bersebelahan jika kiri > kanan', note: '[25,10,30,5] → [10,25,5,30]' },
+      { label: 'Bubble Sort (Akhir)', meaning: 'Nilai terbesar mengapung ke kanan tiap pass', note: 'Hasil akhir ascending: [5,10,25,30]' },
     ],
     quickChecks: [
-      {
-        question: 'Simbol flowchart berbentuk Belah Ketupat (Diamond) digunakan untuk apa?',
-        answer: 'Decision (Keputusan / Percabangan)',
-        explanation:
-          'Belah ketupat menguji syarat logika yang bercabang menjadi jalur YA (True) atau TIDAK (False), seperti "HP < 50 ?".',
-      },
       {
         question: 'Pada perulangan total = 0; ULANGI i = 1 sampai 4: total = total + i, berapa nilai akhir total?',
         answer: '10',
@@ -403,25 +462,33 @@ AKHIR ULANGI`,
         explanation:
           '25 & 10 ditukar ([10,25,30,5]), 25 & 30 tetap, lalu 30 & 5 ditukar ([10,25,5,30]) sehingga nilai terbesar 30 terkunci di paling kanan.',
       },
+      {
+        question: 'Jika hp = 50 pada kondisi IF hp < 50 THEN "KRITIS" ELSE "AMAN", apa nilai status?',
+        answer: '"AMAN"',
+        explanation:
+          'Karena 50 tidak kurang dari 50 (50 < 50 bernilai False), maka program menjalankan cabang ELSE yaitu "AMAN".',
+      },
     ],
     chestTips: [
-      'Materi terkunci penuh saat permainan berlangsung—pastikan kamu memahami 4 Pilar, 5 Simbol Flowchart, Trace Table, dan Bubble Sort sebelum menekan Mulai!',
-      'Soal chest berlangsung secara LIVE tanpa pause: bersihkan dulu monster di sekitar peti agar kamu bisa membaca dan menjawab soal dengan aman.',
-      'Buka minimal 5 Chest untuk mematahkan Segel Boss & kumpulkan Upgrade Core untuk menaikkan level senjata sebelum melawan Boss penjaga Mulut Goa!',
+      'Stage 2 memuat 15 Chest soal (Level Menengah) dan membutuhkan minimal 6 Chest untuk mematahkan Segel Boss!',
+      'HP & Energy melanjutkan dari Stage 1: buka chest untuk menambah Nano-Vial, Energy, serta Upgrade Core senjata.',
+      'Jika melawan Boss Blocker (Aegis Warden), serang dari belakang saat tameng depannya aktif agar masuk Flank Crit 1.25x!',
     ],
   },
 
-  stage_2: {
-    stageKey: 'stage_2',
-    stageNumber: 2,
-    stageTitle: 'Stage 2 — Terowongan Bawah Tanah (-450 m)',
-    subjectTopic: 'Gerbang Logika & Aljabar Boolean',
+  stage_3: {
+    stageKey: 'stage_3',
+    stageNumber: 3,
+    stageTitle: 'Stage 3 — Gua Kristal Abyssal (-1.100 m)',
+    subjectTopic: 'Gerbang Logika & Aljabar Boolean (Bagian 1)',
     chestMission:
-      '30 Chest Soal Live · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 5 Chest untuk mematahkan Segel Boss',
+      '17 Chest Soal Live · Level Lanjutan (Sulit) · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 7 Chest untuk mematahkan Segel Boss',
     bossNote:
-      '1 Boss Acak Bawah Tanah (drop senjata baru!) · Materi terkunci selama di dalam arena',
+      '1 Boss Acak Gua Dalam (drop senjata baru!) · Materi terkunci selama di dalam arena',
     intro:
-      'Semua keputusan di dalam prosesor komputer dibangun dari nilai logika 1 (True) dan 0 (False). Kuasai tabel kebenaran 7 gerbang logika dan Hukum De Morgan di Lobi sebelum turun ke Terowongan Bawah Tanah Stage 2.',
+      'Semua keputusan di dalam prosesor komputer dibangun dari nilai logika 1 (True) dan 0 (False). Kuasai tabel kebenaran 7 gerbang logika, Hukum De Morgan, dan Half Adder di Lobi sebelum turun ke Gua Kristal Abyssal Stage 3.',
+    introSecondary:
+      'Stage 3 adalah tantangan Lanjutan dengan kapasitas maksimal 17 Chest (wajib minimal 7 Chest untuk mematahkan Segel Boss). Bagian 2 dari Gerbang Logika akan berlanjut di Stage 4 (Coming Soon).',
     topics: [
       {
         title: '1. Gerbang Logika Dasar (AND, OR, NOT)',
@@ -503,105 +570,7 @@ AKHIR ULANGI`,
       },
     ],
     chestTips: [
-      'Materi terkunci selama permainan berlangsung—hafalkan pasangan kebalikan: AND ↔ NAND, OR ↔ NOR, XOR ↔ XNOR sebelum masuk terowongan!',
-      'HP & Energy melanjutkan dari Stage 1: buka chest untuk menambah Nano-Vial, Energy, serta Upgrade Core senjata.',
-      'Jika melawan Boss Blocker (Aegis Warden), serang dari belakang saat tameng depannya aktif agar masuk Flank Crit 1.25x!',
-    ],
-  },
-
-  stage_3: {
-    stageKey: 'stage_3',
-    stageNumber: 3,
-    stageTitle: 'Stage 3 — Gua Kristal Abyssal (-1.100 m)',
-    subjectTopic: 'Sistem Biner, Heksadesimal & Arsitektur Data',
-    chestMission:
-      '30 Chest Soal Live · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 5 Chest untuk mematahkan Segel Boss',
-    bossNote:
-      '1 Boss Acak Gua Dalam (drop senjata baru!) · Materi terkunci selama di dalam arena',
-    intro:
-      'Komputer menyimpan teks, warna, angka, dan suara dalam deretan bit 0 dan 1. Pahami bobot pangkat 2, konversi Heksadesimal, penjumlahan biner, ASCII, dan operasi bitwise di Lobi sebelum turun ke Gua Kristal Abyssal Stage 3.',
-    topics: [
-      {
-        title: '1. Konversi Biner (Basis 2) <-> Desimal (Basis 10)',
-        summary:
-          'Setiap digit biner dari kanan ke kiri mewakili pangkat 2: 1, 2, 4, 8, 16, 32, 64, 128.',
-        keyPoints: [
-          'Biner → Desimal: jumlahkan nilai bobot pada posisi yang memiliki angka 1.',
-          'Desimal → Biner: bagi 2 berulang kali lalu baca sisa pembagian dari bawah ke atas (atau pecah jadi jumlah pangkat 2).',
-          'Nilai maksimum 4-bit = 15 (1111), sedangkan 8-bit (1 Byte) = 255 (11111111).',
-        ],
-        example:
-          'Biner 10110 = 16 + 0 + 4 + 2 + 0 = 22 desimal. Sebaliknya 13 = 8 + 4 + 1 = 1101 biner.',
-      },
-      {
-        title: '2. Penjumlahan Biner & Satuan Memori',
-        summary:
-          'Aturan tambah biner mirip desimal, tetapi membawa simpanan (carry) setiap mencapai 2.',
-        keyPoints: [
-          '0 + 0 = 0 · 0 + 1 = 1 · 1 + 0 = 1 · 1 + 1 = 10 (tulis 0, simpan 1) · 1 + 1 + 1 = 11 (tulis 1, simpan 1).',
-          '1 Nibble = 4 bit · 1 Byte = 8 bit · 1 Kilobyte (KB) = 1024 Byte.',
-          'Bit paling kiri disebut MSB (Most Significant Bit), paling kanan LSB (Least Significant Bit).',
-        ],
-        example: '1010 (10) + 0110 (6) = 10000 (16).',
-      },
-      {
-        title: '3. Heksadesimal (Basis 16) & Oktal (Basis 8)',
-        summary:
-          'Heksadesimal meringkas deretan biner panjang: 1 digit hex = tepat 4 bit biner!',
-        keyPoints: [
-          'Digit Hex: 0–9 lalu A=10, B=11, C=12, D=13, E=14, F=15.',
-          'Konversi Biner → Hex: kelompokkan 4 bit dari kanan, lalu ubah tiap grup (contoh: 1111 = F, 1010 = A).',
-          'Kode warna web RGB memakai 2 digit hex per saluran (misal #FF0000 = merah penuh).',
-          'Oktal (Basis 8) memakai digit 0–7 dan 1 digit oktal = 3 bit biner.',
-        ],
-        example:
-          'Hex 1A = (1 × 16) + 10 = 26 desimal. Biner 1100 0101 = C5 dalam heksadesimal.',
-      },
-      {
-        title: '4. Representasi ASCII & Operasi Bitwise',
-        summary:
-          'Karakter teks dikodekan dengan standar ASCII, sedangkan operasi bitwise memanipulasi bit secara langsung.',
-        keyPoints: [
-          'ASCII penting: huruf "A" = 65, "a" = 97, angka "0" = 48 (urutan alfabet naik +1).',
-          'Left Shift (<< 1) mengalikan bilangan dengan 2; Right Shift (>> 1) membagi 2 (dibulatkan ke bawah).',
-          'Bitwise AND (&), OR (|), dan XOR (^) diterapkan pada tiap pasangan bit yang sejajar.',
-        ],
-        example: '5 << 1 = 10 (geser kiri 1 bit kali 2). Jika "A" = 65, maka "C" = 67.',
-      },
-    ],
-    referenceTitle: 'Tabel Bobot Biner & Konversi Heksadesimal',
-    referenceHeaders: ['Bobot / Hex', 'Nilai Biner', 'Nilai Desimal'],
-    referenceRows: [
-      {
-        label: '8-bit Pangkat 2',
-        meaning: '128 · 64 · 32 · 16 · 8 · 4 · 2 · 1',
-        note: 'Jumlahkan posisi bit = 1',
-      },
-      { label: 'Hex A & B', meaning: 'A = 1010 · B = 1011', note: 'A = 10 · B = 11' },
-      { label: 'Hex C & D', meaning: 'C = 1100 · D = 1101', note: 'C = 12 · D = 13' },
-      { label: 'Hex E & F', meaning: 'E = 1110 · F = 1111', note: 'E = 14 · F = 15' },
-      { label: 'Satuan Data', meaning: '1 Byte = 8 bit · 1 Nibble = 4 bit', note: '1 KB = 1024 Byte' },
-      { label: 'Bit Shift', meaning: 'x << n = x × 2^n', note: 'x >> n = floor(x / 2^n)' },
-    ],
-    quickChecks: [
-      {
-        question: 'Berapa nilai desimal dari bilangan biner 10101?',
-        answer: '21',
-        explanation: '16 + 0 + 4 + 0 + 1 = 21.',
-      },
-      {
-        question: 'Bilangan heksadesimal 2F jika diubah ke desimal bernilai...',
-        answer: '47',
-        explanation: '(2 × 16) + 15 = 32 + 15 = 47.',
-      },
-      {
-        question: 'Berapa hasil operasi bitwise 6 << 2?',
-        answer: '24',
-        explanation: 'Geser kiri 2 bit sama dengan mengalikan 2^2 (4): 6 × 4 = 24.',
-      },
-    ],
-    chestTips: [
-      'Hafalkan bobot 4 bit pertama (8 · 4 · 2 · 1) dan nilai Hex A–F sebelum masuk arena karena materi dikunci selama bermain!',
+      'Stage 3 memuat 17 Chest (Level Lanjutan) dan membutuhkan minimal 7 Chest untuk mematahkan Segel Boss!',
       'Musuh Stage 3 paling padat—bersihkan dulu area sekitar chest sebelum membuka soal live agar aman.',
       'Kumpulkan Upgrade Core untuk meningkatkan senjata hasil drop Boss dari Stage 1–2 sebelum menghadapi Boss Terbang!',
     ],
@@ -644,7 +613,7 @@ export const STAGE_STUDY_THEMES: Record<StageKey, StageVisualTheme> = {
     accentSoftBg: 'bg-amber-50',
     accentBorder: 'border-amber-200',
     progressBarBg: 'bg-amber-600',
-    label: 'Fondasi Logika & Algoritma',
+    label: 'Komputasional · Bagian 1',
   },
   stage_2: {
     accentHex: '#0284C7',
@@ -654,7 +623,7 @@ export const STAGE_STUDY_THEMES: Record<StageKey, StageVisualTheme> = {
     accentSoftBg: 'bg-sky-50',
     accentBorder: 'border-sky-200',
     progressBarBg: 'bg-sky-600',
-    label: 'Sirkuit & Aljabar Boolean',
+    label: 'Komputasional · Bagian 2',
   },
   stage_3: {
     accentHex: '#6D28D9',
@@ -664,7 +633,7 @@ export const STAGE_STUDY_THEMES: Record<StageKey, StageVisualTheme> = {
     accentSoftBg: 'bg-violet-50',
     accentBorder: 'border-violet-200',
     progressBarBg: 'bg-violet-600',
-    label: 'Representasi Bit & Memori',
+    label: 'Gerbang Logika · Bagian 1',
   },
 };
 

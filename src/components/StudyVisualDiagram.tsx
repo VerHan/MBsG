@@ -126,87 +126,6 @@ function LogicGateInteractive({ mode }: { mode: 'basic' | 'derived' | 'adder' })
   );
 }
 
-/** Interactive 8-bit Binary to Decimal & Hex Calculator for Stage 3 */
-function BinaryBitInteractive({ nibbleMode = false }: { nibbleMode?: boolean }) {
-  const weights = nibbleMode ? [8, 4, 2, 1] : [128, 64, 32, 16, 8, 4, 2, 1];
-  const [bits, setBits] = useState<number[]>(() =>
-    nibbleMode ? [1, 0, 1, 0] : [0, 0, 0, 1, 0, 1, 1, 0]
-  );
-
-  const toggleBit = (idx: number) => {
-    setBits((prev) => prev.map((v, i) => (i === idx ? (v ? 0 : 1) : v)));
-  };
-
-  const decimalValue = bits.reduce((acc, bit, i) => acc + bit * weights[i], 0);
-  const hexValue = decimalValue.toString(16).toUpperCase().padStart(nibbleMode ? 1 : 2, '0');
-  const activeWeights = weights.filter((_, i) => bits[i] === 1);
-
-  return (
-    <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-base font-extrabold text-violet-900 sm:text-lg">
-            {nibbleMode
-              ? 'Lab Konversi 4-Bit (1 Nibble) → Heksadesimal'
-              : 'Lab Interaktif Konversi Biner 8-Bit → Desimal'}
-          </div>
-          <p className="mt-1 text-sm text-slate-600 sm:text-base">
-            Klik kotak bit 0 atau 1 di bawah untuk melihat bobot pangkat 2 dan hasil konversinya.
-          </p>
-        </div>
-        <div className="font-mono text-sm font-bold text-violet-800 tabular-nums sm:text-base">
-          Desimal: <span className="text-xl text-slate-900 sm:text-2xl">{decimalValue}</span>
-          <span aria-hidden="true" className="mx-2.5 text-slate-300">
-            ·
-          </span>
-          Hex: <span className="text-xl text-violet-700 sm:text-2xl">0x{hexValue}</span>
-        </div>
-      </div>
-
-      <div
-        className={`mt-5 grid gap-2.5 ${
-          nibbleMode ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-8'
-        }`}
-      >
-        {weights.map((w, idx) => {
-          const on = bits[idx] === 1;
-          return (
-            <button
-              key={w}
-              type="button"
-              onClick={() => toggleBit(idx)}
-              aria-label={`Ubah bit bobot ${w}, nilai saat ini ${bits[idx]}`}
-              className={`flex min-h-[76px] flex-col items-center justify-center rounded-xl border px-2 py-2.5 transition ${
-                on
-                  ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-violet-400'
-              }`}
-            >
-              <span
-                className={`font-mono text-xs font-semibold tabular-nums ${
-                  on ? 'text-violet-100' : 'text-slate-500'
-                }`}
-              >
-                {w}
-              </span>
-              <span className="mt-1 font-mono text-2xl font-extrabold tabular-nums">
-                {bits[idx]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="mt-4 font-mono text-sm text-slate-700 tabular-nums sm:text-base">
-        Perhitungan:{' '}
-        {activeWeights.length > 0 ? activeWeights.join(' + ') : '0'} ={' '}
-        <strong className="text-violet-800">{decimalValue}</strong> (Biner:{' '}
-        <strong>{bits.join('')}</strong>)
-      </p>
-    </div>
-  );
-}
-
 export function StudyVisualDiagram({ stageKey, lessonIndex }: StudyVisualDiagramProps) {
   // STAGE 1: Berpikir Komputasional (Amber editorial diagrams)
   if (stageKey === 'stage_1') {
@@ -373,104 +292,132 @@ export function StudyVisualDiagram({ stageKey, lessonIndex }: StudyVisualDiagram
     );
   }
 
-  // STAGE 2: Gerbang Logika & Aljabar Boolean (Interactive Sky Blue sandboxes)
+  // STAGE 2: Berpikir Komputasional Bagian 2 (Struktur Kendali & Bubble Sort)
   if (stageKey === 'stage_2') {
-    if (lessonIndex === 0) return <LogicGateInteractive mode="basic" />;
-    if (lessonIndex === 1) return <LogicGateInteractive mode="derived" />;
-    if (lessonIndex === 2) {
+    if (lessonIndex === 0) {
+      const structures = [
+        {
+          num: '01',
+          name: 'Sekuensial (Sequence)',
+          flow: 'Langkah 1 → Langkah 2 → Langkah 3',
+          desc: 'Dijalankan lurus dari atas ke bawah tanpa melompati instruksi.',
+        },
+        {
+          num: '02',
+          name: 'Percabangan (Selection)',
+          flow: 'Kondisi ? → [YA] atau [TIDAK]',
+          desc: 'Memilih satu jalur eksekusi berdasarkan syarat bernilai True/False.',
+        },
+        {
+          num: '03',
+          name: 'Perulangan (Iteration)',
+          flow: 'Ulangi i = 1..4 → total = total + i',
+          desc: 'Mengulang blok instruksi yang sama hingga batas iterasi tercapai.',
+        },
+      ];
       return (
         <div className="rounded-2xl border border-sky-200 bg-sky-50/50 p-5 sm:p-6">
           <div className="text-base font-extrabold text-sky-900 sm:text-lg">
-            Trik Cepat Hukum De Morgan — &ldquo;Pecah Negasi, Balik Operator&rdquo;
+            Peta Alur Tiga Struktur Kendali Dasar Algoritma
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 font-mono">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="text-sm text-slate-500">Hukum 1 (AND → OR)</div>
-              <div className="mt-2 text-base font-bold text-sky-800 sm:text-lg">
-                NOT(A AND B) = (NOT A) OR (NOT B)
+          <div className="mt-4 grid gap-3.5 sm:grid-cols-3">
+            {structures.map((s) => (
+              <div key={s.num} className="rounded-xl border border-sky-200/80 bg-white p-4">
+                <div className="font-mono text-sm font-bold text-sky-700 tabular-nums">{s.num}.</div>
+                <div className="mt-1 text-base font-extrabold text-slate-900">{s.name}</div>
+                <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-bold text-sky-800">
+                  {s.flow}
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.desc}</p>
               </div>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="text-sm text-slate-500">Hukum 2 (OR → AND)</div>
-              <div className="mt-2 text-base font-bold text-sky-800 sm:text-lg">
-                NOT(A OR B) = (NOT A) AND (NOT B)
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       );
     }
-    return <LogicGateInteractive mode="adder" />;
+
+    // Lesson 1: Bubble Sort Pass 1 visual
+    const passBefore = [25, 10, 30, 5];
+    const passAfter = [10, 25, 5, 30];
+    return (
+      <div className="rounded-2xl border border-sky-200 bg-sky-50/50 p-5 sm:p-6">
+        <div className="text-base font-extrabold text-sky-900 sm:text-lg">
+          Visual Efek 1 Pass Bubble Sort (Urutan Naik / Ascending)
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Daftar Awal
+            </div>
+            <div className="mt-2.5 grid grid-cols-4 gap-2 font-mono text-base font-bold tabular-nums">
+              {passBefore.map((n, i) => (
+                <div
+                  key={`b-${i}`}
+                  className={`rounded-lg border px-2 py-2.5 text-center ${
+                    n === 30
+                      ? 'border-amber-400 bg-amber-50 text-amber-900'
+                      : 'border-slate-200 bg-slate-50 text-slate-800'
+                  }`}
+                >
+                  {n}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-white p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Setelah Pass 1 (30 Terkunci di Kanan)
+            </div>
+            <div className="mt-2.5 grid grid-cols-4 gap-2 font-mono text-base font-bold tabular-nums">
+              {passAfter.map((n, i) => (
+                <div
+                  key={`a-${i}`}
+                  className={`rounded-lg border px-2 py-2.5 text-center ${
+                    i === 3
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'border-sky-200 bg-sky-50 text-sky-900'
+                  }`}
+                >
+                  {n}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-slate-700 sm:text-base">
+          Bandingkan pasangan bersebelahan secara berurutan — nilai terbesar (
+          <strong className="text-emerald-700">30</strong>) otomatis mengapung ke posisi paling kanan
+          setelah Pass 1!
+        </p>
+      </div>
+    );
   }
 
-  // STAGE 3: Sistem Biner, Heksadesimal & Bitwise (Interactive Violet labs)
-  if (lessonIndex === 0) return <BinaryBitInteractive nibbleMode={false} />;
-  if (lessonIndex === 1) {
+  // STAGE 3: Gerbang Logika & Aljabar Boolean Bagian 1 (Interactive Violet/Sky sandboxes)
+  if (lessonIndex === 0) return <LogicGateInteractive mode="basic" />;
+  if (lessonIndex === 1) return <LogicGateInteractive mode="derived" />;
+  if (lessonIndex === 2) {
     return (
       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-5 sm:p-6">
         <div className="text-base font-extrabold text-violet-900 sm:text-lg">
-          Contoh Penjumlahan Biner &amp; Tangga Satuan Memori
+          Trik Cepat Hukum De Morgan — &ldquo;Pecah Negasi, Balik Operator&rdquo;
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 font-mono text-sm tabular-nums sm:p-5 sm:text-base">
-            <div className="text-slate-400">Carry: 1 1 1 0</div>
-            <div className="mt-1.5 text-slate-900">&nbsp;&nbsp;1 0 1 0 &nbsp;(10)</div>
-            <div className="text-slate-900">+ 0 1 1 0 &nbsp;(6)</div>
-            <div className="mt-1.5 border-t border-slate-200 pt-1.5 font-bold text-violet-800">
-              = 1 0 0 0 0 (16)
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 font-mono">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="text-sm text-slate-500">Hukum 1 (AND → OR)</div>
+            <div className="mt-2 text-base font-bold text-violet-800 sm:text-lg">
+              NOT(A AND B) = (NOT A) OR (NOT B)
             </div>
           </div>
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:p-5 sm:text-base">
-            <div>
-              <strong className="font-mono text-violet-700">1 Nibble</strong> = 4 bit
-            </div>
-            <div>
-              <strong className="font-mono text-violet-700">1 Byte</strong> = 8 bit (maksimal 255)
-            </div>
-            <div>
-              <strong className="font-mono text-violet-700">1 KB</strong> = 1.024 Byte
+          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="text-sm text-slate-500">Hukum 2 (OR → AND)</div>
+            <div className="mt-2 text-base font-bold text-violet-800 sm:text-lg">
+              NOT(A OR B) = (NOT A) AND (NOT B)
             </div>
           </div>
         </div>
       </div>
     );
   }
-  if (lessonIndex === 2) return <BinaryBitInteractive nibbleMode={true} />;
-
-  // Stage 3 Lesson 4: ASCII & Bitwise shift visual
-  return (
-    <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-5 sm:p-6">
-      <div className="text-base font-extrabold text-violet-900 sm:text-lg">
-        Pola Cepat ASCII &amp; Pergeseran Bit (Bit Shift)
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 font-mono text-sm tabular-nums sm:text-base">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="font-sans text-sm font-extrabold text-slate-900 sm:text-base">
-            Patokan ASCII
-          </div>
-          <div className="mt-2 space-y-1.5 text-slate-700">
-            <div>&apos;0&apos; = 48 · &apos;1&apos; = 49 · &apos;2&apos; = 50</div>
-            <div>&apos;A&apos; = 65 · &apos;B&apos; = 66 · &apos;C&apos; = 67</div>
-            <div>&apos;a&apos; = 97 · &apos;b&apos; = 98 · &apos;c&apos; = 99</div>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="font-sans text-sm font-extrabold text-slate-900 sm:text-base">
-            Aturan Bit Shift
-          </div>
-          <div className="mt-2 space-y-1.5 text-slate-700">
-            <div>
-              <strong className="text-violet-700">5 &lt;&lt; 1</strong> = 5 × 2 = <strong>10</strong>
-            </div>
-            <div>
-              <strong className="text-violet-700">6 &lt;&lt; 2</strong> = 6 × 4 = <strong>24</strong>
-            </div>
-            <div>
-              <strong className="text-violet-700">20 &gt;&gt; 1</strong> = 20 ÷ 2 = <strong>10</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <LogicGateInteractive mode="adder" />;
 }

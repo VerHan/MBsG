@@ -3,45 +3,44 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { generateProceduralStage } from './ProceduralStageGenerator.ts';
+import { STAGE_CHEST_BUDGET } from './progressionRules.ts';
 import type { InteractableInstance } from '../entities/Interactables.ts';
 
 function getChests(interactables: InteractableInstance[]) {
   return interactables.filter((i) => i.data.kind === 'chest');
 }
 
-describe('ProceduralStageGenerator & 30-Question Bank', () => {
-  it('generates exactly 30 chests per stage with strictly 1 rare weapon chest and 29 HP/Energy/item supply chests', () => {
+describe('ProceduralStageGenerator & Scaled 10-17 Chest System', () => {
+  it('generates 12/15/17 chests per stage (10-17 cap) with 1 Forge Vault (+2 Cores) and supply/core chests', () => {
     for (const stage of [1, 2, 3] as const) {
       const level = generateProceduralStage(stage, `student_test_stage_${stage}`);
       const chests = getChests(level.interactables);
+      const expectedCount = STAGE_CHEST_BUDGET[stage].chestCount;
 
-      assert.equal(chests.length, 30, `Stage ${stage} must have exactly 30 chests`);
+      assert.ok(expectedCount >= 10 && expectedCount <= 17, `Stage ${stage} chest budget must be 10..17`);
+      assert.equal(chests.length, expectedCount, `Stage ${stage} must have exactly ${expectedCount} chests`);
 
-      const weaponChests = chests.filter(
-        (c) => c.data.kind === 'chest' && Boolean(c.data.chest.loot.weaponId)
+      const forgeVaults = chests.filter(
+        (c) => c.data.kind === 'chest' && (c.data.chest.loot.upgradeCores ?? 0) >= 2
       );
       assert.equal(
-        weaponChests.length,
+        forgeVaults.length,
         1,
-        `Stage ${stage} must have STRICTLY 1 weapon chest (found ${weaponChests.length})`
+        `Stage ${stage} must have STRICTLY 1 Forge Vault chest (+2 Upgrade Cores)`
       );
 
-      const supplyChests = chests.filter(
-        (c) => c.data.kind === 'chest' && !c.data.chest.loot.weaponId
-      );
-      assert.equal(supplyChests.length, 29, `Stage ${stage} must have 29 non-weapon supply chests`);
-
-      for (const sc of supplyChests) {
+      for (const sc of chests) {
         if (sc.data.kind !== 'chest') continue;
         const loot = sc.data.chest.loot;
-        assert.equal(loot.weaponId, undefined, 'Supply chest must not drop weapons');
-        assert.equal(loot.armorId, undefined, 'Supply chest must not drop armor');
+        assert.equal(loot.weaponId, undefined, 'Regular chests must not drop weapons (Bosses unlock weapons)');
+        assert.equal(loot.armorId, undefined, 'Regular chests must not drop armor');
+        assert.ok((loot.upgradeCores ?? 0) >= 1, 'Every chest must reward at least 1 Upgrade Core');
         const hasUsefulSupply =
           Boolean(loot.hpRestore) ||
           Boolean(loot.energyRestore) ||
           Boolean(loot.nanoVials) ||
           Boolean(loot.ammoPacks);
-        assert.ok(hasUsefulSupply, 'Every supply chest must grant HP, Energy, Nano-Vial, or Reload Pack');
+        assert.ok(hasUsefulSupply, 'Every chest must grant HP, Energy, Nano-Vial, or Reload Pack');
       }
     }
   });

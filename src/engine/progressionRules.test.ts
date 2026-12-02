@@ -5,6 +5,7 @@ import {
   MAX_WEAPON_LEVEL,
   MIN_CHESTS_FOR_BOSS_WEAKEN,
   MONSTER_HEALTH_ORB_HEAL,
+  STAGE_CHEST_BUDGET,
   STAGE_ENEMY_BUDGET,
   canEnemyRespawnNow,
   computeBossChestModifier,
@@ -12,10 +13,14 @@ import {
   computeStageEntryVitals,
   createStage1StarterLoadout,
   rollRegularMonsterDrop,
+  selectStagePuzzlePool,
 } from './progressionRules';
 import { Player } from '../entities/Player';
 import { BOSSES, STAGE_BOSS_POOLS } from '../data/bosses';
 import { generateProceduralStage } from './ProceduralStageGenerator';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { PuzzleQuestion } from '../types';
 
 test('Stage 1 base HP cap is 150 and scales cleanly with armor hpBonus', () => {
   assert.equal(BASE_PLAYER_MAX_HP, 150);
@@ -74,29 +79,35 @@ test('Stage-to-stage vitals carry over HP & Energy when keepGear is true and res
   assert.deepEqual(fresh, { hp: 150, energy: 100 });
 });
 
-test('Anti-skip Boss modifier penalizes rushing Boss with < 5 chests and rewards 5+ / 8+ chests', () => {
-  const zero = computeBossChestModifier(0);
+test('Anti-skip Boss modifier scales per stage (min 5 -> 6 -> 7 chests) and rewards mastery', () => {
+  const zero = computeBossChestModifier(0, 1);
   assert.equal(zero.penaltyActive, true);
   assert.equal(zero.chestsRemaining, MIN_CHESTS_FOR_BOSS_WEAKEN);
   assert.equal(zero.bossDamageTakenMult, 0.45);
   assert.equal(zero.bossAttackDamageMult, 1.6);
 
-  const three = computeBossChestModifier(3);
+  const three = computeBossChestModifier(3, 1);
   assert.equal(three.penaltyActive, true);
   assert.equal(three.chestsRemaining, 2);
   assert.ok(three.bossDamageTakenMult > zero.bossDamageTakenMult);
   assert.ok(three.bossAttackDamageMult < zero.bossAttackDamageMult);
 
-  const five = computeBossChestModifier(5);
+  const five = computeBossChestModifier(5, 1);
   assert.equal(five.penaltyActive, false);
   assert.equal(five.bossDamageTakenMult, 1.0);
   assert.equal(five.bossAttackDamageMult, 1.0);
 
-  const mastery = computeBossChestModifier(8);
+  const mastery = computeBossChestModifier(8, 1);
   assert.equal(mastery.penaltyActive, false);
   assert.equal(mastery.masteryActive, true);
   assert.ok(mastery.bossDamageTakenMult > 1.0);
   assert.ok(mastery.bossAttackDamageMult < 1.0);
+
+  // Stage 2 requires 6 chests; Stage 3 requires 7 chests
+  assert.equal(computeBossChestModifier(5, 2).penaltyActive, true);
+  assert.equal(computeBossChestModifier(6, 2).penaltyActive, false);
+  assert.equal(computeBossChestModifier(6, 3).penaltyActive, true);
+  assert.equal(computeBossChestModifier(7, 3).penaltyActive, false);
 });
 
 test('Regular monsters drop small HP orbs (+6 HP) or energy/ammo and NEVER drop Nano-Vials', () => {
@@ -128,9 +139,20 @@ test('Upgrade Cores from chests upgrade weapons free of Shards up to MAX_WEAPON_
   assert.equal(overMax.ok, false);
 });
 
-test('Enemy counts escalate per stage while chests give Upgrade Cores (no weapons) and all Bosses drop weapons', () => {
+test('Chest counts stay within 10–17 scaling with stage difficulty (12 -> 15 -> 17) while Bosses drop weapons', () => {
   assert.ok(STAGE_ENEMY_BUDGET[1].initialEnemyCount < STAGE_ENEMY_BUDGET[2].initialEnemyCount);
   assert.ok(STAGE_ENEMY_BUDGET[2].initialEnemyCount < STAGE_ENEMY_BUDGET[3].initialEnemyCount);
+
+  assert.equal(STAGE_CHEST_BUDGET[1].chestCount, 12);
+  assert.equal(STAGE_CHEST_BUDGET[2].chestCount, 15);
+  assert.equal(STAGE_CHEST_BUDGET[3].chestCount, 17);
+
+  for (const stage of [1, 2, 3] as const) {
+    const budget = STAGE_CHEST_BUDGET[stage];
+    assert.ok(budget.chestCount >= 10 && budget.chestCount <= 17, `Stage ${stage} chestCount must be in 10..17`);
+    const chunkSum = budget.perChunkCounts.reduce((a, b) => a + b, 0);
+    assert.equal(chunkSum, budget.chestCount, `Stage ${stage} perChunkCounts must sum to chestCount`);
+  }
 
   const s1 = generateProceduralStage(1, 'test_seed_1');
   const s2 = generateProceduralStage(2, 'test_seed_2');
@@ -140,9 +162,13 @@ test('Enemy counts escalate per stage while chests give Upgrade Cores (no weapon
   assert.equal(s2.enemies.length, STAGE_ENEMY_BUDGET[2].initialEnemyCount);
   assert.equal(s3.enemies.length, STAGE_ENEMY_BUDGET[3].initialEnemyCount);
 
-  for (const lvl of [s1, s2, s3]) {
+  for (const [lvl, expectedChests] of [
+    [s1, 12],
+    [s2, 15],
+    [s3, 17],
+  ] as const) {
     const chests = lvl.interactables.filter((i) => i.data.kind === 'chest');
-    assert.equal(chests.length, 30);
+    assert.equal(chests.length, expectedChests);
     for (const c of chests) {
       if (c.data.kind === 'chest') {
         assert.equal(c.data.chest.loot.weaponId, undefined, 'Regular chests must not drop weapons');
@@ -161,6 +187,32 @@ test('Enemy counts escalate per stage while chests give Upgrade Cores (no weapon
       );
     }
   }
+});
+
+test('selectStagePuzzlePool splits Berpikir Komputasional across Stage 1 & Stage 2 and routes Stage 3 to Gerbang Logika', () => {
+  const raw = fs.readFileSync(path.resolve(process.cwd(), 'src/data/puzzles.json'), 'utf8');
+  const parsed = JSON.parse(raw) as { questions: PuzzleQuestion[] };
+
+  const s1Pool = selectStagePuzzlePool(parsed.questions, 1);
+  const s2Pool = selectStagePuzzlePool(parsed.questions, 2);
+  const s3Pool = selectStagePuzzlePool(parsed.questions, 3);
+
+  // Stage 1 & Stage 2 both draw from Berpikir Komputasional (bank stage 1), with disjoint primary sets
+  assert.ok(s1Pool.primary.length >= 12);
+  assert.ok(s1Pool.primary.every((q) => q.stage === 1));
+  assert.ok(s2Pool.primary.length >= 10);
+  assert.ok(s2Pool.primary.every((q) => q.stage === 1));
+  assert.equal(s1Pool.primary.length + s1Pool.fallback.length, 30);
+  assert.equal(s2Pool.primary.length + s2Pool.fallback.length, 30);
+
+  const s1PrimaryIds = new Set(s1Pool.primary.map((q) => q.id));
+  for (const q of s2Pool.primary) {
+    assert.equal(s1PrimaryIds.has(q.id), false, `Stage 2 primary question ${q.id} must not overlap Stage 1 primary`);
+  }
+
+  // Stage 3 draws from Gerbang Logika (bank stage 2)
+  assert.ok(s3Pool.primary.length >= 17);
+  assert.ok(s3Pool.primary.every((q) => q.stage === 2));
 });
 
 test('Fair respawn protects player during live puzzle solving', () => {
