@@ -205,7 +205,12 @@ export default function App() {
   }, []);
 
   const handleStartMode = useCallback((mode: PlayableModeKey) => {
-    if (mode === 'stage_2' || mode === 'stage_3') {
+    if (
+      mode === 'stage_2' ||
+      mode === 'stage_3' ||
+      mode === 'stage_4' ||
+      mode === 'stage_5'
+    ) {
       if (!isStageUnlocked(studentRef.current, mode)) {
         return;
       }
@@ -258,7 +263,7 @@ export default function App() {
       appId: 'riftbound',
       appTitle: 'Riftbound: Slayer Corps',
       subject: 'Informatika',
-      totalStages: 3,
+      totalStages: 5,
     });
     setScreen('title');
   }, [handleRecordAppVisit]);

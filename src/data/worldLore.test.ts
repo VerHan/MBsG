@@ -37,8 +37,8 @@ test('Stage 1 is on the surface ending at the cave entrance, Stages 2-9 are unde
     assert.ok(entry.depthMeters < 0);
   }
 
-  // Stages 1-3 are currently playable; Stages 4-9 are roadmap lore strata
-  assert.equal(WORLD_STAGE_LORE.filter((s) => s.playableNow).length, 3);
+  // Stages 1-5 are currently playable; Stages 6-9 are roadmap lore strata
+  assert.equal(WORLD_STAGE_LORE.filter((s) => s.playableNow).length, 5);
   assert.equal(WORLD_STAGE_LORE[8].depthMeters, -4800);
   assert.match(WORLD_STAGE_LORE[8].title, /Naga Abyssal/i);
 });
@@ -49,9 +49,13 @@ test('Prologue, stage clear lore, and Stage 9 truth chronicle cover core lore ca
   assert.ok(STAGE_CLEAR_LORE.stage_1.title.length > 0);
   assert.ok(STAGE_CLEAR_LORE.stage_2.title.length > 0);
   assert.ok(STAGE_CLEAR_LORE.stage_3.title.length > 0);
+  assert.ok(STAGE_CLEAR_LORE.stage_4.title.length > 0);
+  assert.ok(STAGE_CLEAR_LORE.stage_5.title.length > 0);
   assert.equal(ABYSSAL_TRUTH_CHRONICLE.pillars.length, 4);
   assert.equal(getStageDepthLabel(1), '0 m');
   assert.equal(getStageDepthLabel(2), '-450 m');
   assert.equal(getStageDepthLabel(3), '-1.100 m');
+  assert.equal(getStageDepthLabel(4), '-1.750 m');
+  assert.equal(getStageDepthLabel(5), '-2.350 m');
   assert.equal(getStageDepthLabel(9), '-4.800 m');
 });

@@ -24,7 +24,8 @@ test('MBsG platform catalog exposes Riftbound as playable alongside extensible m
   assert.ok(riftbound, 'Riftbound must be present in PLATFORM_GAMES');
   assert.equal(riftbound.status, 'playable');
   assert.equal(riftbound.subject, 'Informatika');
-  assert.equal(riftbound.questionCount, 90);
+  assert.equal(riftbound.stageCount, 5);
+  assert.equal(riftbound.questionCount, 150);
 
   // Every catalog game must have complete editorial profile metadata, CP, and rules-only instructions
   for (const game of PLATFORM_GAMES) {
@@ -89,8 +90,8 @@ test('filterPlatformGames accurately filters by subject and search query', () =>
   assert.equal(noMatch.length, 0);
 });
 
-test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page workbooks and cross-stage pagination', () => {
-  assert.deepEqual(STAGE_GUIDE_ORDER, ['stage_1', 'stage_2', 'stage_3']);
+test('per-stage Study Guides cover Stage 1 through Stage 5 with multi-page workbooks and cross-stage pagination', () => {
+  assert.deepEqual(STAGE_GUIDE_ORDER, ['stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5']);
 
   for (const key of STAGE_GUIDE_ORDER) {
     const guide = STAGE_STUDY_GUIDES[key];
@@ -130,13 +131,21 @@ test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page
     changedStage: true,
   });
   const s3Last = buildStagePages(STAGE_STUDY_GUIDES.stage_3).length - 1;
-  assert.equal(getAdjacentPageTarget('stage_3', s3Last, 'next'), null);
+  assert.deepEqual(getAdjacentPageTarget('stage_3', s3Last, 'next'), {
+    stageKey: 'stage_4',
+    pageIndex: 0,
+    changedStage: true,
+  });
+  const s5Last = buildStagePages(STAGE_STUDY_GUIDES.stage_5).length - 1;
+  assert.equal(getAdjacentPageTarget('stage_5', s5Last, 'next'), null);
 
   assert.equal(getStudyGuideForMode('stage_1').stageNumber, 1);
   assert.equal(getStudyGuideForMode('survival').stageNumber, 1);
   assert.equal(getStudyGuideForMode('stage_2').stageNumber, 2);
   assert.equal(getStudyGuideForMode('defense').stageNumber, 2);
   assert.equal(getStudyGuideForMode('stage_3').stageNumber, 3);
+  assert.equal(getStudyGuideForMode('stage_4').stageNumber, 4);
+  assert.equal(getStudyGuideForMode('stage_5').stageNumber, 5);
 
   // Stage 1: Berpikir Komputasional (Bagian 1 — 4 Pillars, Flowchart & Pseudocode, Simulator)
   const s1 = STAGE_STUDY_GUIDES.stage_1;
@@ -161,5 +170,17 @@ test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page
   const s3 = STAGE_STUDY_GUIDES.stage_3;
   assert.match(s3.subjectTopic, /Gerbang Logika.*Bagian 1/i);
   assert.equal(s3.topics.length, 4);
+
+  // Stage 4: Kecerdasan Artifisial (AI) & Prompt Engineering + AI Lab
+  const s4 = STAGE_STUDY_GUIDES.stage_4;
+  assert.match(s4.subjectTopic, /Kecerdasan Artifisial/i);
+  assert.equal(s4.topics.length, 4);
+  assert.equal(s4.topics[3].embedAiLab, true);
+
+  // Stage 5: Keamanan Siber (Cyber Security) & Privasi + Cyber Lab
+  const s5 = STAGE_STUDY_GUIDES.stage_5;
+  assert.match(s5.subjectTopic, /Keamanan Siber/i);
+  assert.equal(s5.topics.length, 4);
+  assert.equal(s5.topics[3].embedCyberLab, true);
 });
 

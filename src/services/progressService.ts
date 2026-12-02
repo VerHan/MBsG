@@ -36,7 +36,7 @@ const ACTIVE_USER_KEY = 'riftbound_active_user_v1';
 const STUDENTS_MAP_KEY = 'riftbound_students_v1';
 const STUDIED_STAGES_LOCAL_KEY = 'riftbound_studied_stages_v1';
 
-export const STAGE_SEQUENCE: StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
+export const STAGE_SEQUENCE: StageKey[] = ['stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5'];
 
 export function normalizeUsernameKey(username: string): string {
   return username
@@ -136,7 +136,12 @@ export function loadStudiedStagesLocal(): StageKey[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
-      (s): s is StageKey => s === 'stage_1' || s === 'stage_2' || s === 'stage_3'
+      (s): s is StageKey =>
+        s === 'stage_1' ||
+        s === 'stage_2' ||
+        s === 'stage_3' ||
+        s === 'stage_4' ||
+        s === 'stage_5'
     );
   } catch {
     return [];
@@ -174,13 +179,28 @@ export async function recordStageStudied(
   return { profile: next, studiedStages: merged };
 }
 
-/** Check sequential stage unlock rule: Stage 1 open -> Stage 2 requires Stage 1 saved -> Stage 3 requires Stage 2 saved. */
+/** Check sequential stage unlock rule: Stage 1 open -> each next stage requires previous stages saved. */
 export function isStageUnlocked(student: StudentProgress | null, stageKey: StageKey): boolean {
   if (stageKey === 'stage_1') return true;
   if (!student) return false;
   const completed = student.completedStages ?? [];
   if (stageKey === 'stage_2') return completed.includes('stage_1');
   if (stageKey === 'stage_3') return completed.includes('stage_1') && completed.includes('stage_2');
+  if (stageKey === 'stage_4') {
+    return (
+      completed.includes('stage_1') &&
+      completed.includes('stage_2') &&
+      completed.includes('stage_3')
+    );
+  }
+  if (stageKey === 'stage_5') {
+    return (
+      completed.includes('stage_1') &&
+      completed.includes('stage_2') &&
+      completed.includes('stage_3') &&
+      completed.includes('stage_4')
+    );
+  }
   return false;
 }
 

@@ -70,8 +70,8 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     title: 'Riftbound: Slayer Corps',
     subtitle: '2D Pixel Action Platformer',
     subject: 'Informatika',
-    subjectFocus: 'Multi-Materi Pembelajaran (Awal: Berpikir Komputasional & Gerbang Logika)',
-    gradeRange: 'SMP – SMA (Kelas VII–X)',
+    subjectFocus: 'Multi-Materi: Berpikir Komputasional, Logika, AI & Cyber Security',
+    gradeRange: 'SMP – SMA (Kelas VII–XII)',
     genre: 'Action Platformer',
     mediaFormat: 'Game Interaktif',
     creator: 'Tim Pengembang & Guru MBsG',
@@ -79,21 +79,23 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     artworkKey: 'riftbound',
     accentColor: '#0284C7',
     summary:
-      'Setiap stage memuat materi pembelajaran secara ringkas dan menarik untuk belajar sambil bermain, lengkap dengan kustomisasi senjata dan armor agar gameplay tetap seru—siap menampung beragam materi pelajaran ke depannya.',
+      'Setiap stage memuat materi pembelajaran secara ringkas dan menarik untuk belajar sambil bermain, lengkap dengan kustomisasi senjata dan armor agar gameplay tetap seru—kini mencakup Berpikir Komputasional, Gerbang Logika, AI, dan Cyber Security serta siap menampung beragam materi baru.',
     learningPurpose:
-      'Menghadirkan pengalaman belajar berbagai materi dan mengerjakan soal secara seru di dalam game aksi. Setiap stage menyajikan ringkasan materi yang mudah dipahami, diikuti tantangan peti soal interaktif serta kustomisasi senjata dan armor; dimulai dari materi awal dan dirancang terbuka untuk penambahan berbagai materi pelajaran lainnya.',
+      'Menghadirkan pengalaman belajar berbagai materi dan mengerjakan soal secara seru di dalam game aksi. Setiap stage menyajikan ringkasan materi yang mudah dipahami beserta contoh sehari-hari dan lab interaktif, diikuti tantangan peti soal serta kustomisasi senjata dan armor.',
     cpStatement:
-      'Pembelajaran Aktif Multi-Materi (Fase D–E): Peserta didik mempelajari materi ringkas di tiap stage secara mandiri lalu menerapkan pemahamannya untuk memecahkan soal interaktif di dalam arena—dimulai dari Berpikir Komputasional & Gerbang Logika dan dapat diperluas ke beragam topik pelajaran lainnya.',
+      'Pembelajaran Aktif Multi-Materi (Fase D–F): Peserta didik mempelajari materi ringkas di tiap stage secara mandiri—mulai dari Berpikir Komputasional, Gerbang Logika, Kecerdasan Artifisial (AI), hingga Keamanan Siber (Cyber Security)—lalu menerapkannya pada peti soal interaktif.',
     learningObjectives: [
-      'Memahami materi pembelajaran yang disajikan secara ringkas dan menarik di setiap stage sebelum mempraktikkannya lewat soal dalam game.',
-      'Melatih ketepatan menjawab soal dari berbagai materi (diawali Berpikir Komputasional & Gerbang Logika, serta siap ditambah topik-topik baru ke depannya).',
+      'Memahami materi pembelajaran yang disajikan secara ringkas, mudah dipahami, dan dekat dengan kehidupan sehari-hari di setiap stage.',
+      'Melatih ketepatan analisis soal lintas topik: Berpikir Komputasional, Gerbang Logika, AI (Prompt & Cek Fakta SIFT), dan Cyber Security (Password, 2FA, Phishing, Privasi).',
       'Mengembangkan strategi bermain yang seru melalui kustomisasi senjata, pemilihan armor, upgrade gear, dan pertarungan melawan Boss.',
     ],
     learningTopics: [
       'Stage 1 (Dasar): Berpikir Komputasional Bag. 1 — 4 Pilar, Flowchart & Pseudocode',
       'Stage 2 (Menengah): Berpikir Komputasional Bag. 2 — Struktur Kendali, Trace Table & Bubble Sort',
       'Stage 3 (Lanjutan): Gerbang Logika — AND, OR, NOT, XOR, Hukum De Morgan & Half Adder',
-      'Stage Berikutnya (Segera Hadir): Slot terbuka untuk berbagai materi pembelajaran tambahan di pembaruan mendatang',
+      'Stage 4 (AI): Kecerdasan Artifisial — Cara Kerja AI/LLM, Prompt R-C-T-C-F, Halusinasi & Cek Fakta SIFT + Lab Interaktif',
+      'Stage 5 (Cyber Security): Keamanan Siber — Password Entropy, 2FA, Deteksi Phishing/.apk, Jejak Digital, UU PDP & 4T + Lab Interaktif',
+      'Stage 6–9 (Segera Hadir): Slot terbuka untuk berbagai materi pembelajaran tambahan di pembaruan mendatang',
     ],
     gameRules: [
       'Pelajari materi ringkas di tiap stage terlebih dahulu, lalu kendalikan karakter (keyboard A/D, Space/W, Shift, J/K, E atau kontrol sentuh HP) untuk menjelajahi arena.',
@@ -103,9 +105,9 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Semua pemain bisa langsung mencoba sebagai Tamu, sedangkan siswa yang masuk dengan Nama Lengkap & Kelas akan menyimpan progres, perlengkapan, dan nilai akurasi per stage untuk guru.',
     ],
     classroomNote:
-      'Cocok dipakai agar anak bisa belajar berbagai materi dan mengerjakan soal dengan seru sambil bermain (20–30 menit). Guru dapat mengarahkan siswa membaca ringkasan materi tiap stage lalu memantau nilai akurasi per stage lewat Panel Admin.',
-    stageCount: 3,
-    questionCount: 90,
+      'Cocok dipakai agar anak bisa belajar berbagai materi (termasuk AI & Cyber Security) dan mengerjakan soal dengan seru sambil bermain (20–30 menit). Guru dapat mengarahkan siswa membaca ringkasan materi tiap stage lalu memantau nilai akurasi per stage lewat Panel Admin.',
+    stageCount: 5,
+    questionCount: 150,
   },
   {
     id: 'math_quest',

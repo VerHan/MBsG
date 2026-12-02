@@ -204,6 +204,130 @@ export const PUZZLE_CLUES: Record<string, string> = {
     "Metode standar bilangan negatif biner ini membalik semua bit (NOT) lalu menambahkan 1 agar penjumlahan memakai rangkaian yang sama.",
   s3_30:
     "Ingat urutan saluran warna #RRGGBB (Red, Green, Blue) — perhatikan saluran mana yang bernilai maksimum FF.",
+
+  // Stage 4 — Kecerdasan Artifisial (AI) & Literasi LLM
+  s4_01:
+    "Bandingkan sifat kaku kalkulator dengan cara anak kecil mengenali kucing setelah melihat ribuan foto berulang kali.",
+  s4_02:
+    "Perhatikan bahwa dataset email pada kasus ini sudah memiliki kunci jawaban/label dari awal sebelum dilatih.",
+  s4_03:
+    "Model ini mengelompokkan kemiripan tontonan secara mandiri tanpa diberi label kategori manual sebelumnya.",
+  s4_04:
+    "Ingat metode belajar lewat percobaan berulang yang menggunakan sistem hadiah (reward) dan hukuman (penalty).",
+  s4_05:
+    "Cari istilah untuk potongan teks kecil (mirip suku kata) yang dipakai model bahasa saat memecah kalimat.",
+  s4_06:
+    "Bayangkan fitur tebak kata (autocomplete) di keyboard HP, tetapi jauh lebih canggih dan berbasis peluang kata berikutnya.",
+  s4_07:
+    "Elemen pertama pada kerangka R-C-T-C-F menentukan 'sebagai siapa' AI harus memosisikan diri saat menjawab.",
+  s4_08:
+    "Pikirkan mengapa instruksi yang terlalu singkat tanpa menyebut kelas, bab, atau bentuk hasil membuat AI menebak-nebak.",
+  s4_09:
+    "Cari istilah khusus saat AI mengarang fakta, angka, atau judul buku fiktif yang terdengar sangat meyakinkan.",
+  s4_10:
+    "Ingat huruf pertama dari metode pengecekan fakta S-I-F-T: tahan diri sejenak sebelum langsung menyalin jawaban.",
+  s4_11:
+    "Analogi meja belajar: ketika catatan terlalu panjang, bagian awal mulai 'jatuh dari meja' karena batas ruang ingat sementara.",
+  s4_12:
+    "Untuk tugas berbasis fakta dan rumus yang butuh jawaban stabil, pilih pengaturan kreativitas yang paling tenang dan fokus.",
+  s4_13:
+    "Pengaturan kreativitas tinggi membuat pilihan kata lebih beragam—paling cocok untuk karya imajinatif, bukan hitungan ketat.",
+  s4_14:
+    "Menyertakan 1–3 contoh terlebih dahulu agar AI meniru pola format kita punya sebutan khusus dalam teknik prompt.",
+  s4_15:
+    "Teknik berpikir bertahap (CoT) meminta AI menguraikan proses hitung satu per satu sebelum menuliskan hasil akhir.",
+  s4_16:
+    "Karena kamu langsung bertanya tanpa memberi satu pun contoh sebelumnya, hitung berapa jumlah contoh ('shot') yang diberikan.",
+  s4_17:
+    "Aturan batas panjang kata, larangan istilah sulit, dan syarat contoh termasuk elemen pembatas dalam kerangka R-C-T-C-F.",
+  s4_18:
+    "Ingat tujuan dasar model bahasa saat dilatih: ia mencari kalimat yang terdengar paling wajar secara statistik, bukan cek fakta lapangan.",
+  s4_19:
+    "Jika bahan bacaan atau foto latih dari internet lama condong ke satu kelompok saja, hasil AI akan ikut meniru ketidakseimbangan itu.",
+  s4_20:
+    "Huruf T pada SIFT mengajak kita melacak klaim langsung ke dokumen atau situs primer aslinya, bukan sekadar tanya ulang ke AI.",
+  s4_21:
+    "Di dalam jaringan saraf tiruan, kekuatan sambungan antar-neuron diwakili oleh angka pengali yang terus diperbaiki saat latihan.",
+  s4_22:
+    "Posisikan AI sebagai rekan diskusi atau tutor latihan pribadi yang mengasah pemahamanmu sendiri, bukan pengganti usahamu.",
+  s4_23:
+    "Bedakan fase 'belajar di kelas' (membangun kemampuan model dari dataset besar) dengan fase 'mengerjakan soal' saat dipakai pengguna.",
+  s4_24:
+    "Memaksa AI hanya menjawab berdasarkan teks referensi yang ditempel mencegah AI mengarang informasi di luar sumber.",
+  s4_25:
+    "Bayangkan tanda pembatas seperti kotak khusus yang memisahkan mana perintahmu dan mana teks bacaan yang harus diringkas.",
+  s4_26:
+    "Model tanpa akses internet hanya mengetahui peristiwa sampai tanggal terakhir data latihnya dikumpulkan.",
+  s4_27:
+    "Perhatikan kepanjangan huruf H dan F: ada peran penilai manusia yang memberi umpan balik agar perilaku AI lebih aman dan bermanfaat.",
+  s4_28:
+    "Pikirkan informasi mana yang tergolong identitas pribadi sensitif (PII) dan berisiko bila bocor ke layanan publik.",
+  s4_29:
+    "Cek apakah prompt kedua sudah lengkap menyebut peran, topik khusus, bentuk keluaran, dan gaya bahasa yang diinginkan.",
+  s4_30:
+    "Nomor peraturan yang terlihat resmi tetap bisa dikarang AI—selalu bandingkan dengan portal resmi pemerintah sebagai sumber primer.",
+
+  // Stage 5 — Keamanan Siber (Cyber Security) & Privasi Digital
+  s5_01:
+    "Cari kombinasi beberapa kata acak yang panjang, unik, dan memadukan huruf besar, kecil, angka, serta simbol.",
+  s5_02:
+    "Bayangkan brankas dengan dua kunci terpisah: mengetahui sandi saja belum cukup tanpa verifikasi perangkat kedua.",
+  s5_03:
+    "Waspadai lampiran aplikasi Android tak dikenal dari pesan orang asing—tindakan teraman adalah tidak membukanya dan memutus kontak.",
+  s5_04:
+    "Ingat aturan emas kode sekali pakai: bank atau aplikasi resmi tidak pernah meminta kode rahasia 6 digit lewat telepon.",
+  s5_05:
+    "Bedakan informasi yang kamu bagikan dengan sadar (komentar/postingan) dari data yang terekam diam-diam di latar belakang.",
+  s5_06:
+    "Cari item yang memuat nomor identitas resmi atau kode masuk yang bisa langsung dicuri dan disalahgunakan orang lain.",
+  s5_07:
+    "Cari istilah keamanan siber untuk aksi membongkar dan menyebarkan data pribadi seseorang ke publik demi mengintimidasi.",
+  s5_08:
+    "Jika satu situs kecil mengalami kebocoran data, peretas akan mencoba pasangan email dan sandi yang sama di situs lain yang lebih penting.",
+  s5_09:
+    "Penipu sering memakai batas waktu singkat dan ancaman agar korban panik dan lupa mengecek kebenaran pesan.",
+  s5_10:
+    "Ingat langkah 4T: jangan membalas emosi, dokumentasikan bukti terlebih dulu, hentikan akses pelaku, lalu minta bantuan pihak tepercaya.",
+  s5_11:
+    "Lihat kembali dua variabel di dalam rumus H = L × log2(N): apa arti huruf L dan apa arti huruf N?",
+  s5_12:
+    "Ingat analogi buah yang diblender menjadi jus: sandi diubah satu arah ditambah bumbu acak agar tidak bisa dikembalikan ke teks asli.",
+  s5_13:
+    "Pikirkan perbedaan jalur pengiriman: kode lewat jaringan seluler bisa dibajak nomornya, sedangkan aplikasi membuat kode langsung di HP.",
+  s5_14:
+    "Untuk membaca alamat web asli, lihat bagian domain utama yang berada tepat sebelum akhiran (.xyz/.com), bukan tulisan paling kiri.",
+  s5_15:
+    "Ikon gembok menandakan jalur pengiriman data terenkripsi agar tak diintip, tetapi tidak otomatis membuktikan pemilik situsnya jujur.",
+  s5_16:
+    "Perhatikan trik mengganti huruf dengan angka yang mirip secara visual untuk menipu mata pengguna saat melihat alamat web.",
+  s5_17:
+    "Cari berkas kecil di browser yang mencatat riwayat kunjungan situsmu secara otomatis agar iklan bisa mengikuti minatmu.",
+  s5_18:
+    "File foto digital menyimpan catatan teknis tersembunyi (tipe kamera, waktu, hingga koordinat lokasi) di dalam strukturnya.",
+  s5_19:
+    "Tanyakan pada dirimu: apakah aplikasi hitung angka benar-benar memerlukan izin daftar kontak dan lokasi agar bisa bekerja?",
+  s5_20:
+    "Kelompokkan tiga pilar verifikasi identitas: apa yang kamu hafal, benda yang kamu pegang, dan ciri biologis tubuhmu.",
+  s5_21:
+    "Gabungan kata 'QR' dan 'Phishing' digunakan untuk menyebut penipuan yang memanfaatkan stiker kode pindai palsu.",
+  s5_22:
+    "Cari regulasi nasional tahun 2022 yang secara spesifik melindungi data pribadi masyarakat Indonesia.",
+  s5_23:
+    "Hitung 4 × log2(10) (sekitar 4 × 3,32) dan ingat total kemungkinan angka dari 0000 sampai 9999 hanya sepuluh ribu.",
+  s5_24:
+    "Pikirkan apa yang terjadi jika dua orang memakai sandi identik tanpa tambahan data acak unik: hasil hash keduanya akan sama persis.",
+  s5_25:
+    "Keunggulan kunci kriptografi modern ini adalah perangkat otomatis mencocokkan alamat situs asli sehingga tidak bisa diketik ke web palsu.",
+  s5_26:
+    "Serangan terarah yang menyasar kelompok tertentu (seperti pelajar) sering dikenali dari alamat email pengirim asli yang tak cocok dengan nama tampilannya.",
+  s5_27:
+    "Walaupun cookie dihapus, kombinasi ciri teknis perangkat (layar, font, kartu grafis) dapat membentuk 'sidik jari' unik di peramban.",
+  s5_28:
+    "Pikirkan bahaya ketika orang asing mengetahui nama sekolah sekaligus lokasi keberadaanmu pada detik yang sama.",
+  s5_29:
+    "Alat pengelola sandi membantu kita tidak lagi mendaur ulang satu sandi yang sama, cukup jaga satu brankas terenkripsi dengan satu kunci utama.",
+  s5_30:
+    "Jangan mengonfirmasi lewat jalur chat yang dicurigai sedang dibajak—gunakan saluran komunikasi terpisah untuk memastikan kebenarannya.",
 };
 
 /**

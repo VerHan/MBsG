@@ -113,7 +113,9 @@ test('Stage-to-stage vitals carry over HP & Energy on transition, checkpoint res
   // Stage progression mapping & Player.exportSavedGear vitals export
   assert.equal(getNextStageKey('stage_1'), 'stage_2');
   assert.equal(getNextStageKey('stage_2'), 'stage_3');
-  assert.equal(getNextStageKey('stage_3'), null);
+  assert.equal(getNextStageKey('stage_3'), 'stage_4');
+  assert.equal(getNextStageKey('stage_4'), 'stage_5');
+  assert.equal(getNextStageKey('stage_5'), null);
   assert.equal(getNextStageKey(null), null);
 
   const player = new Player();
@@ -296,9 +298,18 @@ test('selectStagePuzzlePool splits Berpikir Komputasional across Stage 1 & Stage
     assert.equal(s1PrimaryIds.has(q.id), false, `Stage 2 primary question ${q.id} must not overlap Stage 1 primary`);
   }
 
-  // Stage 3 draws from Gerbang Logika (bank stage 2)
+  // Stage 3 draws from Gerbang Logika (bank stage 2), Stage 4 from AI (bank stage 4), Stage 5 from Cyber Security (bank stage 5)
   assert.ok(s3Pool.primary.length >= 17);
   assert.ok(s3Pool.primary.every((q) => q.stage === 2));
+
+  const s4Pool = selectStagePuzzlePool(parsed.questions, 4);
+  const s5Pool = selectStagePuzzlePool(parsed.questions, 5);
+  assert.ok(s4Pool.primary.length >= 18);
+  assert.equal(s4Pool.primary.length + s4Pool.fallback.length, 30);
+  assert.ok(s4Pool.primary.every((q) => q.stage === 4));
+  assert.ok(s5Pool.primary.length >= 18);
+  assert.equal(s5Pool.primary.length + s5Pool.fallback.length, 30);
+  assert.ok(s5Pool.primary.every((q) => q.stage === 5));
 });
 
 test('Fair respawn protects player during live puzzle solving', () => {

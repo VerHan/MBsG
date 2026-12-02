@@ -118,7 +118,8 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
   },
   {
     stageNumber: 4,
-    playableNow: false,
+    stageKey: 'stage_4',
+    playableNow: true,
     title: 'Aqueduct Mana Beku',
     zoneName: 'SALURAN MANA BEKU · -1.750 m',
     depthMeters: -1750,
@@ -126,7 +127,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Terowongan Saluran Kuno Bawah Tanah',
     exitLandmark: 'Pintu Air Bawah Bumi',
-    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 4 (Segera Hadir)',
+    informaticsTopic: 'Kecerdasan Artifisial (AI) — Cara Kerja, Prompt & Cek Halusinasi',
     mcBelief: 'Menguji hipotesis apakah polusi Mana berasal dari kebocoran, bukan serangan monster.',
     loreSummary:
       'Terowongan panjang berisi aliran Mana yang mengkristal akibat kelebihan muatan selama dua abad. Saluran kuno yang dulu mengalirkan kelebihan Mana ke sarang Naga kini tersumbat total.',
@@ -136,7 +137,8 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
   },
   {
     stageNumber: 5,
-    playableNow: false,
+    stageKey: 'stage_5',
+    playableNow: true,
     title: 'Bengkel Ekstraksi Core Lama',
     zoneName: 'BENGKEL CORE SLAYER · -2.350 m',
     depthMeters: -2350,
@@ -144,7 +146,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Kompleks Industri Bawah Tanah',
     exitLandmark: 'Terowongan Rel Bawah',
-    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 5 (Segera Hadir)',
+    informaticsTopic: 'Keamanan Siber (Cyber Security) — Password, 2FA, Phishing & Privasi',
     mcBelief: 'Yakin bahwa teknologi kebanggaan Pulau Awan berdiri di atas tubuh makhluk yang mereka kutuk.',
     loreSummary:
       'Laboratorium rahasia generasi pertama Slayer Corps di kedalaman bumi. Di sini fragmen sisik dan tulang Naga Abyssal dipotong menjadi reaktor Core agar manusia bisa menyerap dan mengendalikan energi tanpa kehadiran Hero.',
@@ -286,11 +288,31 @@ export const STAGE_CLEAR_LORE: Record<StageKey, StageClearLoreNote> = {
     stageKey: 'stage_3',
     badge: 'CATATAN PENEMUAN · AKHIR STAGE 3 (-1.100 M)',
     title: 'Jejak Fragmen Naga Abyssal & Segel 200 Tahun',
-    depthTransition: 'Gua Kristal Abyssal (-1.100 m) → Menuju Strata 4–9 (-4.800 m)',
+    depthTransition: 'Gua Kristal Abyssal (-1.100 m) → Aqueduct Mana Beku (-1.750 m)',
     narrative:
-      'Arsip kuno di dinding Gua Kristal menyingkap fakta mengejutkan: Core yang dipakai Slayer Corps dan menopang Pulau Awan sebenarnya terbuat dari sisa tubuh Naga Abyssal yang memiliki daya serap Mana. Perjalananmu masih berlanjut hingga Stage 9 untuk membongkar kebenaran penuh soal pilihan sang Hero 200 tahun lalu.',
+      'Arsip kuno di dinding Gua Kristal menyingkap fakta mengejutkan: Core yang dipakai Slayer Corps dan menopang Pulau Awan sebenarnya terbuat dari sisa tubuh Naga Abyssal yang memiliki daya serap Mana.',
     nextObjective:
-      'Buka Peta Kedalaman & Kronik Dunia (Stage 1–9) di Lobi untuk melihat peta strata selanjutnya!',
+      'Turun menuju Stage 4: Aqueduct Mana Beku (-1.750 m) untuk menguasai materi Kecerdasan Artifisial (AI)!',
+  },
+  stage_4: {
+    stageKey: 'stage_4',
+    badge: 'CATATAN PENEMUAN · AKHIR STAGE 4 (-1.750 M)',
+    title: 'Saluran Keseimbangan Mana Dua Abad Silam',
+    depthTransition: 'Aqueduct Mana Beku (-1.750 m) → Bengkel Ekstraksi Core Lama (-2.350 m)',
+    narrative:
+      'Jaringan saluran beku ini membuktikan bahwa dunia bawah dulu subur dan seimbang sebelum penyegelan terjadi. Di balik pintu air bawah bumi, tercium jejak fasilitas rahasia pertama Slayer Corps.',
+    nextObjective:
+      'Lanjut ke Stage 5: Bengkel Ekstraksi Core Lama (-2.350 m) dengan tantangan materi Keamanan Siber (Cyber Security)!',
+  },
+  stage_5: {
+    stageKey: 'stage_5',
+    badge: 'CATATAN PENEMUAN · AKHIR STAGE 5 (-2.350 M)',
+    title: 'Cetak Biru Rahasia Teknologi Core Slayer Corps',
+    depthTransition: 'Bengkel Ekstraksi Core (-2.350 m) → Menuju Strata 6–9 (-4.800 m)',
+    narrative:
+      'Cetak biru di bengkel rahasia ini mengonfirmasi bahwa seluruh senjata, perisai, dan reaktor Pulau Awan meniru daya serap Mana milik Naga Abyssal. Kamu telah menuntaskan seluruh 5 stage aktif—lapisan 6 hingga 9 menanti di pembaruan berikutnya!',
+    nextObjective:
+      'Buka Peta Kedalaman & Kronik Dunia (Stage 1–9) di Lobi atau tinjau Laporan Belajar lengkapmu!',
   },
 };
 

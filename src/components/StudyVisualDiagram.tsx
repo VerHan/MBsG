@@ -393,6 +393,178 @@ export function StudyVisualDiagram({ stageKey, lessonIndex }: StudyVisualDiagram
     );
   }
 
+  // STAGE 4: Kecerdasan Artifisial (AI), Prompt & Cek Fakta (Cyan-Teal)
+  if (stageKey === 'stage_4') {
+    if (lessonIndex === 0) {
+      const stages = [
+        { num: '01', name: 'Teks Input', desc: 'Pertanyaanmu dipecah jadi potongan kata (Token).' },
+        { num: '02', name: 'Pola Latihan', desc: 'Model mencocokkan pola dari miliaran teks latih.' },
+        { num: '03', name: 'Prediksi Token', desc: 'AI menebak kata berikutnya yang paling masuk akal.' },
+        { num: '04', name: 'Output Jawaban', desc: 'Kata disusun jadi kalimat utuh (bukan hasil "berpikir").' },
+      ];
+      return (
+        <div className="rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5 sm:p-6">
+          <div className="text-base font-extrabold text-cyan-950 sm:text-lg">
+            Alur Sederhana Cara Kerja AI Chat (LLM — seperti Autocomplete Super Cerdas)
+          </div>
+          <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+            {stages.map((s) => (
+              <div key={s.num} className="rounded-xl border border-cyan-200/80 bg-white p-4">
+                <div className="font-mono text-sm font-bold text-cyan-700 tabular-nums">{s.num}.</div>
+                <div className="mt-1 text-base font-extrabold text-slate-900">{s.name}</div>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (lessonIndex === 1) {
+      const formula = [
+        { code: 'R', name: 'Role', ex: 'Guru Informatika yang ramah' },
+        { code: 'C', name: 'Context', ex: 'Untuk siswa kelas 10 belajar ujian' },
+        { code: 'T', name: 'Task', ex: 'Jelaskan bedanya ML & AI' },
+        { code: 'C', name: 'Constraints', ex: 'Maks. 120 kata, jangan ngarang data' },
+        { code: 'F', name: 'Format', ex: 'Tabel perbandingan + 3 contoh harian' },
+      ];
+      return (
+        <div className="rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5 sm:p-6">
+          <div className="text-base font-extrabold text-cyan-950 sm:text-lg">
+            Rumus Prompt R-C-T-C-F — Makin Jelas Perintahmu, Makin Bagus Hasil AI
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {formula.map((item, idx) => (
+              <div key={`${item.code}-${idx}`} className="rounded-xl border border-cyan-200/80 bg-white p-3.5">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-cyan-700 font-mono text-sm font-extrabold text-white">
+                  {item.code}
+                </span>
+                <div className="mt-2 text-sm font-extrabold text-slate-900">{item.name}</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.ex}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    const siftSteps = [
+      { letter: 'S', title: 'Stop', desc: 'Jangan langsung copy-paste! Berhenti sejenak cek apakah klaimnya terasa aneh.' },
+      { letter: 'I', title: 'Investigate', desc: 'Periksa siapa sumber aslinya — apakah buku/situs itu benar-benar ada?' },
+      { letter: 'F', title: 'Find Better Coverage', desc: 'Bandingkan dengan 2–3 sumber terpercaya (buku pelajaran, BPS, Kemdikbud).' },
+      { letter: 'T', title: 'Trace Claims', desc: 'Lacak sampai kutipan, angka, atau pasal aslinya sebelum dipakai di tugas.' },
+    ];
+    return (
+      <div className="rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5 sm:p-6">
+        <div className="text-base font-extrabold text-cyan-950 sm:text-lg">
+          Metode SIFT — 4 Langkah Anti-Kena Halusinasi AI
+        </div>
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          {siftSteps.map((step) => (
+            <div key={step.letter} className="rounded-xl border border-cyan-200/80 bg-white p-4">
+              <div className="font-mono text-lg font-extrabold text-cyan-700">{step.letter}</div>
+              <div className="mt-0.5 text-base font-extrabold text-slate-900">{step.title}</div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{step.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // STAGE 5: Keamanan Siber (Cyber Security) — Cobalt Blue
+  if (stageKey === 'stage_5') {
+    if (lessonIndex === 0) {
+      return (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-5 sm:p-6">
+          <div className="text-base font-extrabold text-blue-950 sm:text-lg">
+            Perbandingan Password Pendek vs Passphrase Panjang + 2FA
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-rose-200 bg-white p-4">
+              <div className="text-xs font-bold uppercase tracking-wide text-rose-700">
+                Mudah Jebol (&lt; 1 Detik)
+              </div>
+              <div className="mt-2 font-mono text-lg font-extrabold text-slate-900">
+                budi2009 / 123456
+              </div>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Pendek, pakai nama/tahun lahir, masuk daftar kamus tebakan otomatis (Dictionary Attack).
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-white p-4">
+              <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+                Sangat Kuat (Passphrase + 2FA)
+              </div>
+              <div className="mt-2 font-mono text-lg font-extrabold text-emerald-800">
+                Kucing!Biru-Makan9Nanas
+              </div>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Mudah diingat otakmu, tapi punya entropi sangat tinggi + dilindungi kode 2FA Authenticator/Passkey.
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (lessonIndex === 1) {
+      return (
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-5 sm:p-6">
+          <div className="text-base font-extrabold text-blue-950 sm:text-lg">
+            Cara Membaca Alamat Web (URL) Supaya Tidak Tertipu Phishing
+          </div>
+          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 font-mono text-sm sm:text-base">
+            <div className="flex flex-wrap items-center gap-1.5 leading-relaxed">
+              <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">https://</span>
+              <span className="rounded bg-amber-100 px-2 py-1 text-amber-900">
+                beasiswa-kemdikbud.
+              </span>
+              <span className="rounded bg-rose-100 px-2 py-1 font-extrabold text-rose-800">
+                hadiah-kilat.xyz
+              </span>
+              <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">/login</span>
+            </div>
+            <div className="mt-3 grid gap-2.5 font-sans text-xs text-slate-700 sm:grid-cols-3 sm:text-sm">
+              <div>
+                <strong className="text-slate-900">https://</strong> = Jalur terenkripsi, tapi situs penipu juga bisa pasang HTTPS gratis!
+              </div>
+              <div>
+                <strong className="text-amber-800">Subdomain (Pengecoh)</strong> = Penipu bebas menaruh kata &ldquo;kemdikbud&rdquo; atau &ldquo;bank&rdquo; di kiri.
+              </div>
+              <div>
+                <strong className="text-rose-700">Domain Asli (Sebelum &ldquo;/&rdquo;)</strong> = Pemilik situs sesungguhnya adalah <strong>hadiah-kilat.xyz</strong>!
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const rules4T = [
+      { code: 'T1', name: 'Tangkap Layar', desc: 'Simpan bukti chat/komentar jahat sebelum dihapus pelaku.' },
+      { code: 'T2', name: 'Tidak Membalas', desc: 'Jangan terpancing membalas dengan emosi atau ejekan balik.' },
+      { code: 'T3', name: 'Tutup / Blokir', desc: 'Blokir akun pelaku dan pakai fitur Report (Laporkan) di aplikasi.' },
+      { code: 'T4', name: 'Tindak Lanjut', desc: 'Ceritakan segera ke orang tua, guru BK, atau pihak berwenang.' },
+    ];
+    return (
+      <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-5 sm:p-6">
+        <div className="text-base font-extrabold text-blue-950 sm:text-lg">
+          Prinsip 4T Menghadapi Cyberbullying &amp; Pelanggaran Privasi
+        </div>
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          {rules4T.map((r) => (
+            <div key={r.code} className="rounded-xl border border-blue-200/80 bg-white p-4">
+              <div className="font-mono text-sm font-bold text-blue-700">{r.code}</div>
+              <div className="mt-1 text-base font-extrabold text-slate-900">{r.name}</div>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{r.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   // STAGE 3: Gerbang Logika & Aljabar Boolean Bagian 1 (Interactive Violet/Sky sandboxes)
   if (lessonIndex === 0) return <LogicGateInteractive mode="basic" />;
   if (lessonIndex === 1) return <LogicGateInteractive mode="derived" />;

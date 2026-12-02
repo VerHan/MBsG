@@ -209,7 +209,7 @@ export type PuzzleTrigger = 'chest' | 'shrine' | 'terminal' | 'gate' | 'pillar' 
 
 export interface PuzzleQuestion {
   id: string;
-  stage: 1 | 2 | 3;
+  stage: 1 | 2 | 3 | 4 | 5;
   difficulty: PuzzleDifficulty;
   category: string;
   question: string;
@@ -367,7 +367,9 @@ export interface StageStatsRecord {
   lastPlayedAt: number;
 }
 
-export type StageKey = 'stage_1' | 'stage_2' | 'stage_3';
+export type StageNumber = 1 | 2 | 3 | 4 | 5;
+
+export type StageKey = 'stage_1' | 'stage_2' | 'stage_3' | 'stage_4' | 'stage_5';
 
 export interface SavedGearState {
   hp?: number;

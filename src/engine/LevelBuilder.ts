@@ -7,7 +7,7 @@
 // Standalone arenas: Survival Courtyard & Hold The Fort
 // ============================================================
 
-import type { BossId, SegmentConfig } from '../types';
+import type { BossId, SegmentConfig, StageNumber } from '../types';
 import type { EnemyInstance } from '../entities/Enemy';
 import type { InteractableInstance } from '../entities/Interactables';
 import {
@@ -124,7 +124,7 @@ export interface BossSpawnConfig {
 }
 
 export interface BuiltLevel {
-  stageNumber: 1 | 2 | 3;
+  stageNumber: StageNumber;
   themeTopic: string;
   parallaxTheme: 'ruins' | 'foundry' | 'rift_scar';
   segment: SegmentConfig;
@@ -153,10 +153,17 @@ export interface BuiltLevel {
   maxActiveEnemies?: number;
 }
 
-export type PlayableModeKey = 'stage_1' | 'stage_2' | 'stage_3' | 'survival' | 'defense';
+export type PlayableModeKey =
+  | 'stage_1'
+  | 'stage_2'
+  | 'stage_3'
+  | 'stage_4'
+  | 'stage_5'
+  | 'survival'
+  | 'defense';
 
 export const STAGE_METADATA: Record<
-  1 | 2 | 3,
+  StageNumber,
   { title: string; subtitle: string; themeTopic: string; parallaxTheme: 'ruins' | 'foundry' | 'rift_scar' }
 > = {
   1: {
@@ -175,6 +182,18 @@ export const STAGE_METADATA: Record<
     title: 'STAGE 3: GUA KRISTAL ABYSSAL (-1.100 m)',
     subtitle: 'Lapisan Obsidian & Jejak Segel Naga Abyssal',
     themeTopic: 'Gerbang Logika & Boolean (Bagian 1)',
+    parallaxTheme: 'rift_scar',
+  },
+  4: {
+    title: 'STAGE 4: AQUEDUCT MANA BEKU (-1.750 m)',
+    subtitle: 'Saluran Mana Kristal & Ruang Evaluasi Prompt AI',
+    themeTopic: 'Kecerdasan Artifisial (AI), Prompt & Cek Fakta',
+    parallaxTheme: 'foundry',
+  },
+  5: {
+    title: 'STAGE 5: BENGKEL EKSTRAKSI CORE LAMA (-2.350 m)',
+    subtitle: 'Benteng Pertahanan Siber, Enkripsi & Privasi Data',
+    themeTopic: 'Keamanan Siber (Cyber Security) & Privasi Digital',
     parallaxTheme: 'rift_scar',
   },
 };
@@ -237,6 +256,8 @@ export function buildPlayableLevel(
   if (modeKey === 'defense') return _buildDefenseArena();
   if (modeKey === 'stage_2') return generateProceduralStage(2, seed);
   if (modeKey === 'stage_3') return generateProceduralStage(3, seed);
+  if (modeKey === 'stage_4') return generateProceduralStage(4, seed);
+  if (modeKey === 'stage_5') return generateProceduralStage(5, seed);
   return generateProceduralStage(1, seed);
 }
 

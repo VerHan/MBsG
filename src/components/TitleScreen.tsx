@@ -69,7 +69,13 @@ interface TitleScreenProps {
   onStartMode: (mode: PlayableModeKey) => void;
 }
 
-const STAGE_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
+const STAGE_ORDER: readonly StageKey[] = [
+  'stage_1',
+  'stage_2',
+  'stage_3',
+  'stage_4',
+  'stage_5',
+];
 
 const STAGE_META: Record<
   StageKey,
@@ -109,6 +115,24 @@ const STAGE_META: Record<
     accentText: 'text-violet-700',
     accentBorder: 'border-violet-200 hover:border-violet-400',
     stageLabelColor: 'text-violet-700',
+  },
+  stage_4: {
+    cardTitle: 'Kecerdasan Artifisial (AI) & Prompt',
+    depthTag: '-1.750 m · Aqueduct Mana Beku',
+    lockHint: 'Buat akun & selesaikan Stage 3 agar progres tersimpan untuk membuka Stage 4 (AI).',
+    bossSummary: '1 Boss Acak Aqueduct (Forge Titan / Blocker / Ranged)',
+    accentText: 'text-cyan-700',
+    accentBorder: 'border-cyan-200 hover:border-cyan-400',
+    stageLabelColor: 'text-cyan-700',
+  },
+  stage_5: {
+    cardTitle: 'Keamanan Siber (Cyber Security)',
+    depthTag: '-2.350 m · Bengkel Ekstraksi Core Lama',
+    lockHint: 'Buat akun & selesaikan Stage 4 agar progres tersimpan untuk membuka Stage 5 (Cyber Security).',
+    bossSummary: '1 Boss Final Bengkel Core (Aetherion / Ranged / Terbang)',
+    accentText: 'text-blue-700',
+    accentBorder: 'border-blue-200 hover:border-blue-400',
+    stageLabelColor: 'text-blue-700',
   },
 };
 
@@ -182,7 +206,7 @@ export function TitleScreen({
       onStudentUpdate(profile);
       if (syncedFromCloud) {
         setLoginMsg(
-          `Profil "${profile.username}" siap & tersinkron ke Cloud (${profile.completedStages.length}/3 Stage selesai).`
+          `Profil "${profile.username}" siap & tersinkron ke Cloud (${profile.completedStages.length}/5 Stage selesai).`
         );
       } else if (syncError) {
         setLoginMsg(`Profil dimuat lokal (Cloud sync error: ${syncError}).`);
@@ -556,8 +580,8 @@ export function TitleScreen({
                   MATERI RINGKAS PER STAGE
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Setiap stage memuat ringkasan materi yang menarik dan mudah dipahami—dimulai dari
-                  3 stage awal dan siap menampung beragam materi pembelajaran baru ke depannya.
+                  Setiap stage memuat ringkasan materi yang menarik dan mudah dipahami—kini hadir
+                  5 stage aktif (termasuk AI &amp; Cyber Security) dan terus berkembang.
                 </dd>
               </div>
               <div>
@@ -602,7 +626,7 @@ export function TitleScreen({
               <p className="mt-0.5 text-xs text-slate-600">
                 {student
                   ? 'Akun aktif — progres stage, senjata yang ditemukan, dan nilai soal akan otomatis tersimpan.'
-                  : 'Mode Tamu aktif: kamu bisa langsung bermain Stage 1 & Mode Latihan. Buat akun (Nama Lengkap & Kelas) jika ingin menyimpan progres, membuka Stage 2–3, dan mencatat skor untuk guru.'}
+                  : 'Mode Tamu aktif: kamu bisa langsung bermain Stage 1 & Mode Latihan. Buat akun (Nama Lengkap & Kelas) jika ingin menyimpan progres, membuka Stage 2–5, dan mencatat skor untuk guru.'}
               </p>
             </div>
 
@@ -610,7 +634,7 @@ export function TitleScreen({
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
                 <span>
                   Stage Selesai:{' '}
-                  <strong className="text-sky-700">{completedStages.length}/3</strong>
+                  <strong className="text-sky-700">{completedStages.length}/5</strong>
                 </span>
                 <span aria-hidden="true" className="text-slate-300">
                   ·
@@ -816,7 +840,7 @@ export function TitleScreen({
             })}
           </div>
 
-          {/* Stage 4–9 Coming Soon Roadmap Shelf */}
+          {/* Stage 6–9 Coming Soon Roadmap Shelf */}
           <div
             data-testid="coming-soon-stages"
             className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
@@ -824,7 +848,7 @@ export function TitleScreen({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                  Stage Lanjutan (Stage 4–9) · Slot Materi Berikutnya
+                  Stage Lanjutan (Stage 6–9) · Slot Materi Berikutnya
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-600">
                   Berbagai materi pembelajaran tambahan dan arena baru akan terus ditambahkan ke
@@ -832,7 +856,7 @@ export function TitleScreen({
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500 tabular-nums">
-                <Clock className="h-3.5 w-3.5" /> 6 Stage Segera Hadir
+                <Clock className="h-3.5 w-3.5" /> {COMING_SOON_STAGES.length} Stage Segera Hadir
               </span>
             </div>
 

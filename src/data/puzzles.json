@@ -1,9 +1,11 @@
 {
-  "_README": "=== RIFTBOUND: SLAYER CORPS — BANK SOAL PER STAGE (90 SOAL: 30 PER STAGE) ===",
+  "_README": "=== RIFTBOUND: SLAYER CORPS — BANK SOAL PER STAGE (150 SOAL: 30 PER STAGE) ===",
   "_THEMES": {
     "stage_1": "Berpikir Komputasional (s1_01 - s1_30)",
     "stage_2": "Gerbang Logika & Aljabar Boolean (s2_01 - s2_30)",
-    "stage_3": "Sistem Biner, Heksadesimal & Arsitektur Data (s3_01 - s3_30)"
+    "stage_3": "Sistem Biner, Heksadesimal & Arsitektur Data (s3_01 - s3_30)",
+    "stage_4": "Kecerdasan Artifisial / AI & Literasi LLM (s4_01 - s4_30)",
+    "stage_5": "Keamanan Siber / Cyber Security & Privasi Digital (s5_01 - s5_30)"
   },
   "questions": [
     {
@@ -1031,6 +1033,936 @@
       "options": ["Hijau murni", "Biru murni", "Merah murni", "Putih murni"],
       "correctIndex": 2,
       "explanation": "Format #RRGGBB: FF (255) pada saluran Merah, 00 pada Hijau dan Biru menghasilkan merah murni.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_01",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "Apa perbedaan utama antara program biasa (seperti kalkulator) dan AI berbasis Machine Learning?",
+      "options": [
+        "AI belajar menemukan pola dari banyak data contoh",
+        "AI selalu membutuhkan koneksi Wi-Fi agar menyala",
+        "Program biasa bisa berpikir sendiri tanpa aturan",
+        "AI tidak memerlukan data latih sama sekali"
+      ],
+      "correctIndex": 0,
+      "explanation": "Program biasa (Rule-Based) hanya menjalankan aturan kaku dari programmer, sedangkan Machine Learning belajar mengenali pola dari data contoh.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_02",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "Filter spam di Gmail dilatih menggunakan ribuan email yang sudah diberi label 'Spam' dan 'Bukan Spam'. Jenis pembelajaran AI ini adalah...",
+      "options": [
+        "Unsupervised Learning",
+        "Supervised Learning",
+        "Reinforcement Learning",
+        "Rule-Based Coding"
+      ],
+      "correctIndex": 1,
+      "explanation": "Supervised Learning melatih AI memakai data yang sudah memiliki label atau kunci jawaban seperti 'Spam' dan 'Bukan Spam'.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_03",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "FYP TikTok dan rekomendasi YouTube mengelompokkan video sesuai kemiripan minat penonton tanpa label manual tiap pengguna. Ini contoh penerapan...",
+      "options": [
+        "Unsupervised Learning",
+        "Kalkulator Statis",
+        "Compiler Bahasa",
+        "Enkripsi Simetris"
+      ],
+      "correctIndex": 0,
+      "explanation": "Unsupervised Learning menemukan pola dan mengelompokkan data (clustering) berdasarkan kemiripan tanpa diberi label kategori sebelumnya.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_04",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "Bot catur atau agen game yang belajar bermain dengan cara mencoba langkah, mendapat poin jika menang dan penalti jika kalah, menggunakan metode...",
+      "options": [
+        "Supervised Learning",
+        "Tokenization",
+        "Reinforcement Learning",
+        "Data Minimization"
+      ],
+      "correctIndex": 2,
+      "explanation": "Reinforcement Learning melatih agen lewat coba-coba menggunakan sistem hadiah (reward) dan hukuman (penalty).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_05",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "Saat AI chat (LLM) membaca kalimatmu, ia memecah teks menjadi potongan kecil mirip kata atau suku kata yang disebut...",
+      "options": ["Pixel", "Token", "Router", "Cookie"],
+      "correctIndex": 1,
+      "explanation": "LLM memecah teks input menjadi unit kecil bernama Token sebelum mengolahnya sebagai angka (embedding).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_06",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Konsep AI",
+      "question": "Cara utama AI chat seperti Gemini atau ChatGPT menyusun kalimat jawaban adalah dengan...",
+      "options": [
+        "Membaca pikiran pengguna secara langsung",
+        "Memprediksi token berikutnya yang paling masuk akal secara probabilitas",
+        "Menyalin seluruh isi buku paket secara utuh",
+        "Menanyakan jawaban ke admin manusia secara live"
+      ],
+      "correctIndex": 1,
+      "explanation": "LLM bekerja dengan memprediksi token berikutnya berdasarkan peluang tertinggi dari pola bahasa yang dipelajarinya saat pelatihan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_07",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Prompt Engineering",
+      "question": "Dalam rumus prompt R-C-T-C-F, menambahkan kalimat 'Kamu adalah guru Fisika SMA yang ramah' termasuk bagian...",
+      "options": ["Format", "Constraints", "Role", "Context Window"],
+      "correctIndex": 2,
+      "explanation": "Role (Peran) menentukan sudut pandang dan gaya komunikasi AI saat menjawab permintaanmu.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_08",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Prompt Engineering",
+      "question": "Mengapa prompt 'Buatin rangkuman sejarah' sering menghasilkan jawaban yang terlalu luas dan kurang cocok untuk tugasmu?",
+      "options": [
+        "Karena AI tidak mengerti bahasa Indonesia",
+        "Karena terlalu ambigu tanpa konteks kelas, topik spesifik, dan format",
+        "Karena ukuran hurufnya terlalu kecil",
+        "Karena AI hanya bisa menjawab soal matematika"
+      ],
+      "correctIndex": 1,
+      "explanation": "Prompt yang terlalu umum membuat AI menebak-nebak topik, tingkat kesulitan, dan panjang jawaban yang diinginkan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_09",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Etika & Cek Fakta AI",
+      "question": "AI chat menjawab pertanyaan makalahmu dengan judul buku dan nama pengarang yang rapi, tetapi buku itu ternyata tidak pernah ada. Fenomena ini disebut...",
+      "options": [
+        "AI Hallucination",
+        "Overclocking",
+        "Brute-Force",
+        "Compression"
+      ],
+      "correctIndex": 0,
+      "explanation": "AI Hallucination terjadi saat AI mengarang fakta, angka, atau referensi yang terdengar meyakinkan padahal keliru atau fiktif.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_10",
+      "stage": 4,
+      "difficulty": "easy",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Langkah pertama dalam metode cek fakta SIFT sebelum menyalin jawaban AI ke tugas sekolah adalah...",
+      "options": [
+        "Langsung kumpulkan ke guru agar cepat selesai",
+        "Stop (berhenti sejenak dan jangan langsung percaya)",
+        "Bagikan ke grup kelas supaya ramai",
+        "Naikkan Temperature AI menjadi maksimal"
+      ],
+      "correctIndex": 1,
+      "explanation": "Huruf S pada SIFT berarti Stop: berhenti sejenak untuk berpikir kritis sebelum menerima atau menyebarkan klaim AI.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_11",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Konsep AI",
+      "question": "Dalam obrolan sangat panjang dengan AI chat, instruksi yang kamu tulis di awal kadang mulai terlupa. Batas daya ingat sementara ini disebut...",
+      "options": [
+        "Context Window",
+        "Firewall Buffer",
+        "Hard Disk Sector",
+        "Pixel Ratio"
+      ],
+      "correctIndex": 0,
+      "explanation": "Context Window adalah kapasitas maksimum token (seperti luas meja belajar) yang dapat diingat AI dalam satu sesi obrolan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_12",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Konsep AI",
+      "question": "Kamu ingin memakai AI untuk meringkas rumus Fisika secara konsisten dan minim karangan bebas. Pengaturan Temperature yang paling tepat adalah...",
+      "options": [
+        "Nilai sangat tinggi (0.9 - 1.0)",
+        "Nilai rendah (0.0 - 0.2)",
+        "Selalu diubah acak tiap kalimat",
+        "Temperature tidak berpengaruh pada gaya jawaban"
+      ],
+      "correctIndex": 1,
+      "explanation": "Temperature rendah membuat AI selalu memilih kata dengan probabilitas tertinggi sehingga hasilnya lebih fokus, konsisten, dan faktual.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_13",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Konsep AI",
+      "question": "Kapan pengaturan Temperature tinggi (sekitar 0.8) justru bermanfaat saat memakai AI?",
+      "options": [
+        "Saat menghitung pajak atau laporan keuangan",
+        "Saat brainstorming ide cerita fiksi, puisi, atau judul kreatif",
+        "Saat menyalin kode program keamanan bank",
+        "Saat memeriksa nomor pasal undang-undang"
+      ],
+      "correctIndex": 1,
+      "explanation": "Temperature tinggi memberi peluang lebih besar bagi pilihan kata yang beragam, cocok untuk tugas kreatif seperti ide cerita atau puisi.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_14",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Prompt Engineering",
+      "question": "Kamu memberi AI 2 contoh soal pilihan ganda buatanmu dulu, lalu meminta AI membuat soal ke-3 dengan pola serupa. Teknik ini disebut...",
+      "options": [
+        "Zero-Shot Prompting",
+        "Few-Shot Prompting",
+        "Phishing Prompting",
+        "Brute-Force Prompting"
+      ],
+      "correctIndex": 1,
+      "explanation": "Few-Shot Prompting menyertakan beberapa contoh (biasanya 1–3) agar AI meniru format dan gaya yang kita inginkan secara akurat.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_15",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Prompt Engineering",
+      "question": "Untuk mengurangi kesalahan hitung AI pada soal cerita Matematika SMA, kalimat tambahan paling efektif dalam prompt adalah...",
+      "options": [
+        "Jawab secepat mungkin dalam satu angka saja",
+        "Jelaskan langkah pengerjaan secara bertahap sebelum menyimpulkan hasil akhir",
+        "Gunakan banyak emoji agar terlihat seru",
+        "Tulis jawaban tanpa memakai angka sama sekali"
+      ],
+      "correctIndex": 1,
+      "explanation": "Meminta penalaran bertahap (Chain-of-Thought / CoT) membantu AI memproses logika hitungan langkah demi langkah sehingga jauh lebih akurat.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_16",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Prompt Engineering",
+      "question": "Menulis langsung 'Apa fungsi mitokondria pada sel hewan?' tanpa memberikan contoh format sebelumnya termasuk teknik...",
+      "options": [
+        "Zero-Shot Prompting",
+        "Few-Shot Prompting",
+        "Reinforcement Learning",
+        "Supervised Training"
+      ],
+      "correctIndex": 0,
+      "explanation": "Zero-Shot Prompting adalah memberi instruksi langsung tanpa contoh pendukung—efektif untuk pertanyaan definisi sederhana.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_17",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Prompt Engineering",
+      "question": "Pada kerangka R-C-T-C-F, instruksi 'Maksimal 100 kata, jangan pakai istilah latin yang sulit, gunakan contoh olahraga' merupakan elemen...",
+      "options": ["Role", "Constraints", "Token", "Inference"],
+      "correctIndex": 1,
+      "explanation": "Constraints (Batasan) mengatur batas panjang, larangan tertentu, serta gaya bahasa agar jawaban AI sesuai kebutuhan pembaca.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_18",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Mengapa AI tetap bisa berhalusinasi meskipun bahasanya terlihat sangat sopan, rapi, dan meyakinkan?",
+      "options": [
+        "Karena AI sengaja ingin menipu siswa",
+        "Karena AI dioptimalkan menyusun teks yang terdengar alami, bukan memverifikasi fakta dunia nyata",
+        "Karena baterai HP pengguna hampir habis",
+        "Karena AI hanya membaca berita olahraga"
+      ],
+      "correctIndex": 1,
+      "explanation": "Model bahasa memprediksi kelanjutan kalimat paling wajar secara statistik; tanpa verifikasi sumber primer, kalimat yang mulus bisa berisi fakta palsu.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_19",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Sebuah AI pembuat gambar hampir selalu menggambar 'insinyur' sebagai pria saat diberi prompt netral. Masalah ini terutama disebabkan oleh...",
+      "options": [
+        "Layar monitor yang kurang terang",
+        "Algorithmic / Training Bias dari data latih internet yang tidak seimbang",
+        "Kurangnya kapasitas RAM di HP pengguna",
+        "Penggunaan format gambar PNG"
+      ],
+      "correctIndex": 1,
+      "explanation": "Bias AI muncul ketika data pelatihan lama tidak merata atau mengandung stereotip sehingga pola berat sebelah tersebut ikut ditiru model.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_20",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Dalam langkah 'Trace Claims' pada metode SIFT, apa yang sebaiknya kamu lakukan jika AI mengutip angka statistik dari BPS?",
+      "options": [
+        "Langsung menyalin angka tersebut karena namanya resmi",
+        "Mengecek langsung laporan asli di situs resmi BPS untuk memastikan angka dan tahunnya benar",
+        "Mengubah angkanya agar terlihat lebih bulat",
+        "Menanyakan ke AI apakah ia yakin dengan jawabannya"
+      ],
+      "correctIndex": 1,
+      "explanation": "Trace Claims berarti melacak klaim hingga ke sumber primer aslinya (seperti situs resmi BPS), karena menanyakan ulang ke AI tetap rawan halusinasi.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_21",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Konsep AI",
+      "question": "Pada jaringan saraf tiruan (Artificial Neural Network), angka yang terus disesuaikan selama proses latihan agar prediksi AI makin akurat disebut...",
+      "options": ["Weights (Bobot)", "Cookies", "Bookmarks", "Shortcuts"],
+      "correctIndex": 0,
+      "explanation": "Weights (bobot koneksi antar-neuron) diperbarui berulang kali saat training untuk memperkecil kesalahan prediksi AI.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_22",
+      "stage": 4,
+      "difficulty": "medium",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Manakah penggunaan AI yang paling etis dan efektif untuk membantu belajar menghadapi ujian SMA?",
+      "options": [
+        "Menyuruh AI mengerjakan seluruh esai lalu dikumpulkan tanpa dibaca",
+        "Meminta AI menjelaskan konsep sulit dengan contoh sehari-hari lalu membuatkan kuis latihan mandiri",
+        "Menggunakan AI secara diam-diam saat ujian tertutup berlangsung",
+        "Memasukkan data pribadi teman sekelas ke prompt publik"
+      ],
+      "correctIndex": 1,
+      "explanation": "AI paling bermanfaat sebagai tutor pribadi yang membantu memahami konsep dan berlatih soal—bukan pengganti proses berpikir atau alat curang.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_23",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Konsep AI",
+      "question": "Apa perbedaan utama antara tahap Training (pelatihan) dan Inference (penggunaan) pada sebuah model AI?",
+      "options": [
+        "Training melatih bobot model dari jutaan data, sedangkan Inference memakai model terlatih untuk menjawab input baru",
+        "Training berjalan di HP siswa, sedangkan Inference hanya dilakukan sekali setahun",
+        "Training tidak butuh data, sedangkan Inference mengubah seluruh bobot model setiap detik",
+        "Keduanya adalah istilah lain untuk mengetik prompt"
+      ],
+      "correctIndex": 0,
+      "explanation": "Training adalah fase belajar membangun pola/bobot dari dataset besar; Inference adalah fase saat pengguna mengirim prompt dan model menghasilkan jawaban.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_24",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Prompt Engineering",
+      "question": "Mengapa memberi batasan 'Jika informasi tidak ada di teks referensi yang saya tempel, jawab: Data tidak tersedia' sangat berguna?",
+      "options": [
+        "Membuat teks jawaban jadi jauh lebih panjang",
+        "Menekan risiko halusinasi karena AI diarahkan berpegang pada teks sumber (grounding)",
+        "Mempercepat kecepatan internet di sekolah",
+        "Mengubah model AI menjadi program kalkulator"
+      ],
+      "correctIndex": 1,
+      "explanation": "Teknik Grounding + instruksi menolak menebak membatasi AI agar hanya merujuk pada bahan terverifikasi yang diberikan pengguna.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_25",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Prompt Engineering",
+      "question": "Menggunakan pemisah (delimiter) seperti tanda kutip tiga (\"\"\") atau tag <teks>...</teks> di dalam prompt bertujuan untuk...",
+      "options": [
+        "Menghias prompt agar lebih estetik",
+        "Memisahkan secara tegas mana instruksi pengguna dan mana teks bahan yang harus diolah",
+        "Menambah biaya kuota data internet",
+        "Menghapus seluruh huruf kapital pada teks"
+      ],
+      "correctIndex": 1,
+      "explanation": "Delimiter membantu LLM membedakan instruksi utama dari data mentah, mengurangi salah tafsir maupun risiko prompt injection.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_26",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Seorang siswa meminta AI merangkum berita baru hari ini, tetapi AI menjawab berdasarkan informasi dua tahun lalu tanpa mengakses internet. Keterbatasan ini disebut...",
+      "options": [
+        "Knowledge Cutoff (batas waktu data latih)",
+        "Password Entropy",
+        "SQL Injection",
+        "Screen Burn-in"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tanpa fitur pencarian web (grounding), pengetahuan dasar LLM berhenti pada tanggal batas data latihnya (Knowledge Cutoff).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_27",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Konsep AI",
+      "question": "Tahap RLHF (Reinforcement Learning from Human Feedback) pada AI chat modern dilakukan untuk...",
+      "options": [
+        "Menghapus seluruh kemampuan bahasa Inggris model",
+        "Menyelaraskan jawaban AI agar lebih membantu, jujur, dan aman mengikuti penilaian manusia",
+        "Mengganti sistem operasi komputer pengguna",
+        "Memperbesar ukuran resolusi foto"
+      ],
+      "correctIndex": 1,
+      "explanation": "RLHF menggunakan umpan balik penilai manusia untuk melatih model agar memberi respons yang bermanfaat, sopan, dan menghindari konten berbahaya.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_28",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Saat menyusun prompt untuk merapikan catatan rapat OSIS, data mana yang SEBAIKNYA dihapus sebelum ditempel ke layanan AI publik?",
+      "options": [
+        "Judul agenda rapat lomba 17 Agustus",
+        "Daftar nomor HP, alamat rumah, dan NIK pribadi seluruh anggota OSIS",
+        "Rencana susunan acara pentas seni",
+        "Daftar perlengkapan panggung yang dibutuhkan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Data pribadi sensitif (PII) seperti NIK, nomor HP, dan alamat rumah tidak boleh dimasukkan ke layanan AI publik demi menjaga privasi.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_29",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Prompt Engineering",
+      "question": "Bandingkan dua prompt untuk kelas 11: (A) 'Jelaskan fotosintesis.' vs (B) 'Sebagai guru Biologi SMA, jelaskan tahap reaksi terang dan gelap fotosintesis dalam tabel perbandingan 2 kolom dengan bahasa sederhana.' Mengapa (B) lebih unggul?",
+      "options": [
+        "Karena (B) lebih panjang tanpa arah yang jelas",
+        "Karena (B) menyertakan Role, fokus sub-topik spesifik, format tabel, dan tingkat bahasa sasaran",
+        "Karena (B) hanya bisa dijawab oleh manusia",
+        "Karena (A) melanggar aturan hak cipta"
+      ],
+      "correctIndex": 1,
+      "explanation": "Prompt (B) menerapkan elemen R-C-T-C-F secara terarah sehingga hasilnya langsung terstruktur dan sesuai kebutuhan belajar kelas 11.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s4_30",
+      "stage": 4,
+      "difficulty": "hard",
+      "category": "Etika & Cek Fakta AI",
+      "question": "Sebuah artikel buatan AI menyebut 'Menurut UU No. 99 Tahun 2029, semua pelajar wajib memakai tablet.' Cara audit paling tepat terhadap klaim ini adalah...",
+      "options": [
+        "Mempercayainya karena ada nomor undang-undangnya",
+        "Menandai sebagai indikasi kuat halusinasi lalu memverifikasi di portal peraturan resmi pemerintah (JDIH)",
+        "Menyalinnya ke slide presentasi sambil mengganti angkanya",
+        "Bertanya ke kolom komentar media sosial"
+      ],
+      "correctIndex": 1,
+      "explanation": "Nomor regulasi yang tampak resmi sering menjadi contoh klasik halusinasi AI dan wajib diverifikasi pada sumber hukum primer seperti JDIH.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_01",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Password & 2FA",
+      "question": "Manakah contoh kata sandi yang PALING kuat sekaligus mudah diingat menggunakan teknik Passphrase?",
+      "options": [
+        "12345678",
+        "andi2009",
+        "Kucing!Biru-Makan9Nanas",
+        "qwertyuiop"
+      ],
+      "correctIndex": 2,
+      "explanation": "Passphrase menggabungkan beberapa kata acak panjang dengan huruf besar, kecil, angka, dan simbol sehingga memiliki entropi sangat tinggi.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_02",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Password & 2FA",
+      "question": "Mengapa kita sangat disarankan mengaktifkan 2FA (Autentikasi Dua Faktor) pada akun email dan media sosial?",
+      "options": [
+        "Agar kuota internet menjadi lebih hemat",
+        "Karena meski pencuri tahu password-mu, mereka tetap butuh kunci kedua untuk masuk",
+        "Agar kita tidak perlu lagi mengingat username",
+        "Supaya tampilan profil berubah warna"
+      ],
+      "correctIndex": 1,
+      "explanation": "2FA menambahkan lapisan verifikasi kedua (seperti kode aplikasi authenticator atau sidik jari) sehingga password bocor saja tidak cukup untuk membobol akun.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_03",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Kamu menerima pesan WhatsApp dari nomor tak dikenal bertuliskan 'Foto paket kiriman Anda' dengan lampiran file bernama Resi_Paket.apk. Tindakan paling aman adalah...",
+      "options": [
+        "Langsung unduh dan instal untuk melihat isi paket",
+        "Abaikan, jangan klik atau instal file .apk, lalu blokir nomor pengirim",
+        "Teruskan file tersebut ke grup keluarga agar dicek bersama",
+        "Balas pesan dengan mengirimkan alamat rumah lengkap"
+      ],
+      "correctIndex": 1,
+      "explanation": "Modus file .apk lewat WhatsApp adalah serangan Smishing/Malware yang dapat mencuri SMS OTP dan data perbankan jika diinstal.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_04",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Seseorang menelepon mengaku petugas bank dan meminta kode OTP 6 digit yang baru masuk ke SMS-mu agar akun tidak diblokir. Sikap yang benar adalah...",
+      "options": [
+        "Segera sebutkan kode OTP agar akun tidak terblokir",
+        "Tolak tegas dan tutup telepon karena pihak resmi tidak pernah meminta kode OTP",
+        "Minta penelpon menunggu lalu kirim foto KTP",
+        "Sebutkan 3 angka pertama saja sebagai kompromi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Ini adalah serangan Vishing (Voice Phishing). Kode OTP bersifat rahasia pribadi dan tidak pernah diminta oleh pihak bank atau aplikasi resmi.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_05",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Privasi & Jejak Digital",
+      "question": "Komentar yang sengaja kamu tulis di kolom TikTok dan foto yang kamu unggah di Instagram termasuk jenis jejak digital...",
+      "options": [
+        "Jejak Digital Aktif",
+        "Jejak Digital Pasif",
+        "Enkripsi End-to-End",
+        "Two-Factor Token"
+      ],
+      "correctIndex": 0,
+      "explanation": "Jejak Digital Aktif adalah data yang secara sadar dan sengaja dibagikan pengguna di internet seperti unggahan, komentar, dan formulir.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_06",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Privasi & Jejak Digital",
+      "question": "Manakah contoh informasi pribadi sensitif (PII) yang TIDAK boleh diunggah sembarangan ke story media sosial publik?",
+      "options": [
+        "Foto makanan siang tanpa lokasi",
+        "Foto kartu pelajar/KTP, NIK, dan tiket konser dengan barcode terlihat jelas",
+        "Review buku fiksi favorit",
+        "Skor permainan game offline"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kartu identitas, NIK, dan barcode tiket adalah data sensitif yang dapat disalahgunakan untuk pencurian identitas atau penipuan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_07",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Privasi & Jejak Digital",
+      "question": "Tindakan sengaja menyebarkan alamat rumah, nomor HP, atau identitas pribadi seseorang ke publik untuk mengintimidasi disebut...",
+      "options": ["Doxxing", "Caching", "Debugging", "Streaming"],
+      "correctIndex": 0,
+      "explanation": "Doxxing adalah penyebaran informasi pribadi seseorang tanpa izin ke ruang publik guna menyerang atau mengancam korban.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_08",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Password & 2FA",
+      "question": "Mengapa berbahaya memakai satu password yang sama untuk akun game, email utama, dan aplikasi belanja online?",
+      "options": [
+        "Karena HP jadi lebih cepat panas",
+        "Jika satu situs bocor, peretas dapat memakai password itu untuk membobol akun lainnya",
+        "Karena browser melarang password yang sama",
+        "Karena kecepatan login akan melambat"
+      ],
+      "correctIndex": 1,
+      "explanation": "Serangan Credential Stuffing memanfaatkan kebiasaan memakai satu password di banyak situs untuk mengambil alih akun penting lainnya.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_09",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Kalimat 'AKUN ANDA AKAN DIHAPUS DALAM 5 MENIT! KLIK SEKARANG!' pada email mencurigakan memanfaatkan trik psikologis...",
+      "options": [
+        "Rasa panik dan urgensi palsu (Social Engineering)",
+        "Pembaruan sistem resmi",
+        "Enkripsi otomatis",
+        "Backup data berkala"
+      ],
+      "correctIndex": 0,
+      "explanation": "Rekayasa sosial (Social Engineering) memicu rasa panik atau takut agar korban bertindak terburu-buru tanpa sempat mengecek keaslian pesan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_10",
+      "stage": 5,
+      "difficulty": "easy",
+      "category": "Privasi & Jejak Digital",
+      "question": "Jika kamu atau temanmu mengalami cyberbullying di media sosial, langkah pertama yang tepat selain tetap tenang adalah...",
+      "options": [
+        "Membalas dengan kata-kata yang lebih kasar",
+        "Simpan bukti screenshot lengkap, blokir/laporkan pelaku, dan beri tahu orang dewasa tepercaya",
+        "Menghapus akun tanpa menyimpan bukti sama sekali",
+        "Menyebarkan alamat rumah pelaku sebagai balasan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Langkah 4T (Tenang, Tangkap bukti screenshot, Tutup akses/Block & Report, Teruskan ke orang tua/guru BK) melindungi korban sekaligus menjaga bukti.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_11",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Password & 2FA",
+      "question": "Dalam rumus Password Entropy H = L × log2(N), faktor apa saja yang memperbesar nilai bit keamanan sebuah password?",
+      "options": [
+        "Hanya ukuran font yang dipakai di layar",
+        "Panjang karakter (L) dan keragaman jenis karakter yang dipakai (N)",
+        "Jumlah spasi di nama pengguna",
+        "Jenis merek HP yang digunakan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Semakin panjang password (L) dan semakin luas pilihan karakter seperti huruf kecil, besar, angka, serta simbol (N), makin tinggi entropinya.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_12",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Password & 2FA",
+      "question": "Bagaimana cara website yang aman menyimpan password pengguna di dalam database mereka?",
+      "options": [
+        "Disimpan sebagai teks biasa agar admin mudah membacanya",
+        "Diubah satu arah dengan Cryptographic Hashing ditambah Salt acak",
+        "Ditulis ke dalam file catatan teks publik",
+        "Dikirim ulang ke email pengguna setiap bulan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Hashing + Salt mengubah password satu arah menjadi sidik jari acak (seperti buah diblender jadi jus) sehingga tidak bisa dikembalikan ke sandi asli jika database bocor.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_13",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Password & 2FA",
+      "question": "Mengapa Aplikasi Authenticator (TOTP) umumnya lebih aman dibanding menerima kode 2FA lewat SMS OTP biasa?",
+      "options": [
+        "Karena kode SMS lebih panjang dari 10 digit",
+        "Karena SMS rawan dibajak lewat SIM Swapping atau malware pembaca SMS, sedangkan TOTP dibuat lokal di perangkat",
+        "Karena Aplikasi Authenticator tidak membutuhkan password sama sekali",
+        "Karena SMS tidak bisa masuk di malam hari"
+      ],
+      "correctIndex": 1,
+      "explanation": "TOTP menghasilkan kode 6 digit lokal yang berganti tiap 30 detik tanpa melewati jaringan seluler, sehingga kebal terhadap serangan SIM Swapping.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_14",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Perhatikan tautan berikut: https://login-bankresmi.hadiah-kilat.xyz/verifikasi. Siapa sebenarnya pemilik domain situs tersebut?",
+      "options": [
+        "bankresmi",
+        "hadiah-kilat.xyz",
+        "login-bankresmi",
+        "verifikasi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Domain utama selalu berada tepat di sebelah kiri ekstensi (.xyz/.com). 'login-bankresmi' hanyalah subdomain buatan penipu (Subdomain Spoofing).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_15",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Benarkah situs web yang memiliki ikon gembok HTTPS pasti 100% asli dan bebas dari penipuan phishing?",
+      "options": [
+        "Benar, karena gembok HTTPS hanya diberikan ke situs pemerintah",
+        "Salah, HTTPS hanya mengenkripsi koneksi perjalanan data, penipu pun bisa memasang HTTPS di situs palsu",
+        "Benar, asal warnanya hijau di browser",
+        "Salah, karena HTTPS berarti koneksi tidak terenkripsi"
+      ],
+      "correctIndex": 1,
+      "explanation": "HTTPS/TLS melindungi data agar tidak diintip di tengah jalan, tetapi tidak menjamin pemilik situs tersebut jujur—tetap wajib periksa nama domainnya!",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_16",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Penipu mendaftarkan alamat 'g00gle-support.com' (angka nol menggantikan huruf o) agar terlihat mirip situs asli. Teknik ini disebut...",
+      "options": [
+        "Typosquatting / Lookalike Domain",
+        "Data Compression",
+        "Load Balancing",
+        "Cloud Syncing"
+      ],
+      "correctIndex": 0,
+      "explanation": "Typosquatting memanfaatkan salah ketik atau kemiripan huruf/angka (0 vs o, l vs I) untuk mengecoh mata korban agar login di situs tiruan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_17",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Privasi & Jejak Digital",
+      "question": "Setelah kamu mencari sepatu lari di satu toko online, iklan sepatu tiba-tiba muncul di berbagai website lain. Ini adalah contoh jejak digital pasif melalui...",
+      "options": [
+        "Tracking Cookies",
+        "Komentar publik yang kamu ketik",
+        "Virus perusak layar",
+        "Sinyal Bluetooth speaker"
+      ],
+      "correctIndex": 0,
+      "explanation": "Tracking Cookies pihak ketiga merekam riwayat kunjungan situs secara otomatis (jejak pasif) untuk menargetkan iklan sesuai minatmu.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_18",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Privasi & Jejak Digital",
+      "question": "Foto asli yang langsung dikirim sebagai dokumen dari kamera HP dapat menyimpan informasi tersembunyi seperti jam foto, tipe HP, hingga koordinat GPS rumah. Data tersembunyi ini disebut...",
+      "options": [
+        "Metadata EXIF",
+        "Bitwise XOR",
+        "Prompt Token",
+        "Firewall Log"
+      ],
+      "correctIndex": 0,
+      "explanation": "Metadata EXIF tertanam di file foto digital. Mengirim file foto asli tanpa mematikan geotagging berisiko membocorkan lokasi rumah atau sekolah.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_19",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Privasi & Jejak Digital",
+      "question": "Sebuah aplikasi kalkulator gratis meminta izin akses Kontak, Mikrofon, dan Lokasi GPS sepanjang waktu. Prinsip keamanan apa yang dilanggar aplikasi ini?",
+      "options": [
+        "Least Privilege (hak akses seminimal mungkin sesuai fungsi)",
+        "Chain-of-Thought",
+        "Bubble Sort",
+        "Moore's Law"
+      ],
+      "correctIndex": 0,
+      "explanation": "Prinsip Least Privilege menyatakan aplikasi hanya boleh meminta izin yang benar-benar diperlukan untuk fungsinya—kalkulator tidak butuh akses Kontak maupun GPS.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_20",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Password & 2FA",
+      "question": "Dalam autentikasi multi-faktor (MFA), tiga kategori faktor verifikasi utama adalah...",
+      "options": [
+        "Nama depan, nama belakang, dan tanggal lahir",
+        "Sesuatu yang kamu tahu (Knowledge), miliki (Possession), dan melekat pada dirimu (Inherence)",
+        "Warna favorit, lagu favorit, dan nama hewan peliharaan",
+        "Wi-Fi rumah, paket data, dan Bluetooth"
+      ],
+      "correctIndex": 1,
+      "explanation": "MFA memadukan minimal dua kategori berbeda: Knowledge (password/PIN), Possession (HP/kunci fisik), dan Inherence (sidik jari/wajah).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_21",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Penipu menempelkan stiker QR Code palsu menimpa QR pembayaran atau formulir di tempat umum agar korban diarahkan ke situs pencuri akun. Serangan ini dikenal sebagai...",
+      "options": ["Quishing (QR Phishing)", "Caching", "Patching", "Mining"],
+      "correctIndex": 0,
+      "explanation": "Quishing memanfaatkan QR Code palsu untuk menyembunyikan URL phishing. Selalu periksa pratinjau alamat URL sebelum membuka hasil pindaian QR.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_22",
+      "stage": 5,
+      "difficulty": "medium",
+      "category": "Privasi & Jejak Digital",
+      "question": "Di Indonesia, perlindungan hak warga atas data pribadinya dari penyalahgunaan atau kebocoran diatur secara khusus dalam...",
+      "options": [
+        "UU Pelindungan Data Pribadi (UU PDP No. 27 Tahun 2022)",
+        "Aturan Lalu Lintas Jalan Raya",
+        "Pedoman Tata Surya",
+        "Standar Warna RGB"
+      ],
+      "correctIndex": 0,
+      "explanation": "UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) mengatur kewajiban pengelola data dan hak pemilik data di Indonesia.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_23",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Password & 2FA",
+      "question": "Berapa kira-kira Password Entropy dari PIN 4 angka (0–9, jadi N = 10, L = 4), dan mengapa sangat mudah ditebak komputer?",
+      "options": [
+        "Sekitar 13,3 bit (hanya 10.000 kombinasi) — komputer dapat mencobanya dalam hitungan milidetik",
+        "Sekitar 128 bit — butuh jutaan tahun untuk ditebak",
+        "Sekitar 80 bit — setara kunci enkripsi bank",
+        "Sekitar 256 bit — mustahil dibobol secara brute-force"
+      ],
+      "correctIndex": 0,
+      "explanation": "H = 4 × log2(10) ≈ 13,3 bit (10^4 = 10.000 kemungkinan). Tanpa batas percobaan, komputer modern menebaknya seketika.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_24",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Password & 2FA",
+      "question": "Mengapa 'Salt' acak yang berbeda-beda untuk tiap pengguna sangat penting ditambahkan sebelum melakukan Hashing password?",
+      "options": [
+        "Agar password tampil berwarna di layar login",
+        "Agar dua pengguna dengan password sama menghasilkan hash berbeda dan mencegah serangan tabel siap pakai (Rainbow Table)",
+        "Agar admin dapat membalikkan hash menjadi teks asli",
+        "Agar password otomatis terkirim lewat SMS"
+      ],
+      "correctIndex": 1,
+      "explanation": "Salt unik membuat hash dua password identik menjadi benar-benar berbeda, melumpuhkan tabel hash prahitung (Rainbow Table).",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_25",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Password & 2FA",
+      "question": "Mengapa metode autentikasi Passkey / FIDO2 dianggap tahan terhadap situs phishing (phishing-resistant) dibanding kode OTP 6 digit?",
+      "options": [
+        "Karena Passkey dikirimkan lewat pos surat fisik",
+        "Karena verifikasi kriptografi Passkey terikat ketat pada nama domain asli, sehingga perangkat menolak menandatangani login di domain palsu",
+        "Karena Passkey memakai password 4 angka sederhana",
+        "Karena Passkey mematikan koneksi HTTPS"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kode OTP 6 digit masih bisa diketik korban di web phishing, sedangkan Passkey/FIDO2 secara otomatis mengecek domain kriptografis dan menolak situs tiruan.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_26",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Email mengaku dari 'Panitia Beasiswa SMA' memakai nama tampilan resmi, tetapi saat header dicek alamat pengirimnya adalah panitia.beasiswa@freemail-promo.biz dan Reply-To berbeda. Ini adalah ciri kuat...",
+      "options": [
+        "Spear Phishing dengan pemalsuan identitas pengirim (Sender Mismatch)",
+        "Enkripsi end-to-end resmi",
+        "Verifikasi SPF/DKIM yang sukses",
+        "Pembaruan rutin kurikulum"
+      ],
+      "correctIndex": 0,
+      "explanation": "Spear Phishing menargetkan kelompok spesifik (misal pelajar) dengan umpan relevan; ketidaksesuaian alamat pengirim asli dan Reply-To adalah indikator utamanya.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_27",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Privasi & Jejak Digital",
+      "question": "Meskipun kamu sudah menghapus cookies, beberapa situs tetap bisa mengenali perangkatmu dari kombinasi ukuran layar, daftar font, zona waktu, dan jenis GPU. Teknik pelacakan pasif ini disebut...",
+      "options": [
+        "Browser Fingerprinting",
+        "Password Salting",
+        "Two-Factor Auth",
+        "Zero-Shot Prompting"
+      ],
+      "correctIndex": 0,
+      "explanation": "Browser Fingerprinting menyusun profil unik perangkat dari puluhan karakteristik teknis browser tanpa memerlukan file cookie.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_28",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Privasi & Jejak Digital",
+      "question": "Mengapa mengunggah foto selfie seragam sekolah sambil menandai lokasi kafe secara real-time berisiko bagi keamanan fisik pelajar?",
+      "options": [
+        "Karena kualitas foto akan turun otomatis",
+        "Karena menggabungkan identitas sekolah dan posisi waktu nyata memudahkan penguntitan (stalking) atau rekayasa sosial",
+        "Karena melanggar batas karakter caption",
+        "Karena menghabiskan memori penyimpanan awan"
+      ],
+      "correctIndex": 1,
+      "explanation": "Informasi yang terlihat sepele bila digabungkan (nama sekolah + lokasi saat ini + kebiasaan harian) membuka celah stalking maupun penipuan ke keluarga.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_29",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Password & 2FA",
+      "question": "Apa tujuan utama memakai Password Manager (seperti Bitwarden atau pengelola sandi bawaan tepercaya)?",
+      "options": [
+        "Agar semua situs memakai satu password yang pendek dan sama",
+        "Menyimpan dan menghasilkan password panjang serta unik untuk setiap akun secara terenkripsi tanpa harus menghafal semuanya",
+        "Membagikan seluruh sandi kita secara publik di internet",
+        "Menghapus kebutuhan memakai 2FA di akun penting"
+      ],
+      "correctIndex": 1,
+      "explanation": "Password Manager memungkinkan kita memiliki kata sandi panjang dan berbeda di tiap situs sambil cukup mengingat satu Master Passphrase yang kuat + 2FA.",
+      "usedIn": ["chest", "shrine", "terminal", "merchant"]
+    },
+    {
+      "id": "s5_30",
+      "stage": 5,
+      "difficulty": "hard",
+      "category": "Phishing & Rekayasa Sosial",
+      "question": "Temanmu mengirim chat singkat 'Bro pinjam 300 ribu dulu darurat, transfer ke rekening atas nama orang lain ya'. Langkah verifikasi paling tepat adalah...",
+      "options": [
+        "Langsung transfer cepat karena kasihan",
+        "Hubungi teman lewat panggilan suara/video atau ketemu langsung (verifikasi jalur terpisah) untuk memastikan akunnya tidak dibajak",
+        "Balas chat menanyakan apakah akunnya sedang diretas",
+        "Kirim foto kartu ATM agar ia bisa menarik sendiri"
+      ],
+      "correctIndex": 1,
+      "explanation": "Verifikasi Out-of-Band (menghubungi lewat jalur berbeda seperti telepon langsung) mencegah kerugian jika akun WhatsApp/DM teman sedang dibajak penipu.",
       "usedIn": ["chest", "shrine", "terminal", "merchant"]
     }
   ]

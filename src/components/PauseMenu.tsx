@@ -38,16 +38,35 @@ const MODE_OPTIONS: Array<{
   label: string;
   icon: 'stage' | 'survival' | 'defense';
 }> = [
-  { key: 'stage_1', label: 'Stage 1 (Komputasi 1)', icon: 'stage' },
-  { key: 'stage_2', label: 'Stage 2 (Komputasi 2)', icon: 'stage' },
-  { key: 'stage_3', label: 'Stage 3 (Logika 1)', icon: 'stage' },
+  { key: 'stage_1', label: 'Stage 1 (Komp. 1)', icon: 'stage' },
+  { key: 'stage_2', label: 'Stage 2 (Komp. 2)', icon: 'stage' },
+  { key: 'stage_3', label: 'Stage 3 (Logika)', icon: 'stage' },
+  { key: 'stage_4', label: 'Stage 4 (AI)', icon: 'stage' },
+  { key: 'stage_5', label: 'Stage 5 (Cyber)', icon: 'stage' },
   { key: 'survival', label: 'Survival 45s', icon: 'survival' },
   { key: 'defense', label: 'Hold The Fort', icon: 'defense' },
 ];
 
 function canOpenMode(key: PlayableModeKey, completedStages: StageKey[]): boolean {
   if (key === 'stage_2') return completedStages.includes('stage_1');
-  if (key === 'stage_3') return completedStages.includes('stage_1') && completedStages.includes('stage_2');
+  if (key === 'stage_3') {
+    return completedStages.includes('stage_1') && completedStages.includes('stage_2');
+  }
+  if (key === 'stage_4') {
+    return (
+      completedStages.includes('stage_1') &&
+      completedStages.includes('stage_2') &&
+      completedStages.includes('stage_3')
+    );
+  }
+  if (key === 'stage_5') {
+    return (
+      completedStages.includes('stage_1') &&
+      completedStages.includes('stage_2') &&
+      completedStages.includes('stage_3') &&
+      completedStages.includes('stage_4')
+    );
+  }
   return true;
 }
 
@@ -160,7 +179,11 @@ export function PauseMenu({
             {MODE_OPTIONS.map((opt) => {
               const unlocked = canOpenMode(opt.key, completedStages);
               const cleared =
-                (opt.key === 'stage_1' || opt.key === 'stage_2' || opt.key === 'stage_3') &&
+                (opt.key === 'stage_1' ||
+                  opt.key === 'stage_2' ||
+                  opt.key === 'stage_3' ||
+                  opt.key === 'stage_4' ||
+                  opt.key === 'stage_5') &&
                 completedStages.includes(opt.key);
 
               return (

@@ -80,9 +80,10 @@ export function WorldLorePage({
             diterjunkan ke permukaan lewat <strong className="text-slate-900">Drop Pod</strong>,
             lalu memilih kabur ke darat untuk menelusuri <strong className="text-slate-900">Mulut Goa</strong> di
             akhir Stage 1 dan turun menembus terowongan bawah tanah hingga Stage 9. Saat ini{' '}
-            <strong className="text-slate-900">Stage 1–3</strong> sudah dapat dimainkan beserta
-            materi Informatika-nya, sementara <strong className="text-slate-900">Stage 4–9</strong>{' '}
-            memetakan lanjutan strata cerita untuk materi berikutnya.
+            <strong className="text-slate-900">Stage 1–5</strong> sudah dapat dimainkan beserta
+            materi pembelajarannya (termasuk AI &amp; Cyber Security), sementara{' '}
+            <strong className="text-slate-900">Stage 6–9</strong> memetakan lanjutan strata cerita
+            untuk materi berikutnya.
           </p>
         </section>
 

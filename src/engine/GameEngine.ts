@@ -12,6 +12,7 @@ import type {
   PuzzleTrigger,
   SavedGearState,
   StageKey,
+  StageNumber,
   StyleRank,
   WaveConfig,
   WeaponInstance,
@@ -231,7 +232,7 @@ const GEAR_STORAGE_KEY = 'riftbound_gear_save_v1';
 
 export interface HudSnapshot {
   mode: GameMode;
-  stageNumber: 1 | 2 | 3;
+  stageNumber: StageNumber;
   themeTopic: string;
   segmentName: string;
   areaName: string;
@@ -599,7 +600,11 @@ export class GameEngine {
 
     const prevHp = this.player?.state.hp ?? 150;
     const prevEnergy = this.player?.state.energy ?? 100;
-    const isCarryOverStage = modeKey === 'stage_2' || modeKey === 'stage_3';
+    const isCarryOverStage =
+      modeKey === 'stage_2' ||
+      modeKey === 'stage_3' ||
+      modeKey === 'stage_4' ||
+      modeKey === 'stage_5';
     let checkpointVitals: { hp?: number; energy?: number } | null = null;
 
     if (!keepGear) {
@@ -3823,7 +3828,7 @@ export class GameEngine {
       if (item.data.kind === 'chest') {
         const penalty = Math.max(5, Math.round(this.player.state.maxHp * 0.1));
         this._damagePlayer(penalty);
-        this.onToast?.(`Mana Feedback! -${penalty} HP. Coba dekripsi lagi.`);
+        this.onToast?.(`Mana Feedback! -${penalty} HP. Soal chest berganti — coba lagi!`);
       } else if (item.data.kind === 'terminal') {
         item.data.cooldownTimer = 10;
         this.onToast?.('Dekripsi gagal! Terminal cooldown 10 detik.');

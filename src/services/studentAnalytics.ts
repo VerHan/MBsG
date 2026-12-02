@@ -54,9 +54,19 @@ const STAGE_META: Record<
     title: 'Stage 3',
     topic: 'Gerbang Logika & Boolean Bag. 1',
   },
+  stage_4: {
+    short: 'S4',
+    title: 'Stage 4',
+    topic: 'Kecerdasan Artifisial (AI)',
+  },
+  stage_5: {
+    short: 'S5',
+    title: 'Stage 5',
+    topic: 'Keamanan Siber (Cyber Security)',
+  },
 };
 
-const STAGE_KEYS_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
+const STAGE_KEYS_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5'];
 
 export function computeStudentScore(student: StudentProgress): number {
   const puzzlePoints = (student.puzzlesCorrect ?? 0) * 100;
@@ -83,12 +93,14 @@ function inferStageFromQuestionId(questionId: string): StageKey | null {
   if (lower.startsWith('s1_')) return 'stage_1';
   if (lower.startsWith('s2_')) return 'stage_2';
   if (lower.startsWith('s3_')) return 'stage_3';
+  if (lower.startsWith('s4_')) return 'stage_4';
+  if (lower.startsWith('s5_')) return 'stage_5';
   return null;
 }
 
 /**
  * Computes per-stage chest percentage grade (0–100%), chest counts, and kills
- * for Stage 1, Stage 2, and Stage 3. Falls back cleanly for legacy student records
+ * for Stage 1 through Stage 5. Falls back cleanly for legacy student records
  * that were saved before `stageStats` existed.
  */
 export function getStudentStageBreakdown(student: StudentProgress): StageGradeBreakdown[] {
@@ -101,6 +113,8 @@ export function getStudentStageBreakdown(student: StudentProgress): StageGradeBr
     stage_1: { attempted: 0, correct: 0 },
     stage_2: { attempted: 0, correct: 0 },
     stage_3: { attempted: 0, correct: 0 },
+    stage_4: { attempted: 0, correct: 0 },
+    stage_5: { attempted: 0, correct: 0 },
   };
   if (!hasAnyStoredStats && Array.isArray(student.recentAnswers) && student.recentAnswers.length > 0) {
     for (const log of student.recentAnswers) {
@@ -158,14 +172,20 @@ export function getStudentStageBreakdown(student: StudentProgress): StageGradeBr
 
 export function getStageProgressLabel(student: StudentProgress): string {
   const completed = student.completedStages ?? [];
-  if (completed.length >= 3) {
-    return 'Tuntas 3/3 Stage';
+  if (completed.length >= 5) {
+    return 'Tuntas 5/5 Stage';
+  }
+  if (completed.length === 4) {
+    return 'Stage 4/5 · Lanjut Stage 5 (Cyber Security)';
+  }
+  if (completed.length === 3) {
+    return 'Stage 3/5 · Lanjut Stage 4 (AI)';
   }
   if (completed.length === 2) {
-    return 'Stage 2/3 · Lanjut Stage 3 (Logika)';
+    return 'Stage 2/5 · Lanjut Stage 3 (Logika)';
   }
   if (completed.length === 1) {
-    return 'Stage 1/3 · Lanjut Stage 2 (Komputasi 2)';
+    return 'Stage 1/5 · Lanjut Stage 2 (Komputasi 2)';
   }
   if ((student.puzzlesAttempted ?? 0) > 0 || (student.totalKills ?? 0) > 0) {
     return `${STAGE_META.stage_1.title} · ${STAGE_META.stage_1.topic}`;
@@ -180,7 +200,7 @@ export function buildRiftboundGameRecord(student: StudentProgress): GameProgress
     subject: 'Informatika',
     score: computeStudentScore(student),
     stagesCompleted: student.completedStages?.length ?? 0,
-    totalStages: 3,
+    totalStages: 5,
     puzzlesCorrect: student.puzzlesCorrect ?? 0,
     puzzlesAttempted: student.puzzlesAttempted ?? 0,
     lastStageLabel: getStageProgressLabel(student),
@@ -307,6 +327,12 @@ export function studentsToCsv(students: readonly StudentProgress[]): string {
     'Nilai Stage 3 (%)',
     'Chest S3 (Benar/Total)',
     'Kill S3',
+    'Nilai Stage 4 AI (%)',
+    'Chest S4 (Benar/Total)',
+    'Kill S4',
+    'Nilai Stage 5 Cyber (%)',
+    'Chest S5 (Benar/Total)',
+    'Kill S5',
     'Soal Benar Total',
     'Total Soal',
     'Nilai Total (%)',
@@ -320,7 +346,7 @@ export function studentsToCsv(students: readonly StudentProgress[]): string {
       games.length > 0
         ? games.map((g) => `${g.appTitle} (${g.subject})`).join('; ')
         : 'Riftbound: Slayer Corps (Informatika)';
-    const [s1, s2, s3] = getStudentStageBreakdown(s);
+    const [s1, s2, s3, s4, s5] = getStudentStageBreakdown(s);
 
     return [
       s.username,
@@ -337,6 +363,12 @@ export function studentsToCsv(students: readonly StudentProgress[]): string {
       s3.gradePercent !== null ? `${s3.gradePercent}%` : '-',
       `${s3.puzzlesCorrect}/${s3.puzzlesAttempted}`,
       s3.kills,
+      s4.gradePercent !== null ? `${s4.gradePercent}%` : '-',
+      `${s4.puzzlesCorrect}/${s4.puzzlesAttempted}`,
+      s4.kills,
+      s5.gradePercent !== null ? `${s5.gradePercent}%` : '-',
+      `${s5.puzzlesCorrect}/${s5.puzzlesAttempted}`,
+      s5.kills,
       s.puzzlesCorrect,
       s.puzzlesAttempted,
       computeAccuracy(s),

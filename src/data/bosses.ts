@@ -436,7 +436,7 @@ export const BOSSES: Record<BossId, BossDef> = {
   },
 };
 
-export const STAGE_BOSS_POOLS: Record<1 | 2 | 3, readonly BossId[]> = {
+export const STAGE_BOSS_POOLS: Record<1 | 2 | 3 | 4 | 5, readonly BossId[]> = {
   1: ['mana_colossus', 'quake_behemoth', 'pyro_demolisher', 'aegis_warden'],
   2: ['forge_titan', 'iron_juggernaut', 'sky_seraph', 'void_artillery', 'aegis_warden'],
   3: [
@@ -448,4 +448,6 @@ export const STAGE_BOSS_POOLS: Record<1 | 2 | 3, readonly BossId[]> = {
     'void_artillery',
     'quake_behemoth',
   ],
+  4: ['sky_seraph', 'void_artillery', 'forge_titan', 'aetherion', 'aegis_warden'],
+  5: ['crimson_berserker', 'aetherion', 'iron_juggernaut', 'quake_behemoth', 'pyro_demolisher'],
 };

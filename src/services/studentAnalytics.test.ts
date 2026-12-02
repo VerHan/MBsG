@@ -82,15 +82,24 @@ test('computeStudentScore, computeAccuracy, and getStageProgressLabel compute ac
   // Budi: 18*100 + 1*300 + 18*5 + 120 = 1800 + 300 + 90 + 120 = 2310
   assert.equal(computeStudentScore(SAMPLE_STUDENTS[0]), 2310);
   assert.equal(computeAccuracy(SAMPLE_STUDENTS[0]), 90);
-  assert.match(getStageProgressLabel(SAMPLE_STUDENTS[0]), /Stage 1\/3/);
+  assert.match(getStageProgressLabel(SAMPLE_STUDENTS[0]), /Stage 1\/5/);
 
   assert.equal(computeAccuracy(SAMPLE_STUDENTS[2]), 0);
   assert.equal(getStageProgressLabel(SAMPLE_STUDENTS[2]), 'Belum Mulai Bermain');
-  assert.equal(getStageProgressLabel(SAMPLE_STUDENTS[1]), 'Tuntas 3/3 Stage');
+  assert.match(getStageProgressLabel(SAMPLE_STUDENTS[1]), /Stage 3\/5/);
+  assert.equal(
+    getStageProgressLabel({
+      ...SAMPLE_STUDENTS[1],
+      completedStages: ['stage_1', 'stage_2', 'stage_3', 'stage_4', 'stage_5'],
+    }),
+    'Tuntas 5/5 Stage'
+  );
 });
 
 test('getStudentStageBreakdown computes per-stage chest percentage grade, kills, and predicate', () => {
-  const [s1, s2, s3] = getStudentStageBreakdown(SAMPLE_STUDENTS[0]);
+  const breakdown = getStudentStageBreakdown(SAMPLE_STUDENTS[0]);
+  assert.equal(breakdown.length, 5);
+  const [s1, s2, s3, s4, s5] = breakdown;
   assert.equal(s1.gradePercent, 92); // 11/12 = 91.67% -> 92%
   assert.equal(s1.kills, 18);
   assert.equal(s1.cleared, true);
@@ -102,6 +111,8 @@ test('getStudentStageBreakdown computes per-stage chest percentage grade, kills,
 
   assert.equal(s3.gradePercent, null);
   assert.equal(s3.predicate, 'Belum Mulai');
+  assert.equal(s4.stageKey, 'stage_4');
+  assert.equal(s5.stageKey, 'stage_5');
 });
 
 test('admin class filter, search query, and per-class summaries work accurately', () => {

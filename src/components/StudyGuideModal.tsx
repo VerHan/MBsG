@@ -35,6 +35,8 @@ import {
 } from '../data/studyGuides';
 import { WORLD_STAGE_LORE } from '../data/worldLore';
 import { hasStudiedStage } from '../engine/flowchartSimRules';
+import { AiPromptLab } from './AiPromptLab';
+import { CyberSecurityLab } from './CyberSecurityLab';
 import { FlowchartSimulator } from './FlowchartSimulator';
 import { StudyVisualDiagram } from './StudyVisualDiagram';
 
@@ -166,7 +168,9 @@ export function StudyGuidePage({
         topic.symbolTable ||
         topic.controlStructures ||
         topic.sortWalkthrough ||
-        topic.embedFlowchartSimulator)
+        topic.embedFlowchartSimulator ||
+        topic.embedAiLab ||
+        topic.embedCyberLab)
   );
 
   return (
@@ -189,7 +193,7 @@ export function StudyGuidePage({
             <span>{closeLabel}</span>
           </button>
 
-          {/* Zone 2: Per-Stage Book Switcher (Active 1-3 + Coming Soon indicator) */}
+          {/* Zone 2: Per-Stage Book Switcher (Active 1-5 + Coming Soon indicator) */}
           <nav
             role="tablist"
             aria-label="Pilih buku materi per stage"
@@ -201,33 +205,38 @@ export function StudyGuidePage({
               const isRead = hasStudiedStage(studiedStages, stageKey);
               const shortTabLabel =
                 stageKey === 'stage_1'
-                  ? 'Komputasi 1'
+                  ? 'Komp. 1'
                   : stageKey === 'stage_2'
-                    ? 'Komputasi 2'
-                    : 'Logika 1';
+                    ? 'Komp. 2'
+                    : stageKey === 'stage_3'
+                      ? 'Logika'
+                      : stageKey === 'stage_4'
+                        ? 'AI'
+                        : 'Cyber';
               return (
                 <button
                   key={stageKey}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  data-testid={`study-stage-tab-${stageKey}`}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 xl:text-sm ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 xl:px-3 xl:text-sm ${
                     isActive
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <span>
-                    Stage {item.stageNumber} · {shortTabLabel}
+                    S{item.stageNumber} · {shortTabLabel}
                   </span>
                   {isRead && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                 </button>
               );
             })}
-            <span className="inline-flex min-h-[38px] items-center gap-1 px-2.5 text-xs font-semibold text-slate-400 whitespace-nowrap shrink-0">
+            <span className="inline-flex min-h-[38px] items-center gap-1 px-2 text-xs font-semibold text-slate-400 whitespace-nowrap shrink-0">
               <Clock className="h-3.5 w-3.5 shrink-0" />
-              <span>4–9 Segera</span>
+              <span>6–9 Segera</span>
             </span>
           </nav>
 
@@ -294,8 +303,8 @@ export function StudyGuidePage({
             })}
             <span className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0">
               <Clock className="h-3.5 w-3.5 shrink-0" />
-              <span className="sm:hidden">4–9 Segera</span>
-              <span className="hidden sm:inline">Stage 4–9 Coming Soon</span>
+              <span className="sm:hidden">6–9 Segera</span>
+              <span className="hidden sm:inline">Stage 6–9 Coming Soon</span>
             </span>
           </div>
         </div>
@@ -412,11 +421,11 @@ export function StudyGuidePage({
             })}
           </div>
 
-          {/* Stage 4–9 Coming Soon Roadmap (Desktop Sidebar) */}
+          {/* Stage 6–9 Coming Soon Roadmap (Desktop Sidebar) */}
           <div className="mt-8 hidden border-t border-slate-200 pt-5 lg:block">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700">
               <span>Stage Lanjutan (Coming Soon)</span>
-              <span className="font-mono text-slate-400">4–9</span>
+              <span className="font-mono text-slate-400">6–9</span>
             </div>
             <ul className="mt-3 space-y-2 text-xs text-slate-500">
               {COMING_SOON_STAGES.map((entry) => (
@@ -555,11 +564,13 @@ export function StudyGuidePage({
                   {topic.summary}
                 </p>
 
-                {/* Embedded Interactive Flowchart Simulator (Stage 1 Part 5) */}
+                {/* Embedded Interactive Labs (Flowchart / AI / Cyber Security) */}
                 {topic.embedFlowchartSimulator && <FlowchartSimulator embedded />}
+                {topic.embedAiLab && <AiPromptLab />}
+                {topic.embedCyberLab && <CyberSecurityLab />}
 
-                {/* Interactive/Visual Schematic Diagram for lessons without embedded FlowchartSimulator */}
-                {!topic.embedFlowchartSimulator && (
+                {/* Interactive/Visual Schematic Diagram for lessons without embedded lab */}
+                {!topic.embedFlowchartSimulator && !topic.embedAiLab && !topic.embedCyberLab && (
                   <StudyVisualDiagram
                     stageKey={activeStage}
                     lessonIndex={currentPage.lessonIndex ?? 0}

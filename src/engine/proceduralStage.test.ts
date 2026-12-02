@@ -11,8 +11,8 @@ function getChests(interactables: InteractableInstance[]) {
 }
 
 describe('ProceduralStageGenerator & 16-18 Chest / Random 10-15 Boss Lock System', () => {
-  it('generates 16/17/18 chests per stage with random 10-15 Boss requirement, 1 Forge Vault (+2 Cores), and supply/core chests', () => {
-    for (const stage of [1, 2, 3] as const) {
+  it('generates 16/17/18 chests per stage (1-5) with random 10-15 Boss requirement, 1 Forge Vault (+2 Cores), and supply/core chests', () => {
+    for (const stage of [1, 2, 3, 4, 5] as const) {
       const level = generateProceduralStage(stage, `student_test_stage_${stage}`);
       const chests = getChests(level.interactables);
       const expectedCount = STAGE_CHEST_BUDGET[stage].chestCount;
@@ -122,7 +122,7 @@ describe('ProceduralStageGenerator & 16-18 Chest / Random 10-15 Boss Lock System
     const uniqueIds = new Set(parsed.questions.map((q) => q.id));
     assert.equal(uniqueIds.size, parsed.questions.length, 'All question IDs must be unique');
 
-    for (const stage of [1, 2, 3]) {
+    for (const stage of [1, 2, 3, 4, 5]) {
       const stageQs = parsed.questions.filter((q) => q.stage === stage);
       assert.ok(
         stageQs.length >= 30,

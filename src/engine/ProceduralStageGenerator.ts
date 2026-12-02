@@ -8,7 +8,7 @@
 //   - Tactical respawn configuration scaling per stage
 // ============================================================
 
-import type { BossId, ChestDef, EnemyId, WeaponId } from '../types';
+import type { BossId, ChestDef, EnemyId, StageNumber, WeaponId } from '../types';
 import { BOSSES, STAGE_BOSS_POOLS } from '../data/bosses';
 import { createEnemy, type EnemyInstance } from '../entities/Enemy';
 import {
@@ -151,7 +151,7 @@ interface StageConfig {
   formations: readonly EnemyFormationPattern[];
 }
 
-const STAGE_CONFIGS: Record<1 | 2 | 3, StageConfig> = {
+const STAGE_CONFIGS: Record<StageNumber, StageConfig> = {
   1: {
     bossId: 'mana_colossus',
     bossName: 'Mana Colossus',
@@ -206,6 +206,42 @@ const STAGE_CONFIGS: Record<1 | 2 | 3, StageConfig> = {
     turretPool: ['void_spitter'],
     formations: ['lancer_phalanx', 'aerial_crossfire', 'hopper_pack', 'ambush_flank', 'mixed_swarm'],
   },
+  4: {
+    bossId: 'forge_titan',
+    bossName: 'Aqueduct Warden',
+    torchColor: '#06B6D4',
+    accentColor: '#0891B2',
+    archColor: '#164E63',
+    rareWeapons: ['katana', 'dual_sword', 'rifle', 'shotgun'],
+    weaponTier: 'epic',
+    weaponLevel: 2,
+    initialEnemyCount: STAGE_ENEMY_BUDGET[4].initialEnemyCount,
+    maxActiveEnemies: STAGE_ENEMY_BUDGET[4].maxActiveEnemies,
+    respawnInterval: STAGE_ENEMY_BUDGET[4].respawnInterval,
+    groundPool: ['mana_stalker', 'corrupted_sentinel', 'void_hopper', 'rift_lancer', 'rift_brute'],
+    heavyPool: ['rift_brute', 'rift_lancer', 'corrupted_sentinel'],
+    aerialPool: ['pulse_acolyte', 'rift_drone', 'mana_wisp'],
+    turretPool: ['void_spitter'],
+    formations: ['aerial_crossfire', 'lancer_phalanx', 'ambush_flank', 'mixed_swarm'],
+  },
+  5: {
+    bossId: 'aetherion',
+    bossName: 'Core Sentinel',
+    torchColor: '#3B82F6',
+    accentColor: '#2563EB',
+    archColor: '#1E3A8A',
+    rareWeapons: ['dual_sword', 'hammer', 'rifle', 'dual_pistol'],
+    weaponTier: 'epic',
+    weaponLevel: 3,
+    initialEnemyCount: STAGE_ENEMY_BUDGET[5].initialEnemyCount,
+    maxActiveEnemies: STAGE_ENEMY_BUDGET[5].maxActiveEnemies,
+    respawnInterval: STAGE_ENEMY_BUDGET[5].respawnInterval,
+    groundPool: ['mana_stalker', 'corrupted_sentinel', 'void_hopper', 'rift_lancer', 'rift_brute'],
+    heavyPool: ['rift_brute', 'rift_lancer', 'void_hopper'],
+    aerialPool: ['pulse_acolyte', 'mana_wisp', 'rift_drone'],
+    turretPool: ['void_spitter'],
+    formations: ['mixed_swarm', 'lancer_phalanx', 'aerial_crossfire', 'ambush_flank'],
+  },
 };
 
 const ALL_ARCHETYPES: readonly RoomArchetype[] = [
@@ -249,7 +285,7 @@ function _mkCrumble(id: string, x: number, y: number, w: number): CrumblingPlatf
   return { id, x, y, w, h: 10, state: 'solid', timer: 0 };
 }
 
-function _buildSupplyLoot(rng: SeededRng, stageNumber: 1 | 2 | 3, slotIndex: number): ChestDef['loot'] {
+function _buildSupplyLoot(rng: SeededRng, stageNumber: StageNumber, slotIndex: number): ChestDef['loot'] {
   const shardBase = 18 + stageNumber * 6 + rng.int(0, 12);
   const roll = slotIndex % 4;
 
@@ -324,7 +360,7 @@ function _pickEnemyForFormation(
 }
 
 export function generateProceduralStage(
-  stageNumber: 1 | 2 | 3,
+  stageNumber: StageNumber,
   seedInput?: number | string
 ): BuiltLevel {
   const effectiveSeed =
@@ -692,7 +728,11 @@ export function generateProceduralStage(
       ? `MULUT GOA BAWAH TANAH · BOSS: ${chosenBoss.name.toUpperCase()}`
       : stageNumber === 2
         ? `POROS TURUN TEROWONGAN · BOSS: ${chosenBoss.name.toUpperCase()}`
-        : `GERBANG STRATA DALAM · BOSS: ${chosenBoss.name.toUpperCase()}`;
+        : stageNumber === 3
+          ? `GERBANG STRATA DALAM · BOSS: ${chosenBoss.name.toUpperCase()}`
+          : stageNumber === 4
+            ? `BENDUNGAN MANA BEKU · BOSS: ${chosenBoss.name.toUpperCase()}`
+            : `INTI BENGKEL CORE LAMA · BOSS: ${chosenBoss.name.toUpperCase()}`;
 
   areas.push({
     id: `s${stageNumber}_boss`,

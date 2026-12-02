@@ -21,13 +21,16 @@ import type {
   ArmorId,
   GameMode,
   PlayerState,
+  PuzzleQuestion,
   SavedGearState,
   StageKey,
+  StageNumber,
   StudentAnswerLog,
   StudentProgress,
   WeaponId,
   WeaponInstance,
 } from '../types';
+import puzzleBank from '../data/puzzles.json';
 import { WEAPONS } from '../data/weapons';
 import { ARMOR_ORDER } from '../data/armors';
 import {
@@ -47,6 +50,14 @@ import {
   isInsideInGameScrollable,
   isNativeDomClickButton,
 } from '../engine/inGameZoomGuard';
+import {
+  createPuzzleSessionStore,
+  getOrCreatePuzzleSession,
+  resolvePuzzleSession,
+  savePuzzleSessionProgress,
+  type LockedPuzzleSession,
+  type PuzzleSessionStore,
+} from '../engine/chestPuzzleSession';
 import { STAGE_CLEAR_LORE } from '../data/worldLore';
 import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
 import { resolveBgmDuckFactor, resolveBgmTrack } from '../engine/bgmTracks';
@@ -81,12 +92,22 @@ interface GameCanvasProps {
 const NEXT_STAGE_MAP: Partial<Record<PlayableModeKey, { next: PlayableModeKey; label: string }>> = {
   stage_1: { next: 'stage_2', label: 'Masuk Goa: Turun ke STAGE 2 (Terowongan Bawah Tanah)' },
   stage_2: { next: 'stage_3', label: 'Turun Lebih Dalam: STAGE 3 (Gua Kristal Abyssal)' },
+  stage_3: { next: 'stage_4', label: 'Lanjut ke STAGE 4 (Aqueduct Mana Beku · AI)' },
+  stage_4: { next: 'stage_5', label: 'Lanjut ke STAGE 5 (Bengkel Core · Cyber Security)' },
   survival: { next: 'defense', label: 'Lanjut ke HOLD THE FORT' },
   defense: { next: 'stage_1', label: 'Kembali ke STAGE 1' },
 };
 
 function toStageKey(k: PlayableModeKey): StageKey | null {
-  if (k === 'stage_1' || k === 'stage_2' || k === 'stage_3') return k;
+  if (
+    k === 'stage_1' ||
+    k === 'stage_2' ||
+    k === 'stage_3' ||
+    k === 'stage_4' ||
+    k === 'stage_5'
+  ) {
+    return k;
+  }
   return null;
 }
 
@@ -122,7 +143,10 @@ export function GameCanvas({
       ? { w: window.innerWidth, h: window.innerHeight }
       : { w: 1280, h: 720 }
   );
-  const [puzzleReq, setPuzzleReq] = useState<PuzzleRequest | null>(null);
+  const [activePuzzle, setActivePuzzle] = useState<{
+    request: PuzzleRequest;
+    session: LockedPuzzleSession;
+  } | null>(null);
   const [showInventory, setShowInventory] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [clearSummary, setClearSummary] = useState<{
@@ -140,7 +164,7 @@ export function GameCanvas({
   useEffect(() => bgmPlayer.subscribe(setBgmState), []);
 
   const bossActive = Boolean(hud?.boss);
-  const puzzleOpen = Boolean(puzzleReq);
+  const puzzleOpen = Boolean(activePuzzle);
   const stageClearOpen = Boolean(clearSummary);
   const gameOverOpen = Boolean(gameOverReason);
 
@@ -254,6 +278,8 @@ export function GameCanvas({
   const isCompactMobile = viewport.w < 920 || viewport.h < 500;
 
   const puzzleStatsRef = useRef({ attempted: 0, correct: 0 });
+  const puzzleSessionsRef = useRef<PuzzleSessionStore>(createPuzzleSessionStore());
+  const latestStageNumberRef = useRef<StageNumber>(1);
   const latestRunKillsRef = useRef(0);
   const syncedRunKillsRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
@@ -295,8 +321,11 @@ export function GameCanvas({
     const curStudent = studentRef.current;
     engine.setStudentKey(curStudent?.usernameKey ?? null);
 
+    puzzleSessionsRef.current = createPuzzleSessionStore();
+
     engine.onHudUpdate = (snap) => {
       latestRunKillsRef.current = snap.kills;
+      latestStageNumberRef.current = snap.stageNumber;
       setHud(snap);
     };
     engine.onToast = showToast;
@@ -307,7 +336,18 @@ export function GameCanvas({
       setPlayerSnapshot({ ...engine.player.state });
       setShowInventory(true);
     };
-    engine.onPuzzleTrigger = (req) => setPuzzleReq(req);
+    engine.onPuzzleTrigger = (req) => {
+      const { store, session } = getOrCreatePuzzleSession(puzzleSessionsRef.current, {
+        interactableId: req.interactableId,
+        trigger: req.trigger,
+        stageNumber: latestStageNumberRef.current,
+        questionsRequired: req.questionsRequired,
+        allQuestions: (puzzleBank.questions ?? []) as PuzzleQuestion[],
+        answeredPuzzleIds: studentRef.current?.answeredPuzzleIds ?? EMPTY_PUZZLE_IDS,
+      });
+      puzzleSessionsRef.current = store;
+      setActivePuzzle({ request: req, session });
+    };
     engine.onSegmentComplete = async (_segId, kills, shards) => {
       engine.pauseForModal();
       const k = modeKeyRef.current;
@@ -363,7 +403,7 @@ export function GameCanvas({
     };
     engine.onGameOver = (reason) => {
       engine.pauseForModal();
-      setPuzzleReq(null);
+      setActivePuzzle(null);
       setGameOverReason(reason);
     };
 
@@ -371,7 +411,10 @@ export function GameCanvas({
     const initialEntryGear =
       initialMode === 'stage_1'
         ? null
-        : initialMode === 'stage_2' || initialMode === 'stage_3'
+        : initialMode === 'stage_2' ||
+            initialMode === 'stage_3' ||
+            initialMode === 'stage_4' ||
+            initialMode === 'stage_5'
           ? curStudent?.stageCheckpoints?.[initialMode] ?? curStudent?.savedGear ?? null
           : curStudent?.savedGear ?? null;
     engine.loadPlayableMode(initialMode, false, initialEntryGear, initialSeed);
@@ -419,9 +462,10 @@ export function GameCanvas({
     setClearSummary(null);
     setGameOverReason(null);
     setIsPaused(false);
-    setPuzzleReq(null);
+    setActivePuzzle(null);
     setShowInventory(false);
     puzzleStatsRef.current = { attempted: 0, correct: 0 };
+    puzzleSessionsRef.current = createPuzzleSessionStore();
     latestRunKillsRef.current = 0;
     syncedRunKillsRef.current = 0;
     const runSeed = `${studentRef.current?.usernameKey ?? 'guest'}_${nextMode}_${Date.now()}`;
@@ -429,7 +473,10 @@ export function GameCanvas({
       ? null
       : nextMode === 'stage_1'
         ? null
-        : nextMode === 'stage_2' || nextMode === 'stage_3'
+        : nextMode === 'stage_2' ||
+            nextMode === 'stage_3' ||
+            nextMode === 'stage_4' ||
+            nextMode === 'stage_5'
           ? studentRef.current?.stageCheckpoints?.[nextMode] ?? studentRef.current?.savedGear ?? null
           : studentRef.current?.savedGear ?? null;
     engine.loadPlayableMode(
@@ -444,10 +491,19 @@ export function GameCanvas({
   const handlePuzzleComplete = (
     interactableId: string,
     success: boolean,
-    stats: { attempted: number; correct: number; logs: StudentAnswerLog[] }
+    stats: {
+      attempted: number;
+      correct: number;
+      logs: StudentAnswerLog[];
+      failedQuestionIds?: string[];
+    }
   ) => {
     puzzleStatsRef.current.attempted += stats.attempted;
     puzzleStatsRef.current.correct += stats.correct;
+    puzzleSessionsRef.current = resolvePuzzleSession(puzzleSessionsRef.current, interactableId, {
+      success,
+      failedQuestionIds: stats.failedQuestionIds,
+    });
     if (stats.logs.length > 0) {
       const stageKey = toStageKey(modeKeyRef.current);
       const runKills = latestRunKillsRef.current;
@@ -456,7 +512,7 @@ export function GameCanvas({
       onRecordPuzzleLogs(stats.logs, stageKey, killsDelta, runKills);
     }
     const engine = engineRef.current;
-    setPuzzleReq(null);
+    setActivePuzzle(null);
     if (engine) {
       engine.resolvePuzzle(interactableId, success);
       engine.exitPuzzleMode();
@@ -524,7 +580,7 @@ export function GameCanvas({
   };
 
   const nextStageInfo = NEXT_STAGE_MAP[modeKey];
-  const isFinalVictory = modeKey === 'stage_3';
+  const isFinalVictory = modeKey === 'stage_5';
 
   const usePortraitDeck = isPortraitMobile && showTouchControls;
   const meleeDefName = hud ? (WEAPONS[hud.meleeWeapon.defId]?.name ?? 'Weapon') : 'Weapon';
@@ -585,18 +641,36 @@ export function GameCanvas({
         )}
       </div>
 
-      {puzzleReq && (
+      {activePuzzle && (
           <PuzzleModal
-            key={puzzleReq.interactableId}
-            request={puzzleReq}
-            stageNumber={hud?.stageNumber ?? 1}
-            answeredPuzzleIds={student?.answeredPuzzleIds ?? EMPTY_PUZZLE_IDS}
+            key={`${activePuzzle.request.interactableId}_${activePuzzle.session.questions.map((q) => q.id).join('_')}`}
+            request={activePuzzle.request}
+            session={activePuzzle.session}
             hp={hud?.hp ?? 150}
             maxHp={hud?.maxHp ?? 150}
             nearbyDanger={hud?.nearbyEnemyDanger ?? false}
+            onProgressChange={(interactableId, progress) => {
+              puzzleSessionsRef.current = savePuzzleSessionProgress(
+                puzzleSessionsRef.current,
+                interactableId,
+                progress
+              );
+            }}
+            onWrongAnswer={(interactableId, failedQuestionIds) => {
+              puzzleSessionsRef.current = resolvePuzzleSession(
+                puzzleSessionsRef.current,
+                interactableId,
+                { success: false, failedQuestionIds }
+              );
+            }}
             onComplete={handlePuzzleComplete}
-            onClose={() => {
-              setPuzzleReq(null);
+            onClose={(progress) => {
+              puzzleSessionsRef.current = savePuzzleSessionProgress(
+                puzzleSessionsRef.current,
+                activePuzzle.request.interactableId,
+                progress
+              );
+              setActivePuzzle(null);
               engineRef.current?.exitPuzzleMode();
             }}
           />
@@ -617,7 +691,7 @@ export function GameCanvas({
           />
         )}
 
-        {isPaused && !puzzleReq && !showInventory && (
+        {isPaused && !activePuzzle && !showInventory && (
           <PauseMenu
             currentMode={modeKey}
             completedStages={student?.completedStages ?? []}
@@ -768,10 +842,20 @@ export function GameCanvas({
             <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto border-2 border-slayer-red bg-abyss-900 p-5 sm:p-6 text-center shadow-2xl">
               <h2 className="font-pixel text-base text-slayer-red">SIGNAL LOST</h2>
               <p className="mt-2 text-xs text-slate-300">{gameOverReason}</p>
-              {(modeKey === 'stage_2' || modeKey === 'stage_3') &&
+              {(modeKey === 'stage_2' ||
+                modeKey === 'stage_3' ||
+                modeKey === 'stage_4' ||
+                modeKey === 'stage_5') &&
                 (() => {
                   const cp = student?.stageCheckpoints?.[modeKey];
-                  const prevLabel = modeKey === 'stage_2' ? 'Stage 1' : 'Stage 2';
+                  const prevLabel =
+                    modeKey === 'stage_2'
+                      ? 'Stage 1'
+                      : modeKey === 'stage_3'
+                        ? 'Stage 2'
+                        : modeKey === 'stage_4'
+                          ? 'Stage 3'
+                          : 'Stage 4';
                   return (
                     <p className="mt-2 border border-ancient-stone/70 bg-abyss-950/70 px-3 py-1.5 text-[11px] text-amber-200">
                       {cp && typeof cp.hp === 'number' && typeof cp.energy === 'number'
@@ -804,7 +888,7 @@ export function GameCanvas({
       {showTouchControls &&
         hud &&
         !hud.introActive &&
-        !puzzleReq &&
+        !activePuzzle &&
         !showInventory &&
         !isPaused &&
         !clearSummary &&

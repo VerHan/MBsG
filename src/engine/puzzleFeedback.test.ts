@@ -43,11 +43,11 @@ test('Wrong answer NEVER highlights the correct option in green', () => {
   );
 });
 
-test('All 90 questions in puzzles.json have spoiler-free clues on wrong answers and full explanations on correct answers', () => {
+test('All 150 questions in puzzles.json have spoiler-free clues on wrong answers and full explanations on correct answers', () => {
   const raw = fs.readFileSync(path.resolve(process.cwd(), 'src/data/puzzles.json'), 'utf8');
   const parsed = JSON.parse(raw) as { questions: PuzzleQuestion[] };
 
-  assert.equal(parsed.questions.length, 90);
+  assert.equal(parsed.questions.length, 150);
 
   for (const q of parsed.questions) {
     assert.ok(

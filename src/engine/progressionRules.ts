@@ -8,7 +8,7 @@
 //   - Escalating enemy counts per stage & fair puzzle respawn radius
 // ============================================================
 
-import type { PuzzleQuestion, StageKey, WeaponInstance } from '../types';
+import type { PuzzleQuestion, StageKey, StageNumber, WeaponInstance } from '../types';
 
 export const BASE_PLAYER_MAX_HP = 150;
 export const MAX_WEAPON_LEVEL = 5;
@@ -38,7 +38,7 @@ export interface StageChestBudget {
  *   - Stage 2 (Menengah — Berpikir Komputasional Bag. 2):      17 chests
  *   - Stage 3 (Lanjutan / Sulit — Gerbang Logika Bag. 1):      18 chests
  */
-export const STAGE_CHEST_BUDGET: Record<1 | 2 | 3, StageChestBudget> = {
+export const STAGE_CHEST_BUDGET: Record<StageNumber, StageChestBudget> = {
   1: {
     chestCount: 16,
     minChestsForBoss: 10,
@@ -62,6 +62,22 @@ export const STAGE_CHEST_BUDGET: Record<1 | 2 | 3, StageChestBudget> = {
     perChunkCounts: [3, 3, 3, 3, 3, 3],
     difficultyLabel: 'Lanjutan (Sulit)',
     topicPartLabel: 'Gerbang Logika & Boolean · Bagian 1',
+  },
+  4: {
+    chestCount: 18,
+    minChestsForBoss: 13,
+    masteryChestsForBoss: 17,
+    perChunkCounts: [3, 3, 3, 3, 3, 3],
+    difficultyLabel: 'SMA · Kecerdasan Artifisial',
+    topicPartLabel: 'Kecerdasan Artifisial (AI) & Literasi LLM',
+  },
+  5: {
+    chestCount: 18,
+    minChestsForBoss: 13,
+    masteryChestsForBoss: 17,
+    perChunkCounts: [3, 3, 3, 3, 3, 3],
+    difficultyLabel: 'SMA · Keamanan Siber',
+    topicPartLabel: 'Keamanan Siber (Cyber Security) & Privasi',
   },
 };
 
@@ -98,7 +114,7 @@ export interface StageEnemyBudget {
   puzzleSafeRespawnRadius: number;
 }
 
-export const STAGE_ENEMY_BUDGET: Record<1 | 2 | 3, StageEnemyBudget> = {
+export const STAGE_ENEMY_BUDGET: Record<StageNumber, StageEnemyBudget> = {
   1: {
     initialEnemyCount: 22,
     maxActiveEnemies: 26,
@@ -117,6 +133,20 @@ export const STAGE_ENEMY_BUDGET: Record<1 | 2 | 3, StageEnemyBudget> = {
     initialEnemyCount: 52,
     maxActiveEnemies: 58,
     respawnInterval: 20,
+    safeRespawnRadius: 380,
+    puzzleSafeRespawnRadius: 540,
+  },
+  4: {
+    initialEnemyCount: 54,
+    maxActiveEnemies: 60,
+    respawnInterval: 19,
+    safeRespawnRadius: 380,
+    puzzleSafeRespawnRadius: 540,
+  },
+  5: {
+    initialEnemyCount: 56,
+    maxActiveEnemies: 62,
+    respawnInterval: 18,
     safeRespawnRadius: 380,
     puzzleSafeRespawnRadius: 540,
   },
@@ -156,6 +186,8 @@ export function createStage1StarterLoadout(): {
 export function getNextStageKey(stageKey?: StageKey | null): StageKey | null {
   if (stageKey === 'stage_1') return 'stage_2';
   if (stageKey === 'stage_2') return 'stage_3';
+  if (stageKey === 'stage_3') return 'stage_4';
+  if (stageKey === 'stage_4') return 'stage_5';
   return null;
 }
 
@@ -197,7 +229,7 @@ export function computeStageEntryVitals(params: {
 
 export function computeBossChestModifier(
   chestsOpened: number,
-  stageNumber: 1 | 2 | 3 = 1,
+  stageNumber: StageNumber = 1,
   customRequiredChests?: number
 ): BossChestModifier {
   const opened = Math.max(0, Math.floor(chestsOpened));
@@ -258,7 +290,7 @@ export function computeBossChestModifier(
  */
 export function selectStagePuzzlePool(
   allQuestions: readonly PuzzleQuestion[],
-  stageNumber: 1 | 2 | 3
+  stageNumber: StageNumber
 ): { primary: PuzzleQuestion[]; fallback: PuzzleQuestion[] } {
   if (stageNumber === 1 || stageNumber === 2) {
     const compBank = allQuestions.filter((q) => q.stage === 1);
@@ -276,6 +308,30 @@ export function selectStagePuzzlePool(
     const primary = [...medium.slice(medSplit), ...hard];
     const fallback = [...medium.slice(0, medSplit), ...easy];
     return { primary, fallback };
+  }
+
+  if (stageNumber === 4) {
+    // Stage 4: Kecerdasan Artifisial (AI) & Literasi LLM (bank stage 4)
+    const aiBank = allQuestions.filter((q) => q.stage === 4);
+    const easy = aiBank.filter((q) => q.difficulty === 'easy');
+    const medium = aiBank.filter((q) => q.difficulty === 'medium');
+    const hard = aiBank.filter((q) => q.difficulty === 'hard');
+    return {
+      primary: [...easy, ...medium],
+      fallback: [...hard],
+    };
+  }
+
+  if (stageNumber === 5) {
+    // Stage 5: Keamanan Siber (Cyber Security) & Privasi Digital (bank stage 5)
+    const cyberBank = allQuestions.filter((q) => q.stage === 5);
+    const easy = cyberBank.filter((q) => q.difficulty === 'easy');
+    const medium = cyberBank.filter((q) => q.difficulty === 'medium');
+    const hard = cyberBank.filter((q) => q.difficulty === 'hard');
+    return {
+      primary: [...easy, ...medium],
+      fallback: [...hard],
+    };
   }
 
   // Stage 3: Gerbang Logika & Aljabar Boolean Bagian 1 (from bank stage 2)

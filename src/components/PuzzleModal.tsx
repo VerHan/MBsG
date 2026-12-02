@@ -14,104 +14,58 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
-import type { PuzzleQuestion, StudentAnswerLog } from '../types';
+import type { StudentAnswerLog } from '../types';
 import type { PuzzleRequest } from '../engine/GameEngine';
-import { selectStagePuzzlePool } from '../engine/progressionRules';
+import type { LockedPuzzleSession } from '../engine/chestPuzzleSession';
 import { getPuzzleFeedback, resolvePuzzleOptionState } from '../engine/puzzleFeedback';
-import puzzleBank from '../data/puzzles.json';
+
+interface PuzzleProgressSnapshot {
+  stepIndex: number;
+  correctCount: number;
+  logs: StudentAnswerLog[];
+}
 
 interface PuzzleModalProps {
   request: PuzzleRequest;
-  stageNumber: 1 | 2 | 3;
-  answeredPuzzleIds?: readonly string[];
+  session: LockedPuzzleSession;
   hp?: number;
   maxHp?: number;
   nearbyDanger?: boolean;
+  onProgressChange?: (interactableId: string, progress: PuzzleProgressSnapshot) => void;
+  onWrongAnswer?: (interactableId: string, failedQuestionIds: string[]) => void;
   onComplete: (
     interactableId: string,
     success: boolean,
-    stats: { attempted: number; correct: number; logs: StudentAnswerLog[] }
+    stats: {
+      attempted: number;
+      correct: number;
+      logs: StudentAnswerLog[];
+      failedQuestionIds?: string[];
+    }
   ) => void;
-  onClose: () => void;
-}
-
-const EMPTY_IDS: readonly string[] = [];
-
-function shuffleQuestions(arr: readonly PuzzleQuestion[]): PuzzleQuestion[] {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = copy[i];
-    copy[i] = copy[j];
-    copy[j] = tmp;
-  }
-  return copy;
-}
-
-function selectQuestionsForRequest(
-  request: PuzzleRequest,
-  stageNumber: 1 | 2 | 3,
-  answeredPuzzleIds: readonly string[]
-): PuzzleQuestion[] {
-  const all = (puzzleBank.questions ?? []) as PuzzleQuestion[];
-  const { primary, fallback } = selectStagePuzzlePool(all, stageNumber);
-
-  const filterTrigger = (list: PuzzleQuestion[]) => {
-    const matched = list.filter((q) => q.usedIn.includes(request.trigger));
-    return matched.length > 0 ? matched : list;
-  };
-
-  const primaryPool = filterTrigger(primary.length > 0 ? primary : all);
-  const fallbackPool = filterTrigger(fallback);
-  const answeredSet = new Set(answeredPuzzleIds);
-
-  // Prioritize unseen questions from this stage's primary part, then unseen fallback, then seen
-  const primaryUnseen = shuffleQuestions(primaryPool.filter((q) => !answeredSet.has(q.id)));
-  const fallbackUnseen = shuffleQuestions(fallbackPool.filter((q) => !answeredSet.has(q.id)));
-  const primarySeen = shuffleQuestions(primaryPool.filter((q) => answeredSet.has(q.id)));
-  const fallbackSeen = shuffleQuestions(fallbackPool.filter((q) => answeredSet.has(q.id)));
-
-  return [...primaryUnseen, ...fallbackUnseen, ...primarySeen, ...fallbackSeen].slice(
-    0,
-    Math.max(1, request.questionsRequired)
-  );
+  onClose: (progress: PuzzleProgressSnapshot) => void;
 }
 
 export function PuzzleModal({
   request,
-  stageNumber,
-  answeredPuzzleIds = EMPTY_IDS,
+  session,
   hp = 150,
   maxHp = 150,
   nearbyDanger = false,
+  onProgressChange,
+  onWrongAnswer,
   onComplete,
   onClose,
 }: PuzzleModalProps) {
-  // Lock the selected questions for the lifetime of this chest/terminal interaction
-  // so 15Hz live-arena HUD updates never re-shuffle or shift the multiple-choice options.
-  const [questions, setQuestions] = useState<PuzzleQuestion[]>(() =>
-    selectQuestionsForRequest(request, stageNumber, answeredPuzzleIds)
-  );
-  const lockedInteractableIdRef = useRef<string>(request.interactableId);
+  const questions = session.questions;
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(session.stepIndex);
   const [selected, setSelected] = useState<number | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [correctCount, setCorrectCount] = useState(session.correctCount);
   const [inputReady, setInputReady] = useState(false);
   const openedAtRef = useRef<number>(performance.now());
-  const logsRef = useRef<StudentAnswerLog[]>([]);
-
-  useEffect(() => {
-    if (lockedInteractableIdRef.current !== request.interactableId) {
-      lockedInteractableIdRef.current = request.interactableId;
-      setQuestions(selectQuestionsForRequest(request, stageNumber, answeredPuzzleIds));
-      setStepIndex(0);
-      setSelected(null);
-      setCorrectCount(0);
-      logsRef.current = [];
-    }
-  }, [request, stageNumber, answeredPuzzleIds]);
+  const logsRef = useRef<StudentAnswerLog[]>([...session.logs]);
 
   // Guard against mobile ghost-clicks (e.g. lifting finger from AKSI button
   // right after PuzzleModal mounts over the same coordinates and auto-clicking Option A)
@@ -137,7 +91,11 @@ export function PuzzleModal({
     if (answered || !current) return;
     setSelected(idx);
     const ok = idx === current.correctIndex;
-    if (ok) setCorrectCount((c) => c + 1);
+    if (ok) {
+      setCorrectCount((c) => c + 1);
+    } else {
+      onWrongAnswer?.(request.interactableId, [current.id]);
+    }
     logsRef.current.push({
       questionId: current.id,
       category: current.category,
@@ -148,26 +106,53 @@ export function PuzzleModal({
   };
 
   const handleContinue = () => {
-    if (!answered) return;
+    if (!answered || !current) return;
     if (!isCorrect) {
       onComplete(request.interactableId, false, {
-        attempted: stepIndex + 1,
+        attempted: logsRef.current.length,
         correct: correctCount,
         logs: [...logsRef.current],
+        failedQuestionIds: [current.id],
       });
       return;
     }
 
     if (stepIndex + 1 < questions.length) {
-      setStepIndex((s) => s + 1);
+      const nextStep = stepIndex + 1;
+      setStepIndex(nextStep);
       setSelected(null);
+      onProgressChange?.(request.interactableId, {
+        stepIndex: nextStep,
+        correctCount,
+        logs: [...logsRef.current],
+      });
     } else {
       onComplete(request.interactableId, true, {
-        attempted: questions.length,
+        attempted: logsRef.current.length,
         correct: correctCount,
         logs: [...logsRef.current],
       });
     }
+  };
+
+  const handleDismiss = () => {
+    if (!answered) {
+      onClose({
+        stepIndex,
+        correctCount,
+        logs: [...logsRef.current],
+      });
+      return;
+    }
+    if (isCorrect && stepIndex + 1 < questions.length) {
+      onClose({
+        stepIndex: stepIndex + 1,
+        correctCount,
+        logs: [...logsRef.current],
+      });
+      return;
+    }
+    handleContinue();
   };
 
   const keyStateRef = useRef({
@@ -176,7 +161,7 @@ export function PuzzleModal({
     current,
     handleSelect,
     handleContinue,
-    onClose,
+    handleDismiss,
   });
   keyStateRef.current = {
     answered,
@@ -184,7 +169,7 @@ export function PuzzleModal({
     current,
     handleSelect,
     handleContinue,
-    onClose,
+    handleDismiss,
   };
 
   useEffect(() => {
@@ -208,7 +193,7 @@ export function PuzzleModal({
         st.handleContinue();
       } else if (e.code === 'Escape') {
         e.preventDefault();
-        st.onClose();
+        st.handleDismiss();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -290,6 +275,7 @@ export function PuzzleModal({
         >
           <p
             data-testid="puzzle-question-text"
+            data-question-id={current.id}
             className="mb-3 text-sm font-semibold leading-relaxed text-white"
           >
             {current.question}
@@ -380,7 +366,7 @@ export function PuzzleModal({
             {!answered && (
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleDismiss}
                 className="border border-ancient-stone px-3 py-1.5 text-slate-200 hover:border-slayer-orange hover:text-white"
               >
                 Tutup &amp; Bertarung [ESC]

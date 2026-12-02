@@ -324,8 +324,10 @@ export function resolveBgmTrack(ctx: BgmContextState): BgmTrackId | null {
     case 'stage_1':
       return 'stage_1';
     case 'stage_2':
+    case 'stage_4':
       return 'stage_2';
     case 'stage_3':
+    case 'stage_5':
       return 'stage_3';
     case 'survival':
     case 'defense':

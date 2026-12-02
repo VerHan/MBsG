@@ -7,7 +7,7 @@
 // Stage 4–9: Coming Soon Roadmap (synced with WORLD_STAGE_LORE)
 // ============================================================
 
-import type { StageKey } from '../types';
+import type { StageKey, StageNumber } from '../types';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
 
 export interface StudySubConceptCard {
@@ -82,6 +82,10 @@ export interface StudyTopicBlock {
   sortWalkthrough?: StudyBubbleSortWalkthrough;
   /** When true, mounts the interactive 6-node Slayer Helm Terminal FlowchartSimulator */
   embedFlowchartSimulator?: boolean;
+  /** When true, mounts the interactive Stage 4 AI Prompt & Hallucination Detective Lab */
+  embedAiLab?: boolean;
+  /** When true, mounts the interactive Stage 5 Cyber Security Password & Phishing Lab */
+  embedCyberLab?: boolean;
 }
 
 export interface StudyReferenceRow {
@@ -98,7 +102,7 @@ export interface StudyQuickCheck {
 
 export interface StageStudyGuide {
   stageKey: StageKey;
-  stageNumber: 1 | 2 | 3;
+  stageNumber: StageNumber;
   stageTitle: string;
   subjectTopic: string;
   chestMission: string;
@@ -575,9 +579,391 @@ AKHIR ULANGI`,
       'Kumpulkan Upgrade Core untuk meningkatkan senjata hasil drop Boss dari Stage 1–2 sebelum menghadapi Boss Terbang!',
     ],
   },
+
+  stage_4: {
+    stageKey: 'stage_4',
+    stageNumber: 4,
+    stageTitle: 'Stage 4 — Aqueduct Mana Beku (-1.750 m)',
+    subjectTopic: 'Kecerdasan Artifisial (AI), Prompt & Cek Fakta',
+    chestMission:
+      '18 Chest Soal Live · Materi AI SMA · Upgrade Core & 50% peluang Nano-Vial (maks. 10) · Wajib buka 10–15 Chest acak untuk memunculkan Boss',
+    bossNote:
+      '1 Boss Acak Penjaga Saluran Mana Beku (drop senjata baru!) · Materi terkunci selama di dalam arena',
+    intro:
+      'Kecerdasan Artifisial (AI) bukan "otak ajaib" yang benar-benar sadar seperti manusia, melainkan program pintar yang belajar mengenali pola dari data. Di Stage 4 ini, kamu akan memahami cara kerja AI dan LLM dengan bahasa sederhana dan contoh sehari-hari, belajar merakit prompt yang tepat, sampai mendeteksi halusinasi AI sebelum dipakai untuk tugas sekolah.',
+    introSecondary:
+      'Stage 4 memuat 18 Chest soal kasus nyata seputar AI (Live Arena — bersihkan monster sekitar peti terlebih dulu). Pelajari keempat bab dan coba Lab Interaktif AI di bawah sebelum terjun ke Aqueduct Mana Beku!',
+    topics: [
+      {
+        title: '1. Cara Kerja AI, Machine Learning & LLM (Bahasa Mudah)',
+        summary:
+          'Bayangkan kamu belajar membedakan buah mangga matang dan mentah dengan melihat ratusan contohnya — itulah cara kerja Machine Learning! AI chat modern (Large Language Model / LLM) bekerja seperti fitur saran kata (autocomplete) di keyboard HP, hanya saja dilatih dari miliaran teks sehingga bisa menebak kata berikutnya dengan sangat lancar.',
+        keyPoints: [
+          'AI adalah payung besarnya; Machine Learning (ML) adalah cabang AI yang belajar pola dari data tanpa ditulis aturan manual satu per satu.',
+          'Tiga cara belajar ML: Supervised (belajar pakai kunci jawaban, misal filter spam Gmail), Unsupervised (mengelompokkan sendiri, misal rekomendasi FYP TikTok), dan Reinforcement Learning (belajar lewat hadiah/hukuman, misal bot game).',
+          'LLM memecah kalimat menjadi potongan kecil bernama Token (Tokenization) lalu memprediksi token berikutnya secara probabilistik, bukan "mengerti" makna seperti manusia.',
+          'Context Window ibarat "ingatan jangka pendek" AI dalam satu obrolan; jika chat terlalu panjang, bagian paling awal bisa mulai terlupakan.',
+        ],
+        example:
+          'Saat kamu mengetik "Selamat pagi, apa..." di HP lalu muncul saran "kabar?", itulah analogi sederhana prediksi token pada LLM.',
+        subConcepts: [
+          {
+            code: 'A',
+            title: 'Supervised Learning (Belajar dengan Kunci Jawaban)',
+            definition:
+              'Komputer dilatih memakai data yang sudah diberi label benar oleh manusia, supaya bisa menebak data baru dengan pola serupa.',
+            whyImportant:
+              'Cocok saat kita sudah tahu kategori jawabannya dan ingin komputer menyortir data baru secara otomatis.',
+            dailyExample:
+              'Filter Spam di Gmail: jutaan email sudah ditandai "Spam" atau "Bukan Spam", sehingga Gmail otomatis memisahkan email penipuan ke folder Spam.',
+            gameExample:
+              'Sistem moderasi chat game yang belajar mengenali pesan kasar dari ribuan contoh laporan pemain sebelumnya.',
+          },
+          {
+            code: 'B',
+            title: 'Unsupervised Learning (Mengelompokkan Pola Sendiri)',
+            definition:
+              'Komputer diberi data mentah tanpa label, lalu mencari sendiri kemiripan atau kelompok (clustering) di dalamnya.',
+            whyImportant:
+              'Berguna untuk menemukan pola tersembunyi pada jutaan data pengguna yang mustahil dikelompokkan manual.',
+            dailyExample:
+              'Rekomendasi FYP TikTok, YouTube, atau Spotify yang mengelompokkan penonton dengan selera tontonan yang mirip.',
+            gameExample:
+              'Mengelompokkan gaya bermain pemain (agresif, bertahan, atau penjelajah) dari catatan data permainan.',
+          },
+          {
+            code: 'C',
+            title: 'Reinforcement Learning (Belajar dari Coba-Coba)',
+            definition:
+              'Agen AI belajar lewat percobaan: tindakan benar diberi skor hadiah (reward), tindakan salah diberi penalti sampai menemukan strategi terbaik.',
+            whyImportant:
+              'Sangat ampuh untuk masalah bertahap yang membutuhkan strategi jangka panjang.',
+            dailyExample:
+              'Robot penyedot debu pintar yang belajar rute terbaik mengelilingi meja kursi tanpa menabrak tembok.',
+            gameExample:
+              'Bot AI catur atau karakter musuh yang makin pintar menghindari jebakan setelah berlatih jutaan ronde.',
+          },
+          {
+            code: 'D',
+            title: 'Tokenization, Context Window & Temperature',
+            definition:
+              'LLM memotong teks jadi Token, mengingat obrolan sebatas Context Window, dan mengatur variasi kata memakai tombol kreativitas bernama Temperature.',
+            whyImportant:
+              'Mengetahui tiga konsep ini menjelaskan kenapa chat kepanjangan bisa "lupa" dan kenapa hasil AI bisa berubah-ubah.',
+            extraLabel: 'Analogi Cepat Temperature',
+            extraText:
+              'Temperature rendah (0.0–0.3) = jawaban fokus & stabil untuk belajar/fakta. Temperature tinggi (0.7–1.0) = jawaban kreatif untuk cerita/puisi, tapi lebih gampang mengarang.',
+            dailyExample:
+              'Memakai Temperature rendah saat merangkum materi Biologi, tetapi Temperature lebih tinggi saat mencari ide judul poster pentas seni.',
+            gameExample:
+              'Seperti pengaturan tingkat acak loot: angka rendah hasilnya stabil, angka tinggi hasilnya penuh kejutan.',
+          },
+        ],
+      },
+      {
+        title: '2. Merakit Prompt yang Bagus (Rumus R-C-T-C-F & Teknik Prompt)',
+        summary:
+          'Prompt adalah perintah yang kamu ketik ke AI. Ibarat memesan makanan di kantin: jika kamu cuma bilang "Bu, pesan makan", ibu kantin pasti bingung. Tetapi jika kamu bilang "Bu, nasi goreng tidak pedas, telur dadar, dibungkus", hasilnya langsung pas! Di dunia AI, rumus jelasnya adalah R-C-T-C-F.',
+        keyPoints: [
+          'Rumus R-C-T-C-F: Role (Peran), Context (Situasi), Task (Tugas Spesifik), Constraints (Batasan), dan Format (Bentuk hasil seperti tabel/poin).',
+          'Zero-Shot Prompting: langsung memberi perintah tanpa contoh. Cocok untuk tugas ringan dan umum.',
+          'Few-Shot Prompting: memberi 2–3 contoh pasangan input-output agar AI meniru gaya, format, atau pola yang kamu inginkan.',
+          'Chain-of-Thought (CoT): meminta AI "jelaskan langkah demi langkah" supaya jauh lebih teliti saat mengerjakan soal logika atau hitungan.',
+        ],
+        example:
+          'Prompt Buruk: "Jelasin AI." vs Prompt Bagus: "Berperanlah sebagai guru Informatika (R). Untuk siswa kelas 10 (C), jelaskan beda AI dan ML (T) maksimal 100 kata dengan bahasa santai (C) dalam bentuk tabel 2 kolom (F)."',
+        symbolTable: {
+          caption: 'Perbandingan Teknik Prompt Sehari-hari untuk Pelajar:',
+          headers: ['Teknik', 'Artinya', 'Kapan Dipakai?', 'Contoh Singkat'],
+          rows: [
+            {
+              name: 'Zero-Shot',
+              shape: 'Langsung perintah',
+              role: 'Pertanyaan cepat tanpa perlu format khusus.',
+              sample: '"Sebutkan 3 dampak sampah plastik."',
+            },
+            {
+              name: 'Few-Shot',
+              shape: 'Beri 2–3 contoh dulu',
+              role: 'Ingin AI meniru pola atau gaya bahasa yang konsisten.',
+              sample: '"Contoh: Senang -> Positif. Kecewa -> Negatif. Sekarang nilai: Lumayan bagus -> ..."',
+            },
+            {
+              name: 'Chain-of-Thought',
+              shape: 'Minta urut langkah',
+              role: 'Soal matematika, logika, atau analisis sebab-akibat.',
+              sample: '"Hitung langkah demi langkah sebelum menulis jawaban akhir."',
+            },
+            {
+              name: 'Constraints',
+              shape: 'Pagar batasan',
+              role: 'Mencegah jawaban kepanjangan atau mengarang data.',
+              sample: '"Maks. 5 poin; jika tidak yakin datanya, katakan tidak tahu."',
+            },
+          ],
+        },
+      },
+      {
+        title: '3. Halusinasi AI, Bias Data & Cek Fakta Metode SIFT',
+        summary:
+          'Pernah dengar teman yang bercerita dengan sangat percaya diri padahal ceritanya mengarang? AI juga bisa begitu! Kondisi ketika AI mengarang fakta, judul buku, nomor pasal, atau angka statistik dengan bahasa meyakinkan disebut AI Hallucination. Selain itu, AI juga bisa mewarisi prasangka (Algorithmic Bias) dari data latihnya.',
+        keyPoints: [
+          'AI Hallucination terjadi karena LLM menebak kata yang terdengar cocok, bukan memeriksa kebenaran fakta di dunia nyata.',
+          'Contoh halusinasi klasik di sekolah: AI membuat judul buku, nama profesor, nomor halaman, atau nomor pasal undang-undang fiktif untuk daftar pustaka.',
+          'Algorithmic Bias muncul jika data latih AI tidak seimbang — misalnya AI rekrutmen kerja yang meremehkan kelompok tertentu karena data masa lalu timpang.',
+          'Selalu cek jawaban penting dengan SIFT: Stop (berhenti dulu), Investigate (cek sumbernya), Find better coverage (bandingkan sumber resmi), Trace claims (lacak kutipan aslinya).',
+        ],
+        example:
+          'AI menulis "Menurut buku Sejarah Nusantara Modern hal. 214..." -> jangan langsung disalin! Cek dulu di Perpusnas/Google Scholar (SIFT).',
+      },
+      {
+        title: '4. Lab Interaktif: Rakit Prompt & Detektif Halusinasi AI',
+        summary:
+          'Sekarang giliranmu bereksperimen langsung! Di Mode 1, nyalakan komponen R-C-T-C-F dan geser slider Temperature untuk melihat perubahan output AI. Di Mode 2, jadilah detektif cek fakta dan temukan kalimat halusinasi AI dalam 3 kasus tugas sekolah.',
+        keyPoints: [
+          'Coba bedakan hasil prompt kosong ("Jelaskan sampah plastik") dengan prompt lengkap R-C-T-C-F + Chain-of-Thought.',
+          'Amati efek menggeser Temperature dari 0.2 (fokus & stabil) ke 0.9 (kreatif tapi berisiko melebar).',
+          'Selesaikan ketiga kasus Detektif Halusinasi agar matamu terlatih menangkap sitasi fiktif, statistik karangan, dan pasal palsu.',
+        ],
+        example:
+          'Gunakan Temperature 0.1–0.3 untuk rangkuman pelajaran & hitungan, lalu selalu verifikasi angka/kutipan memakai metode SIFT.',
+        embedAiLab: true,
+      },
+    ],
+    referenceTitle: 'Ringkasan Cepat Istilah AI, Prompt & Cek Fakta (Stage 4)',
+    referenceHeaders: ['Istilah', 'Arti Mudah', 'Contoh Sehari-hari'],
+    referenceRows: [
+      { label: 'Machine Learning', meaning: 'Program belajar pola dari data', note: 'Filter spam Gmail & rekomendasi FYP' },
+      { label: 'Tokenization', meaning: 'Memecah kalimat jadi potongan kata', note: 'Cara LLM membaca & menebak kata berikutnya' },
+      { label: 'Context Window', meaning: 'Batas ingatan dalam 1 sesi chat', note: 'Chat kepanjangan bikin instruksi awal lupa' },
+      { label: 'Temperature', meaning: 'Pengatur stabil vs kreatif (0.0–1.0)', note: '0.2 untuk fakta/hitung; 0.8 untuk cerita' },
+      { label: 'R-C-T-C-F', meaning: 'Role, Context, Task, Constraints, Format', note: 'Rumus prompt jelas seperti pesan makanan rinci' },
+      { label: 'AI Hallucination', meaning: 'AI mengarang info dengan percaya diri', note: 'Judul buku / nomor pasal fiktif di makalah' },
+      { label: 'Metode SIFT', meaning: 'Stop, Investigate, Find, Trace', note: 'Wajib dipakai sebelum salin data AI ke tugas' },
+    ],
+    quickChecks: [
+      {
+        question: 'Kenapa AI chat bisa mengarang judul buku atau nomor pasal yang tidak pernah ada?',
+        answer: 'AI Hallucination (Halusinasi AI)',
+        explanation:
+          'LLM bekerja memprediksi rangkaian kata yang paling mungkin terdengar meyakinkan, bukan memverifikasi kenyataan di dunia nyata.',
+      },
+      {
+        question: 'Agar jawaban AI saat menghitung soal cerita lebih teliti, teknik prompt apa yang paling cocok?',
+        answer: 'Chain-of-Thought (CoT — minta jelaskan langkah demi langkah)',
+        explanation:
+          'Meminta AI menguraikan langkah berpikir secara bertahap mengurangi kesalahan lompat kesimpulan.',
+      },
+      {
+        question: 'Jika ingin merangkum materi ujian supaya akurat dan tidak melebar, sebaiknya Temperature diatur rendah atau tinggi?',
+        answer: 'Rendah (sekitar 0.0 – 0.3)',
+        explanation:
+          'Temperature rendah membuat AI memilih kata paling pasti dan konsisten, sehingga risiko mengarang lebih kecil.',
+      },
+    ],
+    chestTips: [
+      'Stage 4 berisi 18 Chest soal kasus AI sehari-hari (Live Arena — bersihkan monster sekitar chest lebih dulu).',
+      'Buka 10–15 Chest acak untuk memunculkan Boss penjaga Aqueduct Mana Beku dan raih drop senjata baru!',
+      'Ingat 3 kunci utama: bedakan Supervised/Unsupervised/RL, hafal rumus prompt R-C-T-C-F, dan kuasai cek fakta SIFT!',
+    ],
+  },
+
+  stage_5: {
+    stageKey: 'stage_5',
+    stageNumber: 5,
+    stageTitle: 'Stage 5 — Bengkel Ekstraksi Core Lama (-2.350 m)',
+    subjectTopic: 'Keamanan Siber (Cyber Security), Privasi & Etika Digital',
+    chestMission:
+      '18 Chest Soal Live · Materi Cyber Security SMA · Upgrade Core & 50% peluang Nano-Vial (maks. 10) · Wajib buka 10–15 Chest acak untuk memunculkan Boss',
+    bossNote:
+      '1 Boss Final Penjaga Bengkel Core Lama · Materi terkunci selama di dalam arena',
+    intro:
+      'Setiap hari kamu memakai HP untuk chat, belajar, main game, dan media sosial. Keamanan Siber (Cyber Security) adalah cara melindungi akun, data pribadi, dan kenyamananmu di dunia digital — ibarat mengunci pintu rumah, tidak membuka pintu untuk orang asing yang mengaku kurir, dan menjaga barang berharga. Di Stage 5 ini, kamu akan menguasai cara membuat password super kuat, memasang 2FA, membongkar penipuan phishing, serta melindungi privasi dan menghadapi cyberbullying.',
+    introSecondary:
+      'Stage 5 adalah puncak ekspedisi dengan 18 Chest kasus Cyber Security sehari-hari. Coba langsung Lab Ukur Password & Detektif Phishing di Bab 4 sebelum turun ke Bengkel Ekstraksi Core Lama!',
+    topics: [
+      {
+        title: '1. Password Super Kuat (Passphrase & Entropi), Hashing & 2FA',
+        summary:
+          'Banyak akun media sosial atau game diretas bukan karena peretas memakai sihir, melainkan karena pemiliknya memakai password pendek seperti "123456" atau nama + tanggal lahir, lalu memakainya sama di semua aplikasi! Kunci pertahanan pertama adalah Passphrase panjang, penyimpanan aman (Hashing + Salt), dan gembok lapis kedua bernama 2FA.',
+        keyPoints: [
+          'Passphrase (gabungan 4 kata acak + angka + simbol, misal "Kucing!Biru-Makan9Nanas") jauh lebih kuat sekaligus lebih mudah diingat daripada sandi pendek.',
+          'Kekuatan password diukur dari Entropi: H = L × log₂(N), di mana L = panjang karakter dan N = jumlah variasi karakter (huruf kecil 26, kapital 26, angka 10, simbol 32).',
+          'Website aman tidak pernah menyimpan password aslimu dalam teks biasa, melainkan mengacaknya satu arah memakai Hashing + Salt (garam acak) agar kebocoran database sulit dibongkar.',
+          '2FA / MFA menggabungkan minimal 2 faktor (sesuatu yang kamu tahu = password + sesuatu yang kamu miliki = HP/Authenticator App/Passkey). Authenticator (TOTP) & Passkey jauh lebih aman daripada SMS OTP.',
+        ],
+        example:
+          'Panjang 6 angka ("123456") ditebak komputer < 1 detik, sedangkan passphrase 20+ karakter acak butuh jutaan tahun — ditambah 2FA membuat pencuri password tetap gagal masuk!',
+        subConcepts: [
+          {
+            code: 'A',
+            title: 'Passphrase & Rumus Entropi (H = L × log₂ N)',
+            definition:
+              'Semakin panjang sandi (L) dan semakin beragam jenis karakternya (N), semakin besar jumlah kombinasi yang harus ditebak mesin peretas (Brute Force).',
+            whyImportant:
+              'Menambah panjang karakter meningkatkan keamanan berkali-kali lipat lebih cepat dibanding sandi pendek yang cuma diganti "@" atau "0".',
+            dailyExample:
+              'Memakai "Sepeda!Hijau-Minum7Es" yang mudah dibayangkan di kepala, bukan "budi2009" yang langsung ketebak dari bio Instagram.',
+            gameExample:
+              'Seperti pintu brankas dengan 20 roda angka acak dibanding gembok koper 3 angka.',
+          },
+          {
+            code: 'B',
+            title: 'Password Manager & Bahaya Credential Stuffing',
+            definition:
+              'Credential Stuffing adalah serangan ketika peretas mencoba password yang bocor dari satu situs untuk masuk ke akun email, game, atau bank milikmu yang lain.',
+            whyImportant:
+              'Satu akun game kecil yang bocor bisa membahayakan akun email utamamu jika password-nya sama.',
+            dailyExample:
+              'Pakai password unik berbeda di tiap akun, dan simpan di Password Manager terpercaya (seperti Bitwarden atau pengelola sandi bawaan perangkat).',
+            gameExample:
+              'Jangan pakai satu kunci yang sama untuk pintu rumah, loker sekolah, dan brankas utama.',
+          },
+          {
+            code: 'C',
+            title: 'Hashing + Salt (Cara Server Menyimpan Sandi)',
+            definition:
+              'Hashing mengubah password menjadi kode acak satu arah yang tidak bisa dikembalikan ke teks asli; Salt adalah kode acak unik tiap user agar dua sandi sama punya hasil hash berbeda.',
+            whyImportant:
+              'Melindungi pengguna dari tabel tebakan siap pakai (Rainbow Table) saat database sebuah situs dibobol.',
+            dailyExample:
+              'Itulah alasan layanan aman tidak pernah bisa "mengirimkan kembali password lamamu" saat lupa sandi — mereka hanya menyediakan tombol Reset Password.',
+            gameExample:
+              'Seperti mesin penghancur kertas satu arah: mudah memeriksa sidik jari kertasnya cocok, mustahil menyusun ulang teks aslinya.',
+          },
+          {
+            code: 'D',
+            title: '2FA / MFA: SMS OTP vs Authenticator (TOTP) vs Passkey',
+            definition:
+              'Verifikasi 2 langkah menuntut bukti tambahan selain password, sehingga pencuri yang tahu password-mu tetap mentok di depan pintu.',
+            whyImportant:
+              'SMS OTP masih berisiko dibajak lewat penipuan kartu SIM (SIM Swapping), sedangkan Authenticator App (TOTP) dan Passkey (FIDO2) jauh lebih kebal.',
+            extraLabel: 'Aturan Emas OTP',
+            extraText:
+              'KODE OTP ITU RAHASIA! Bank, kurir, panitia beasiswa, atau admin game resmi TIDAK PERNAH meminta kode OTP lewat telepon atau chat.',
+            dailyExample:
+              'Saat login di komputer lab sekolah, selain mengetik password, kamu memasukkan 6 digit kode dari Google Authenticator atau sidik jari Passkey di HP.',
+            gameExample:
+              'Gembok ganda: kunci fisik + scan sidik jari untuk membuka ruang utama.',
+          },
+        ],
+      },
+      {
+        title: '2. Membongkar Phishing, Social Engineering & Mitos HTTPS',
+        summary:
+          'Penipu digital (Social Engineer) jarang membobol server raksasa — mereka jauh lebih sering "meretas emosi manusia": membuatmu panik ("Akunmu diblokir 10 menit lagi!"), tergiur ("Selamat menang HP gratis!"), atau penasaran ("Cek foto resi paket di file .apk ini!").',
+        keyPoints: [
+          'Variasi penipuan: Phishing (via email/web palsu), Smishing (via SMS/WhatsApp, misal jebakan file Resi.apk), Vishing (via telepon mengaku bank/polisi), dan Quishing (via QR Code palsu).',
+          'Typosquatting: memakai nama domain mirip aslinya dengan salah ketik kecil, misalnya "g00gle-login.com" atau "bn1-hadiah.xyz".',
+          'Cara cek domain asli: baca kata PALING KANAN tepat sebelum garis miring pertama "/". Pada "https://kemdikbud.klaim-hadiah.xyz/login", pemilik aslinya adalah "klaim-hadiah.xyz"!',
+          'Ikon gembok HTTPS hanya berarti jalur internet terenkripsi — situs penipu juga bisa memasang HTTPS gratis! Jadi HTTPS bukan jaminan situs itu resmi.',
+        ],
+        example:
+          'Ada pesan WA kurir mengirim "Undangan_Nikah.apk" atau "Resi_Paket.apk" -> JANGAN DIKLIK! File gambar itu .jpg/.png, sedangkan .apk adalah aplikasi Android yang bisa mencuri SMS OTP!',
+        symbolTable: {
+          caption: '4 Modus Social Engineering Paling Sering Menyasar Pelajar & Keluarga:',
+          headers: ['Modus', 'Medianya', 'Ciri Bahaya Utama', 'Cara Aman'],
+          rows: [
+            {
+              name: 'Phishing',
+              shape: 'Email / Web Tiruan',
+              role: 'Link domain aneh meminta login password & OTP dengan ancaman akun hangus.',
+              sample: 'Cek domain sebelum "/", buka situs resmi manual.',
+            },
+            {
+              name: 'Smishing',
+              shape: 'SMS / WhatsApp',
+              role: 'Kirim file .apk berkedok foto resi kurir, surat tilang, atau undangan.',
+              sample: 'Jangan install .apk dari chat; blokir & laporkan.',
+            },
+            {
+              name: 'Vishing',
+              shape: 'Telepon / Voice Call',
+              role: 'Mengaku CS bank/kurir/polisi lalu mendesak sebutkan kode OTP.',
+              sample: 'Tutup telepon, hubungi call center resmi sendiri.',
+            },
+            {
+              name: 'Quishing',
+              shape: 'QR Code Tempelan',
+              role: 'Stiker QR palsu ditempel di atas QR pembayaran/formulir asli.',
+              sample: 'Pratinjau alamat URL tujuan sebelum membuka/bayar.',
+            },
+          ],
+        },
+      },
+      {
+        title: '3. Jejak Digital, Privasi Data (UU PDP) & Anti-Cyberbullying',
+        summary:
+          'Setiap komentar, foto story, dan pencarian yang kamu lakukan di internet meninggalkan Jejak Digital yang bisa bertahan bertahun-tahun. Melindungi data pribadi bukan cuma soal takut di-hack, tapi juga melindungi masa depanmu, keluargamu, dan teman-temanmu dari doxxing maupun perundungan siber.',
+        keyPoints: [
+          'Jejak Digital Aktif = yang sengaja kamu unggah (postingan, komentar, foto). Jejak Digital Pasif = yang tercatat otomatis (alamat IP, riwayat lokasi, Tracking Cookies, Browser Fingerprinting).',
+          'Data Pribadi (PII) seperti NIK, NISN, alamat rumah, foto kartu pelajar, dan lokasi real-time tidak boleh diumbar di media sosial publik. Foto mentah juga bisa menyimpan Metadata EXIF (koordinat GPS & tipe HP)!',
+          'Prinsip Least Privilege: hanya berikan izin aplikasi yang masuk akal. Jika aplikasi kalkulator meminta izin Kontak dan GPS, langsung tolak!',
+          'Di Indonesia, perlindungan data diatur oleh UU PDP No. 27 Tahun 2022. Jika mengalami Cyberbullying atau Doxxing, terapkan 4T: Tangkap layar bukti, Tidak membalas emosi, Tutup/blokir & laporkan, Tindak lanjut ke orang tua/guru BK.',
+        ],
+        example:
+          'Memfoto tiket konser beserta barcode-nya lalu diunggah ke story publik bisa membuat orang lain menyalin barcode dan masuk memakai tiketmu!',
+      },
+      {
+        title: '4. Lab Interaktif: Ukur Password, 2FA & Detektif Phishing',
+        summary:
+          'Uji langsung teorimu di simulator! Di Mode 1, ketik contoh sandi uji (bukan sandi pribadimu) untuk melihat rumus entropi H = L × log₂(N) dan bandingkan perlindungan 2FA. Di Mode 2, bedah 3 kasus nyata (Chat WA kurir .apk, Email Beasiswa ber-HTTPS, dan Story Privasi).',
+        keyPoints: [
+          'Bandingkan berapa cepat "123456" atau "budi2009" jebol dibanding passphrase 4 kata acak + simbol.',
+          'Klik tiap jenis 2FA (Tanpa 2FA, SMS OTP, Authenticator TOTP, Passkey) untuk melihat perbedaannya saat menghadapi SIM Swapping dan situs phishing.',
+          'Temukan seluruh tanda bahaya di 3 kasus Detektif Phishing & Privasi sebelum menghadapi Chest Stage 5!',
+        ],
+        example:
+          'Passphrase panjang + Authenticator/Passkey + kebiasaan cek domain sebelum "/" sudah memblokir sebagian besar serangan siber harian.',
+        embedCyberLab: true,
+      },
+    ],
+    referenceTitle: 'Ringkasan Cepat Pertahanan Cyber Security & Privasi (Stage 5)',
+    referenceHeaders: ['Konsep', 'Inti Aturan', 'Contoh Nyata'],
+    referenceRows: [
+      { label: 'Entropi Password', meaning: 'H = L × log₂(N)', note: 'Panjang >= 12 + variasi karakter (Passphrase)' },
+      { label: 'Hashing + Salt', meaning: 'Acak satu arah + garam unik', note: 'Cara server aman menyimpan sandi pengguna' },
+      { label: '2FA / Passkey', meaning: 'Gembok lapis kedua', note: 'Authenticator (TOTP) / Passkey > SMS OTP' },
+      { label: 'Cek Domain URL', meaning: 'Baca paling kanan sebelum "/"', note: 'kemdikbud.hadiah.xyz -> milik hadiah.xyz!' },
+      { label: 'Mitos HTTPS', meaning: 'Terenkripsi ≠ pasti resmi', note: 'Web penipu juga bisa pakai gembok HTTPS' },
+      { label: 'Least Privilege', meaning: 'Beri izin aplikasi seperlunya', note: 'Tolak kalkulator yang minta Kontak & GPS' },
+      { label: 'UU PDP & 4T', meaning: 'UU No. 27/2022 & Tangkap-Tidak-Tutup-Tindak', note: 'Lindungi PII, hindari doxxing & cyberbullying' },
+    ],
+    quickChecks: [
+      {
+        question: 'Pada alamat "https://beasiswa-sekolah.klaim-gratis.xyz/login", mana domain pemilik situs sebenarnya?',
+        answer: 'klaim-gratis.xyz (bukan beasiswa-sekolah!)',
+        explanation:
+          'Domain asli selalu bagian paling kanan tepat sebelum tanda garis miring pertama "/". Kata di kirinya hanyalah subdomain pengecoh.',
+      },
+      {
+        question: 'Kenapa Authenticator App (TOTP) atau Passkey lebih disarankan daripada OTP lewat SMS?',
+        answer: 'Lebih aman dari serangan pembajakan kartu SIM (SIM Swapping) & penyadapan SMS',
+        explanation:
+          'Kode TOTP dibuat lokal di perangkatmu, dan Passkey bahkan otomatis menolak login di domain situs palsu.',
+      },
+      {
+        question: 'Temanmu menerima pesan WA dari kurir asing berisi file "Resi_Paket.apk". Apa tindakan paling aman?',
+        answer: 'Jangan klik atau install file .apk — blokir nomornya dan cek resi di aplikasi belanja resmi',
+        explanation:
+          'File .apk adalah installer aplikasi Android berbahaya (Smishing/Malware) yang bisa mencuri data dan SMS OTP.',
+      },
+    ],
+    chestTips: [
+      'Stage 5 memuat 18 Chest kasus Cyber Security sehari-hari — bersihkan monster sekitar chest dulu karena soal berjalan Live!',
+      'Buka 10–15 Chest acak untuk memanggil Boss Final Bengkel Ekstraksi Core Lama dan menuntaskan seluruh 5 Stage Riftbound!',
+      'Ingat 3 pegangan utama: Passphrase + 2FA, baca domain sebelum "/" (waspada .apk & HTTPS palsu), dan jaga PII/Metadata + aturan 4T!',
+    ],
+  },
 };
 
-export const STAGE_GUIDE_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
+export const STAGE_GUIDE_ORDER: readonly StageKey[] = [
+  'stage_1',
+  'stage_2',
+  'stage_3',
+  'stage_4',
+  'stage_5',
+];
 
 export type StudyPageKind = 'overview' | 'lesson' | 'reference' | 'practice';
 
@@ -634,6 +1020,26 @@ export const STAGE_STUDY_THEMES: Record<StageKey, StageVisualTheme> = {
     accentBorder: 'border-violet-200',
     progressBarBg: 'bg-violet-600',
     label: 'Gerbang Logika · Bagian 1',
+  },
+  stage_4: {
+    accentHex: '#0891B2',
+    accentText: 'text-cyan-700',
+    accentBg: 'bg-cyan-700',
+    accentHoverBg: 'hover:bg-cyan-800',
+    accentSoftBg: 'bg-cyan-50',
+    accentBorder: 'border-cyan-200',
+    progressBarBg: 'bg-cyan-700',
+    label: 'AI, Prompt & Cek Fakta',
+  },
+  stage_5: {
+    accentHex: '#2563EB',
+    accentText: 'text-blue-700',
+    accentBg: 'bg-blue-700',
+    accentHoverBg: 'hover:bg-blue-800',
+    accentSoftBg: 'bg-blue-50',
+    accentBorder: 'border-blue-200',
+    progressBarBg: 'bg-blue-700',
+    label: 'Cyber Security & Privasi',
   },
 };
 
@@ -742,5 +1148,7 @@ export function getAdjacentPageTarget(
 export function getStudyGuideForMode(mode: PlayableModeKey): StageStudyGuide {
   if (mode === 'stage_2' || mode === 'defense') return STAGE_STUDY_GUIDES.stage_2;
   if (mode === 'stage_3') return STAGE_STUDY_GUIDES.stage_3;
+  if (mode === 'stage_4') return STAGE_STUDY_GUIDES.stage_4;
+  if (mode === 'stage_5') return STAGE_STUDY_GUIDES.stage_5;
   return STAGE_STUDY_GUIDES.stage_1;
 }
