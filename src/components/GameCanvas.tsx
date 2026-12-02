@@ -76,6 +76,8 @@ function toStageKey(k: PlayableModeKey): StageKey | null {
   return null;
 }
 
+const EMPTY_PUZZLE_IDS: readonly string[] = [];
+
 export function GameCanvas({
   initialMode,
   student,
@@ -446,9 +448,10 @@ export function GameCanvas({
 
       {puzzleReq && (
           <PuzzleModal
+            key={puzzleReq.interactableId}
             request={puzzleReq}
             stageNumber={hud?.stageNumber ?? 1}
-            answeredPuzzleIds={student?.answeredPuzzleIds ?? []}
+            answeredPuzzleIds={student?.answeredPuzzleIds ?? EMPTY_PUZZLE_IDS}
             hp={hud?.hp ?? 150}
             maxHp={hud?.maxHp ?? 150}
             nearbyDanger={hud?.nearbyEnemyDanger ?? false}
