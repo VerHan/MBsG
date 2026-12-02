@@ -28,8 +28,11 @@ import { FIREBASE_COLLECTIONS, getDb, isFirebaseConfigured } from './firebase';
 import { stripUndefinedDeep } from './firebaseHelpers';
 import { buildRiftboundGameRecord } from './studentAnalytics';
 
+import { markStageStudiedInList } from '../engine/flowchartSimRules';
+
 const ACTIVE_USER_KEY = 'riftbound_active_user_v1';
 const STUDENTS_MAP_KEY = 'riftbound_students_v1';
+const STUDIED_STAGES_LOCAL_KEY = 'riftbound_studied_stages_v1';
 
 export const STAGE_SEQUENCE: StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
 
@@ -71,6 +74,7 @@ function _hydrateProgress(
     answeredPuzzleIds: Array.isArray(raw.answeredPuzzleIds) ? raw.answeredPuzzleIds : [],
     modesCleared: Array.isArray(raw.modesCleared) ? raw.modesCleared : [],
     completedStages: Array.isArray(raw.completedStages) ? raw.completedStages : [],
+    studiedStages: Array.isArray(raw.studiedStages) ? raw.studiedStages : [],
     stageBestKills: raw.stageBestKills ?? {},
     stageBestShards: raw.stageBestShards ?? {},
     savedGear: raw.savedGear,
@@ -108,6 +112,7 @@ export function createEmptyProgress(username: string, className = ''): StudentPr
     answeredPuzzleIds: [],
     modesCleared: [],
     completedStages: [],
+    studiedStages: [],
     stageBestKills: {},
     stageBestShards: {},
     recentAnswers: [],
@@ -115,6 +120,52 @@ export function createEmptyProgress(username: string, className = ''): StudentPr
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/** Load stages whose material has been studied in this browser session (works for guests too). */
+export function loadStudiedStagesLocal(): StageKey[] {
+  try {
+    const raw = localStorage.getItem(STUDIED_STAGES_LOCAL_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (s): s is StageKey => s === 'stage_1' || s === 'stage_2' || s === 'stage_3'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function markStageStudiedLocal(stageKey: StageKey): StageKey[] {
+  const next = markStageStudiedInList(loadStudiedStagesLocal(), stageKey);
+  try {
+    localStorage.setItem(STUDIED_STAGES_LOCAL_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota issues
+  }
+  return next;
+}
+
+export async function recordStageStudied(
+  current: StudentProgress | null,
+  stageKey: StageKey
+): Promise<{ profile: StudentProgress | null; studiedStages: StageKey[] }> {
+  const localNext = markStageStudiedLocal(stageKey);
+  if (!current) {
+    return { profile: null, studiedStages: localNext };
+  }
+  const merged = markStageStudiedInList(
+    [...(current.studiedStages ?? []), ...localNext],
+    stageKey
+  );
+  const next = _hydrateProgress({
+    ...current,
+    studiedStages: merged,
+    updatedAt: Date.now(),
+  });
+  await saveStudentProgress(next);
+  return { profile: next, studiedStages: merged };
 }
 
 /** Check sequential stage unlock rule: Stage 1 open -> Stage 2 requires Stage 1 saved -> Stage 3 requires Stage 2 saved. */

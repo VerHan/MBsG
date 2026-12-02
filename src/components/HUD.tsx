@@ -6,7 +6,6 @@
 // ============================================================
 
 import {
-  BookOpen,
   Crosshair,
   Gamepad2,
   Heart,
@@ -15,6 +14,8 @@ import {
   Shield,
   Sparkles,
   Sword,
+  Volume2,
+  VolumeX,
   Zap,
 } from 'lucide-react';
 import type { HudSnapshot } from '../engine/GameEngine';
@@ -26,10 +27,11 @@ interface HUDProps {
   toast: string | null;
   areaBanner: { name: string; subtitle: string } | null;
   showTouchControls: boolean;
+  bgmEnabled: boolean;
   compactMobile?: boolean;
+  onToggleBgm: () => void;
   onToggleTouchControls: () => void;
   onOpenInventory: () => void;
-  onOpenStudyGuide: () => void;
   onPause: () => void;
 }
 
@@ -48,10 +50,11 @@ export function HUD({
   toast,
   areaBanner,
   showTouchControls,
+  bgmEnabled,
   compactMobile = false,
+  onToggleBgm,
   onToggleTouchControls,
   onOpenInventory,
-  onOpenStudyGuide,
   onPause,
 }: HUDProps) {
   const hpPct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
@@ -409,21 +412,6 @@ export function HUD({
             <button
               type="button"
               tabIndex={-1}
-              aria-label="Buka Panduan Materi Stage"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                onOpenStudyGuide();
-              }}
-              className={`flex items-center justify-center gap-1 border border-mana-cyan/60 bg-abyss-950/90 text-[10px] font-bold text-mana-cyan hover:border-mana-cyan active:scale-95 ${
-                compactMobile ? 'h-9 w-9' : 'min-h-[40px] px-2.5'
-              }`}
-            >
-              <BookOpen className="h-4 w-4" />
-              {!compactMobile && <span>MATERI</span>}
-            </button>
-            <button
-              type="button"
-              tabIndex={-1}
               aria-label="Buka Gear dan Senjata"
               onClick={(e) => {
                 e.currentTarget.blur();
@@ -461,6 +449,26 @@ export function HUD({
             >
               <Gamepad2 className="h-4 w-4" />
               {!compactMobile && <span>TOUCH</span>}
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="hud-bgm-toggle"
+              aria-label={bgmEnabled ? 'Matikan Musik Latar' : 'Nyalakan Musik Latar'}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleBgm();
+              }}
+              className={`flex items-center justify-center gap-1 border text-[10px] font-bold active:scale-95 ${
+                compactMobile ? 'h-9 w-9' : 'min-h-[40px] px-2.5'
+              } ${
+                bgmEnabled
+                  ? 'border-loot-green/80 bg-loot-green/15 text-loot-green'
+                  : 'border-ancient-stone bg-abyss-950/90 text-slate-500 hover:text-white'
+              }`}
+            >
+              {bgmEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {!compactMobile && <span>{bgmEnabled ? 'BGM' : 'MUTE'}</span>}
             </button>
             <button
               type="button"

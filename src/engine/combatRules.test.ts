@@ -14,6 +14,7 @@ import {
   getRightClickSkillMeta,
   resolveCombatAction,
   resolveDisplayedWeapon,
+  resolveMidAirSlashVelocity,
   sampleOffhandBladeTrail,
   sampleRangedAimPose,
   sampleStickmanCombatPose,
@@ -89,7 +90,7 @@ test('Equipping any non-dagger melee weapon unequips ranged weapon', () => {
   assert.equal(res.rangedWeapon, null);
 });
 
-test('Balancing rules: Dagger cannot Slam, Dash Thrust only on Sword/Katana/Spear, Ground Slam on Axe/Hammer, Dual X-Combo on Dual Sword', () => {
+test('Balancing rules: Dagger cannot Slam, Dash Thrust on Needle/Sword/Katana/Spear, Ground Slam on Axe/Hammer, Dual X-Combo on Dual Sword', () => {
   // 1. Dagger CANNOT Aerial Slam
   assert.equal(canWeaponAirSlam('dagger'), false);
   assert.equal(canWeaponAirSlam('sword'), true);
@@ -116,9 +117,9 @@ test('Balancing rules: Dagger cannot Slam, Dash Thrust only on Sword/Katana/Spea
     'air_slam_windup'
   );
 
-  // 2. Dash Thrust ONLY on sword, katana, spear (with energy cost)
+  // 2. Dash Thrust on needle, sword, katana, spear (with energy cost)
   assert.ok(DASH_THRUST_ENERGY_COST > 0);
-  for (const okId of ['sword', 'katana', 'spear'] as const) {
+  for (const okId of ['needle', 'sword', 'katana', 'spear'] as const) {
     assert.equal(canWeaponDashThrust(okId), true);
     assert.equal(
       resolveCombatAction({
@@ -132,7 +133,7 @@ test('Balancing rules: Dagger cannot Slam, Dash Thrust only on Sword/Katana/Spea
       'dash_thrust'
     );
   }
-  for (const noId of ['dagger', 'needle', 'axe', 'hammer', 'dual_sword'] as const) {
+  for (const noId of ['dagger', 'axe', 'hammer', 'dual_sword'] as const) {
     assert.equal(canWeaponDashThrust(noId), false);
   }
   assert.equal(
@@ -142,7 +143,7 @@ test('Balancing rules: Dagger cannot Slam, Dash Thrust only on Sword/Katana/Spea
       isRightClick: true,
       hasGun: false,
       comboStep: 1,
-      weaponId: 'needle',
+      weaponId: 'dagger',
     }),
     'none'
   );
@@ -204,11 +205,22 @@ test('Balancing rules: Dagger cannot Slam, Dash Thrust only on Sword/Katana/Spea
   );
 
   // 5. Skill meta reflects every weapon cleanly
+  assert.equal(getRightClickSkillMeta('needle', false).kind, 'dash_thrust');
   assert.equal(getRightClickSkillMeta('sword', false).kind, 'dash_thrust');
   assert.equal(getRightClickSkillMeta('axe', false).kind, 'ground_slam');
   assert.equal(getRightClickSkillMeta('hammer', false).kind, 'ground_slam');
   assert.equal(getRightClickSkillMeta('dual_sword', false).kind, 'dual_combo');
   assert.equal(getRightClickSkillMeta('dagger', true, 12).kind, 'ranged');
+});
+
+test('Mid-air slash without hitting an enemy keeps falling and never boosts upward', () => {
+  // Already falling downward (positive vy): stays falling at exact same downward speed
+  assert.equal(resolveMidAirSlashVelocity(180), 180);
+  assert.ok(resolveMidAirSlashVelocity(180) > 0);
+  // At jump apex (vy === 0): stays 0 so gravity pulls player down immediately (no -105 upward hover!)
+  assert.equal(resolveMidAirSlashVelocity(0), 0);
+  // Still ascending slightly: never gets boosted higher than current upward velocity
+  assert.equal(resolveMidAirSlashVelocity(-60), -60);
 });
 
 test('Conditional combat action resolver maps ground 3-hit combo and gun fire accurately', () => {

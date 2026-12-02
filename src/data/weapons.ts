@@ -67,9 +67,9 @@ export const WEAPONS: Record<string, WeaponDef> = {
     critChance: 0.16,
     reachRating: 4,
     energyCost: 0,
-    specialTrait: 'Melee Murni · Kombo Sutra cepat (Slash -> Spin H -> Thrust), Spin Vertikal & Aerial Slam.',
+    specialTrait: 'Melee Murni · Klik Kanan = Dash Thrust (18 EN) · Kombo Sutra cepat, Spin Vertikal & Aerial Slam.',
     description:
-      'Jarum tempur panjang berbenang sutra merah. Lincah di udara & pogo akurat, tanpa senjata api.',
+      'Jarum tempur panjang berbenang sutra merah. Bisa Dash Thrust tajam, lincah di udara & pogo akurat.',
   },
 
   dagger: {

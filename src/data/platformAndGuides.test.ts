@@ -137,4 +137,17 @@ test('per-stage Study Guides cover Stage 1, Stage 2, and Stage 3 with multi-page
   assert.equal(getStudyGuideForMode('stage_2').stageNumber, 2);
   assert.equal(getStudyGuideForMode('defense').stageNumber, 2);
   assert.equal(getStudyGuideForMode('stage_3').stageNumber, 3);
+
+  // Stage 1 overhauled 5-part curriculum checks
+  const s1 = STAGE_STUDY_GUIDES.stage_1;
+  assert.equal(s1.topics.length, 5);
+  assert.equal(s1.topics[0].subConcepts?.length, 4);
+  assert.equal(s1.topics[1].symbolTable?.rows.length, 5);
+  assert.ok(s1.topics[1].codeBlock?.code.includes('IF hp < 50 THEN'));
+  assert.equal(s1.topics[2].controlStructures?.length, 3);
+  assert.equal(s1.topics[2].controlStructures?.[2].traceTable?.rows.length, 5);
+  assert.deepEqual(s1.topics[3].sortWalkthrough?.initialArray, [25, 10, 30, 5]);
+  assert.deepEqual(s1.topics[3].sortWalkthrough?.finalSorted, [5, 10, 25, 30]);
+  assert.equal(s1.topics[4].embedFlowchartSimulator, true);
 });
+

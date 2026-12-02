@@ -39,13 +39,13 @@ import {
 } from '../engine/GameEngine';
 import type { InputAction } from '../engine/InputManager';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
-import { getStudyGuideForMode } from '../data/studyGuides';
 import { STAGE_CLEAR_LORE } from '../data/worldLore';
+import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
+import { resolveBgmDuckFactor, resolveBgmTrack } from '../engine/bgmTracks';
 import { HUD } from './HUD';
 import { PuzzleModal } from './PuzzleModal';
 import { InventoryModal } from './InventoryModal';
 import { PauseMenu } from './PauseMenu';
-import { StudyGuideModal } from './StudyGuideModal';
 import { TouchControls } from './TouchControls';
 
 interface GameCanvasProps {
@@ -108,7 +108,6 @@ export function GameCanvas({
   );
   const [puzzleReq, setPuzzleReq] = useState<PuzzleRequest | null>(null);
   const [showInventory, setShowInventory] = useState(false);
-  const [showStudyGuide, setShowStudyGuide] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [clearSummary, setClearSummary] = useState<{
     kills: number;
@@ -120,6 +119,29 @@ export function GameCanvas({
   } | null>(null);
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [playerSnapshot, setPlayerSnapshot] = useState<PlayerState | null>(null);
+  const [bgmState, setBgmState] = useState<BgmSnapshot>(() => bgmPlayer.getSnapshot());
+
+  useEffect(() => bgmPlayer.subscribe(setBgmState), []);
+
+  const bossActive = Boolean(hud?.boss);
+  const puzzleOpen = Boolean(puzzleReq);
+  const stageClearOpen = Boolean(clearSummary);
+  const gameOverOpen = Boolean(gameOverReason);
+
+  useEffect(() => {
+    const ctx = {
+      screen: 'playing' as const,
+      modeKey,
+      bossActive,
+      puzzleOpen,
+      paused: isPaused,
+      inventoryOpen: showInventory,
+      stageClear: stageClearOpen,
+      gameOver: gameOverOpen,
+    };
+    bgmPlayer.setTrack(resolveBgmTrack(ctx));
+    bgmPlayer.setDuckFactor(resolveBgmDuckFactor(ctx));
+  }, [modeKey, bossActive, puzzleOpen, isPaused, showInventory, stageClearOpen, gameOverOpen]);
 
   const userToggledTouchRef = useRef(false);
 
@@ -386,7 +408,9 @@ export function GameCanvas({
             toast={toast}
             areaBanner={areaBanner}
             showTouchControls={showTouchControls}
+            bgmEnabled={bgmState.enabled}
             compactMobile={isCompactMobile}
+            onToggleBgm={() => bgmPlayer.toggleEnabled()}
             onToggleTouchControls={() => {
               userToggledTouchRef.current = true;
               setShowTouchControls((v) => !v);
@@ -397,10 +421,6 @@ export function GameCanvas({
               engine.pauseForModal();
               setPlayerSnapshot({ ...engine.player.state });
               setShowInventory(true);
-            }}
-            onOpenStudyGuide={() => {
-              engineRef.current?.pauseForModal();
-              setShowStudyGuide(true);
             }}
             onPause={() => engineRef.current?.pause()}
           />
@@ -455,32 +475,20 @@ export function GameCanvas({
           />
         )}
 
-        {showStudyGuide && (
-          <StudyGuideModal
-            initialStage={getStudyGuideForMode(modeKey).stageKey}
-            closeLabel="Lanjutkan Permainan"
-            onClose={() => {
-              setShowStudyGuide(false);
-              setIsPaused(false);
-              engineRef.current?.resumeFromModal();
-            }}
-          />
-        )}
-
-        {isPaused && !puzzleReq && !showInventory && !showStudyGuide && (
+        {isPaused && !puzzleReq && !showInventory && (
           <PauseMenu
             currentMode={modeKey}
             completedStages={student?.completedStages ?? []}
+            bgmEnabled={bgmState.enabled}
+            bgmVolume={bgmState.volume}
+            bgmTrackTitle={bgmState.trackTitle}
+            onToggleBgm={() => bgmPlayer.toggleEnabled()}
+            onBgmVolumeChange={(v) => bgmPlayer.setVolume(v)}
             onResume={() => {
               setIsPaused(false);
               engineRef.current?.resume();
             }}
             onRestart={() => switchMode(modeKey)}
-            onOpenStudyGuide={() => {
-              setIsPaused(false);
-              engineRef.current?.pauseForModal();
-              setShowStudyGuide(true);
-            }}
             onSwitchMode={(m) => switchMode(m)}
             onExitToTitle={onExitToTitle}
           />
@@ -644,7 +652,6 @@ export function GameCanvas({
         !hud.introActive &&
         !puzzleReq &&
         !showInventory &&
-        !showStudyGuide &&
         !isPaused &&
         !clearSummary &&
         !gameOverReason && (

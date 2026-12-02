@@ -2,7 +2,11 @@
 // RIFTBOUND: SLAYER CORPS — Full-Screen Multi-Page Study Book
 // Full-width, large-typography digital textbook broken into
 // focused pages per Stage (Stage 1: Amber, Stage 2: Sky,
-// Stage 3: Violet) with interactive diagrams, tables & checks.
+// Stage 3: Violet) + Stage 4-9 Coming Soon roadmap, rich Stage 1
+// structured blocks (4 Pillars, Flowchart Table, Pseudocode,
+// 3 Control Structures + Trace Table, Bubble Sort 1-Pass,
+// Slayer Helm Terminal FlowchartSimulator), and pre-play
+// mastery confirmation ("Saya Sudah Paham — Mulai Stage X").
 // ============================================================
 
 import { useEffect, useMemo, useState } from 'react';
@@ -15,9 +19,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
   Lightbulb,
   Lock,
   Play,
+  ShieldAlert,
 } from 'lucide-react';
 import type { StageKey } from '../types';
 import {
@@ -27,7 +33,12 @@ import {
   STAGE_STUDY_GUIDES,
   STAGE_STUDY_THEMES,
 } from '../data/studyGuides';
+import { WORLD_STAGE_LORE } from '../data/worldLore';
+import { hasStudiedStage } from '../engine/flowchartSimRules';
+import { FlowchartSimulator } from './FlowchartSimulator';
 import { StudyVisualDiagram } from './StudyVisualDiagram';
+
+const COMING_SOON_STAGES = WORLD_STAGE_LORE.filter((entry) => !entry.playableNow);
 
 export interface StudyGuidePageProps {
   initialStage: StageKey;
@@ -36,9 +47,15 @@ export interface StudyGuidePageProps {
   onPlayStage?: (stageKey: StageKey) => void;
   /** Lock status helper so disabled stages cannot be launched from the guide */
   isStagePlayable?: (stageKey: StageKey) => boolean;
-  /** Label for the top-left Back button (e.g. "Kembali ke Riftbound" or "Lanjutkan Permainan") */
+  /** Stages already marked understood by the student */
+  studiedStages?: StageKey[];
+  /** Called when the student clicks "Saya Sudah Paham" (optionally launching the stage) */
+  onConfirmUnderstood?: (stageKey: StageKey, launchAfter?: boolean) => void;
+  /** Shown when redirected here from clicking Play before studying */
+  requireConfirmNotice?: boolean;
+  /** Label for the top-left Back button */
   closeLabel?: string;
-  /** When opened inside active gameplay canvas, render as a full-screen fixed layer */
+  /** Optional full-screen overlay mode */
   overlay?: boolean;
 }
 
@@ -47,6 +64,9 @@ export function StudyGuidePage({
   onClose,
   onPlayStage,
   isStagePlayable,
+  studiedStages = [],
+  onConfirmUnderstood,
+  requireConfirmNotice = false,
   closeLabel = 'Kembali',
   overlay = false,
 }: StudyGuidePageProps) {
@@ -69,6 +89,7 @@ export function StudyGuidePage({
   const nextTarget = getAdjacentPageTarget(activeStage, safeIndex, 'next');
 
   const canPlay = onPlayStage ? (isStagePlayable ? isStagePlayable(activeStage) : true) : false;
+  const alreadyUnderstood = hasStudiedStage(studiedStages, activeStage);
   const progressPercent = Math.round(((safeIndex + 1) / pages.length) * 100);
 
   const goToStage = (stageKey: StageKey, targetIndex = 0) => {
@@ -85,10 +106,31 @@ export function StudyGuidePage({
     goToStage(target.stageKey, target.pageIndex);
   };
 
+  const handleConfirmAndPlay = () => {
+    if (!canPlay) return;
+    if (onConfirmUnderstood) {
+      onConfirmUnderstood(activeStage, true);
+    } else if (onPlayStage) {
+      onPlayStage(activeStage);
+    }
+  };
+
+  const handleMarkUnderstoodOnly = () => {
+    if (onConfirmUnderstood) {
+      onConfirmUnderstood(activeStage, false);
+    }
+  };
+
   // Keyboard arrow navigation (Left / Right to flip pages)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
       if (e.key === 'ArrowRight') {
         const next = getAdjacentPageTarget(activeStage, safeIndex, 'next');
         if (next) {
@@ -117,6 +159,16 @@ export function StudyGuidePage({
     ? 'fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white text-slate-900'
     : 'flex min-h-[100dvh] w-full flex-col bg-white text-slate-900';
 
+  const topic = currentPage.topic;
+  const hasRichStage1CustomContent = Boolean(
+    topic &&
+      (topic.subConcepts ||
+        topic.symbolTable ||
+        topic.controlStructures ||
+        topic.sortWalkthrough ||
+        topic.embedFlowchartSimulator)
+  );
+
   return (
     <div
       className={wrapperClass}
@@ -137,7 +189,7 @@ export function StudyGuidePage({
             <span>{closeLabel}</span>
           </button>
 
-          {/* Zone 2: Per-Stage Book Switcher (scales cleanly when Stage 4+ are added) */}
+          {/* Zone 2: Per-Stage Book Switcher (Active 1-3 + Coming Soon indicator) */}
           <nav
             role="tablist"
             aria-label="Pilih buku materi per stage"
@@ -146,6 +198,7 @@ export function StudyGuidePage({
             {STAGE_GUIDE_ORDER.map((stageKey) => {
               const item = STAGE_STUDY_GUIDES[stageKey];
               const isActive = stageKey === activeStage;
+              const isRead = hasStudiedStage(studiedStages, stageKey);
               return (
                 <button
                   key={stageKey}
@@ -153,16 +206,23 @@ export function StudyGuidePage({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`min-h-[38px] rounded-md px-4 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Stage {item.stageNumber} · {item.subjectTopic.split(',')[0].split('&')[0].trim()}
+                  <span>
+                    Stage {item.stageNumber} · {item.subjectTopic.split(',')[0].split('&')[0].trim()}
+                  </span>
+                  {isRead && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
                 </button>
               );
             })}
+            <span className="inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-semibold text-slate-400 whitespace-nowrap shrink-0">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              Stage 4–9 Coming Soon
+            </span>
           </nav>
 
           {/* Zone 3: Single Primary Action */}
@@ -171,7 +231,8 @@ export function StudyGuidePage({
               <button
                 type="button"
                 disabled={!canPlay}
-                onClick={() => onPlayStage(activeStage)}
+                data-study-play-btn="true"
+                onClick={handleConfirmAndPlay}
                 className={`inline-flex min-h-[42px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:px-5 sm:text-sm ${theme.accentBg} ${theme.accentHoverBg}`}
               >
                 {canPlay ? (
@@ -180,12 +241,14 @@ export function StudyGuidePage({
                   <Lock className="h-4 w-4 shrink-0" />
                 )}
                 <span className="sm:hidden">
-                  {canPlay ? `Stage ${guide.stageNumber}` : 'Terkunci'}
+                  {canPlay ? `Paham & Main S${guide.stageNumber}` : 'Terkunci'}
                 </span>
                 <span className="hidden sm:inline">
-                  {canPlay
-                    ? `Mainkan Stage ${guide.stageNumber}`
-                    : `Stage ${guide.stageNumber} Terkunci`}
+                  {!canPlay
+                    ? `Stage ${guide.stageNumber} Terkunci`
+                    : alreadyUnderstood
+                      ? `Mainkan Stage ${guide.stageNumber}`
+                      : `Saya Paham — Mulai Stage ${guide.stageNumber}`}
                 </span>
               </button>
             ) : (
@@ -197,11 +260,11 @@ export function StudyGuidePage({
         </div>
 
         {/* Tablet & Mobile Stage Tabs (visible below lg) */}
-        <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 sm:px-8 lg:hidden">
+        <div className="border-t border-slate-100 bg-slate-50 px-3 py-2 sm:px-8 lg:hidden">
           <div
             role="tablist"
             aria-label="Pilih buku materi per stage mobile"
-            className="flex items-center gap-2 overflow-x-auto"
+            className="flex items-center gap-1.5 overflow-x-auto sm:gap-2"
           >
             {STAGE_GUIDE_ORDER.map((stageKey) => {
               const item = STAGE_STUDY_GUIDES[stageKey];
@@ -213,7 +276,7 @@ export function StudyGuidePage({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToStage(stageKey, 0)}
-                  className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-sm font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 sm:px-3.5 sm:text-sm ${
                     isActive
                       ? `${theme.accentBg} text-white`
                       : 'border border-slate-200 bg-white text-slate-700'
@@ -223,13 +286,46 @@ export function StudyGuidePage({
                 </button>
               );
             })}
+            <span className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">4–9 Segera</span>
+              <span className="hidden sm:inline">Stage 4–9 Coming Soon</span>
+            </span>
           </div>
         </div>
       </header>
 
+      {/* Pre-Play Study Preparation Notice */}
+      {requireConfirmNotice && !alreadyUnderstood && (
+        <div
+          data-testid="preplay-study-notice"
+          className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-950 sm:px-10"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 font-semibold">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                Pelajari dan pahami materi Stage {guide.stageNumber} dulu sebelum masuk arena —
+                selama permainan berlangsung, akses materi akan dikunci penuh!
+              </span>
+            </div>
+            {canPlay && (
+              <button
+                type="button"
+                onClick={handleConfirmAndPlay}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-amber-800 whitespace-nowrap shrink-0"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Saya Sudah Paham — Mulai Stage {guide.stageNumber}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Full-Screen Edge-to-Edge 2-Column Workbook Body */}
       <div className="flex w-full flex-1 flex-col lg:flex-row">
-        {/* Left Sidebar — Table of Contents for Active Stage */}
+        {/* Left Sidebar — Table of Contents + Coming Soon Roadmap */}
         <aside className="border-b border-slate-200 bg-[#F8FAFC] px-5 py-5 sm:px-8 lg:w-80 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-7 lg:py-8 xl:w-[340px]">
           <div className="flex items-center justify-between gap-2 text-sm font-semibold">
             <span className={theme.accentText}>Buku Materi · Stage {guide.stageNumber}</span>
@@ -240,7 +336,13 @@ export function StudyGuidePage({
           <h2 className="mt-1.5 text-lg font-extrabold tracking-tight text-slate-900">
             {guide.subjectTopic}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">{theme.label}</p>
+          <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+            <span>{theme.label}</span>
+            <span aria-hidden="true">·</span>
+            <span className={alreadyUnderstood ? 'font-semibold text-emerald-700' : 'text-amber-700'}>
+              {alreadyUnderstood ? 'Sudah dipahami ✓' : 'Pelajari sebelum main'}
+            </span>
+          </div>
 
           {/* Thin Reading Progress Bar */}
           <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-200">
@@ -263,7 +365,7 @@ export function StudyGuidePage({
                   type="button"
                   onClick={() => setPageIndex(idx)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full items-baseline gap-3 rounded-lg px-3.5 py-3 text-left text-sm transition ${
+                  className={`flex w-full items-baseline gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm transition ${
                     active
                       ? 'bg-white font-bold text-slate-900 shadow-sm ring-1 ring-slate-200'
                       : 'font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900'
@@ -304,11 +406,32 @@ export function StudyGuidePage({
             })}
           </div>
 
-          {/* Quiet Stage Roadmap Note (Desktop) */}
-          <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs leading-relaxed text-slate-500 lg:block">
-            <strong className="text-slate-700">Riftbound: Slayer Corps</strong> saat ini memuat
-            materi Stage 1 sampai Stage 3. Struktur buku ini siap ditambah materi Stage baru
-            berikutnya.
+          {/* Stage 4–9 Coming Soon Roadmap (Desktop Sidebar) */}
+          <div className="mt-8 hidden border-t border-slate-200 pt-5 lg:block">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span>Stage Lanjutan (Coming Soon)</span>
+              <span className="font-mono text-slate-400">4–9</span>
+            </div>
+            <ul className="mt-3 space-y-2 text-xs text-slate-500">
+              {COMING_SOON_STAGES.map((entry) => (
+                <li
+                  key={entry.stageNumber}
+                  className="flex items-baseline justify-between gap-2 rounded-lg border border-dashed border-slate-200 bg-white/60 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-700">
+                      Stage {entry.stageNumber} · {entry.depthLabel}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-500">
+                      {entry.informaticsTopic}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] font-semibold text-slate-400">
+                    Segera
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </aside>
 
@@ -349,6 +472,22 @@ export function StudyGuidePage({
                   <p className="text-base leading-relaxed text-slate-800 sm:text-lg lg:text-xl lg:leading-relaxed">
                     {guide.intro}
                   </p>
+                  {guide.introSecondary && (
+                    <p className="mt-4 text-sm leading-relaxed text-slate-700 sm:text-base lg:text-lg">
+                      {guide.introSecondary}
+                    </p>
+                  )}
+                </div>
+
+                {/* Anti-Cheat Pre-Play Reminder */}
+                <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-700 sm:text-base">
+                  <Lock className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+                  <div>
+                    <strong className="text-slate-900">Aturan Fokus Belajar:</strong> Panduan
+                    materi ini hanya dapat dibaca di Lobi sebelum bermain. Saat masuk arena Stage{' '}
+                    {guide.stageNumber}, buku materi dikunci penuh agar jawaban chest mencerminkan
+                    pemahamanmu sendiri.
+                  </div>
                 </div>
 
                 {/* Full-Width Hairline Mission Summary */}
@@ -370,11 +509,11 @@ export function StudyGuidePage({
                 {/* Full-Width 2-Column Clickable Chapter Map */}
                 <div>
                   <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                    Daftar Bab yang Akan Dipelajari di Stage {guide.stageNumber}
+                    Daftar Bagian Materi Stage {guide.stageNumber}
                   </h2>
                   <p className="mt-1 text-sm text-slate-600 sm:text-base">
-                    Pilih bab di bawah atau klik tombol Halaman Berikutnya untuk membaca satu per
-                    satu.
+                    Pilih bagian di bawah atau tekan tombol Berikutnya untuk membaca secara
+                    berurutan.
                   </p>
                   <ol className="mt-4 grid gap-3 md:grid-cols-2">
                     {pages.slice(1).map((pg, offset) => (
@@ -403,26 +542,286 @@ export function StudyGuidePage({
               </div>
             )}
 
-            {/* PAGE TYPE 2: INDIVIDUAL CONCEPT LESSON (ONE FOCUSED TOPIC PER PAGE) */}
-            {currentPage.kind === 'lesson' && currentPage.topic && (
+            {/* PAGE TYPE 2: INDIVIDUAL CONCEPT LESSON */}
+            {currentPage.kind === 'lesson' && topic && (
               <div className="mt-8 space-y-8">
                 <p className="text-base leading-relaxed text-slate-800 sm:text-lg lg:text-xl lg:leading-relaxed">
-                  {currentPage.topic.summary}
+                  {topic.summary}
                 </p>
 
-                {/* Full-Width Distinct Interactive/Visual Schematic Diagram */}
-                <StudyVisualDiagram
-                  stageKey={activeStage}
-                  lessonIndex={currentPage.lessonIndex ?? 0}
-                />
+                {/* Embedded Interactive Flowchart Simulator (Stage 1 Part 5) */}
+                {topic.embedFlowchartSimulator && <FlowchartSimulator embedded />}
 
-                {/* Full-Width Key Points (2-column grid on xl so line length stays effortless) */}
+                {/* Interactive/Visual Schematic Diagram for lessons without embedded FlowchartSimulator */}
+                {!topic.embedFlowchartSimulator &&
+                  (activeStage !== 'stage_1' || (currentPage.lessonIndex ?? 0) <= 1) && (
+                    <StudyVisualDiagram
+                      stageKey={activeStage}
+                      lessonIndex={currentPage.lessonIndex ?? 0}
+                    />
+                  )}
+
+                {/* Rich 4-Pillar Structured Cards (Stage 1 Part 1) */}
+                {topic.subConcepts && (
+                  <div className="grid gap-5 xl:grid-cols-2">
+                    {topic.subConcepts.map((card) => (
+                      <section
+                        key={card.code}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6"
+                      >
+                        <div className="flex items-baseline gap-3">
+                          <span
+                            className={`font-mono text-base font-extrabold ${theme.accentText}`}
+                          >
+                            {card.code}.
+                          </span>
+                          <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                            {card.title}
+                          </h2>
+                        </div>
+                        <dl className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700 sm:text-base">
+                          <div>
+                            <dt className="font-bold text-slate-900">Definisi</dt>
+                            <dd className="mt-0.5">{card.definition}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-bold text-slate-900">Mengapa Penting</dt>
+                            <dd className="mt-0.5">{card.whyImportant}</dd>
+                          </div>
+                          {card.extraLabel && card.extraText && (
+                            <div>
+                              <dt className="font-bold text-amber-900">{card.extraLabel}</dt>
+                              <dd className="mt-0.5 text-amber-950">{card.extraText}</dd>
+                            </div>
+                          )}
+                          <div className="border-t border-slate-200/80 pt-3">
+                            <dt className="font-bold text-slate-900">Contoh Kehidupan Sehari-hari</dt>
+                            <dd className="mt-0.5">{card.dailyExample}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-bold text-sky-900">Contoh Konteks Game</dt>
+                            <dd className="mt-0.5 text-slate-800">{card.gameExample}</dd>
+                          </div>
+                        </dl>
+                      </section>
+                    ))}
+                  </div>
+                )}
+
+                {/* Official 5-Symbol Flowchart Table (Stage 1 Part 2A) */}
+                {topic.symbolTable && (
+                  <section className="space-y-3">
+                    <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                      {topic.symbolTable.caption}
+                    </h2>
+                    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                      <table className="w-full text-left text-sm sm:text-base">
+                        <thead className="border-b border-slate-200 bg-slate-50 text-slate-800">
+                          <tr>
+                            {topic.symbolTable.headers.map((h) => (
+                              <th key={h} className="px-4 py-3.5 font-bold whitespace-nowrap">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {topic.symbolTable.rows.map((row) => (
+                            <tr key={row.name} className="hover:bg-slate-50/70">
+                              <td className={`px-4 py-3.5 font-mono font-bold whitespace-nowrap ${theme.accentText}`}>
+                                {row.name}
+                              </td>
+                              <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
+                                {row.shape}
+                              </td>
+                              <td className="px-4 py-3.5 text-slate-700">{row.role}</td>
+                              <td className="px-4 py-3.5 font-mono text-slate-800">{row.sample}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+
+                {/* Pseudocode Block (Stage 1 Part 2B) */}
+                {topic.codeBlock && (
+                  <section className="space-y-3">
+                    <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                      {topic.codeBlock.title}
+                    </h2>
+                    {topic.codeBlock.caption && (
+                      <p className="text-sm leading-relaxed text-slate-700 sm:text-base">
+                        {topic.codeBlock.caption}
+                      </p>
+                    )}
+                    <pre className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#0B0D14] p-5 font-mono text-sm leading-relaxed text-cyan-200 sm:p-6 sm:text-base">
+                      <code>{topic.codeBlock.code}</code>
+                    </pre>
+                  </section>
+                )}
+
+                {/* 3 Control Structures + Tracing + Trace Table (Stage 1 Part 3) */}
+                {topic.controlStructures && (
+                  <div className="space-y-6">
+                    {topic.controlStructures.map((ctrl) => (
+                      <section
+                        key={ctrl.number}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/60 p-6"
+                      >
+                        <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                          {ctrl.number}. {ctrl.title}
+                        </h2>
+                        <p className="mt-2 text-base leading-relaxed text-slate-700">
+                          {ctrl.description}
+                        </p>
+
+                        {ctrl.exampleLine && (
+                          <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 sm:text-base">
+                            {ctrl.exampleLine}
+                          </div>
+                        )}
+
+                        {ctrl.code && (
+                          <pre className="mt-4 overflow-x-auto rounded-xl border border-slate-800 bg-[#0B0D14] p-4 font-mono text-sm leading-relaxed text-cyan-200 sm:text-base">
+                            <code>{ctrl.code}</code>
+                          </pre>
+                        )}
+
+                        {ctrl.traceSteps && (
+                          <ol className="mt-4 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 sm:text-base">
+                            {ctrl.traceSteps.map((step) => (
+                              <li key={step} className="leading-relaxed">
+                                {step}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+
+                        {ctrl.traceTable && (
+                          <div className="mt-4 space-y-3">
+                            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                              <table className="w-full text-left text-sm sm:text-base tabular-nums">
+                                <thead className="border-b border-slate-200 bg-slate-100 text-slate-800">
+                                  <tr>
+                                    {ctrl.traceTable.headers.map((h) => (
+                                      <th key={h} className="px-4 py-3 font-bold whitespace-nowrap">
+                                        {h}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 font-mono">
+                                  {ctrl.traceTable.rows.map((row, rIdx) => (
+                                    <tr key={rIdx} className="hover:bg-slate-50">
+                                      {row.map((cell, cIdx) => (
+                                        <td
+                                          key={cIdx}
+                                          className={`px-4 py-3 ${
+                                            cIdx === row.length - 1
+                                              ? 'font-extrabold text-amber-700'
+                                              : 'text-slate-800'
+                                          }`}
+                                        >
+                                          {cell}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                            <p className="text-sm font-semibold text-slate-800 sm:text-base">
+                              {ctrl.traceTable.conclusion}
+                            </p>
+                          </div>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                )}
+
+                {/* Bubble Sort 1-Pass Walkthrough (Stage 1 Part 4) */}
+                {topic.sortWalkthrough && (
+                  <section className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50/60 p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                        {topic.sortWalkthrough.introLabel}
+                      </h2>
+                      <div className="flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums">
+                        <span className="text-slate-500">Awal:</span>
+                        {topic.sortWalkthrough.initialArray.map((val, idx) => (
+                          <span
+                            key={idx}
+                            className="inline-flex h-9 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-900"
+                          >
+                            {val}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <ol className="space-y-3">
+                      {topic.sortWalkthrough.steps.map((st, idx) => (
+                        <li
+                          key={st.stepTitle}
+                          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base">
+                              <span className={`font-mono ${theme.accentText}`}>
+                                Langkah {idx + 1}:
+                              </span>
+                              <span>{st.stepTitle}</span>
+                            </div>
+                            <p className="mt-1 text-sm text-slate-600 sm:text-base">
+                              {st.explanation}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-xs font-bold ${
+                                st.swapped ? 'text-amber-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {st.swapped ? 'Ditukar →' : 'Tetap →'}
+                            </span>
+                            <div className="flex items-center gap-1.5 font-mono text-sm font-extrabold tabular-nums">
+                              {st.resultArray.map((val, vIdx) => (
+                                <span
+                                  key={vIdx}
+                                  className={`inline-flex h-9 w-10 items-center justify-center rounded-lg border ${
+                                    idx === topic.sortWalkthrough!.steps.length - 1 &&
+                                    vIdx === st.resultArray.length - 1
+                                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                      : 'border-slate-300 bg-slate-50 text-slate-900'
+                                  }`}
+                                >
+                                  {val}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm leading-relaxed text-emerald-950 sm:text-base">
+                      {topic.sortWalkthrough.conclusion}
+                    </div>
+                  </section>
+                )}
+
+                {/* Key Points (always shown cleanly; concise summary when rich custom blocks exist) */}
                 <section>
                   <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                    Poin Penting untuk Diingat
+                    {hasRichStage1CustomContent
+                      ? 'Intisari Cepat untuk Diingat'
+                      : 'Poin Penting untuk Diingat'}
                   </h2>
                   <ul className="mt-4 grid gap-4 xl:grid-cols-2">
-                    {currentPage.topic.keyPoints.map((pt, idx) => (
+                    {topic.keyPoints.map((pt, idx) => (
                       <li
                         key={pt}
                         className="flex items-baseline gap-4 rounded-xl border border-slate-200 bg-slate-50/70 px-5 py-4 text-base leading-relaxed text-slate-800 sm:text-lg sm:leading-relaxed"
@@ -444,7 +843,7 @@ export function StudyGuidePage({
                     Contoh Penerapan di Soal
                   </div>
                   <p className="mt-2 font-mono text-base leading-relaxed text-amber-950 sm:text-lg sm:leading-relaxed">
-                    {currentPage.topic.example}
+                    {topic.example}
                   </p>
                 </div>
               </div>
@@ -454,8 +853,8 @@ export function StudyGuidePage({
             {currentPage.kind === 'reference' && (
               <div className="mt-8 space-y-6">
                 <p className="text-base leading-relaxed text-slate-700 sm:text-lg">
-                  Gunakan tabel ringkas ini untuk memeriksa konsep inti Stage {guide.stageNumber}{' '}
-                  secara cepat sebelum membuka chest soal.
+                  Pahami dan ingat ringkasan inti Stage {guide.stageNumber} di bawah ini sebelum
+                  memulai—panduan materi tidak dapat dibuka selama permainan berlangsung.
                 </p>
 
                 <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -487,13 +886,13 @@ export function StudyGuidePage({
               </div>
             )}
 
-            {/* PAGE TYPE 4: QUICK SELF-CHECK FLASHCARDS & BOSS TIPS */}
+            {/* PAGE TYPE 4: QUICK SELF-CHECK FLASHCARDS & READINESS CONFIRMATION */}
             {currentPage.kind === 'practice' && (
               <div className="mt-8 space-y-8">
                 <section>
                   <div className="flex items-center gap-2.5 text-lg font-extrabold text-slate-900 sm:text-xl">
                     <BookOpen className={`h-5 w-5 shrink-0 ${theme.accentText}`} />
-                    <span>Latihan 3 Soal Cepat (Klik Pertanyaan untuk Membuka Jawaban)</span>
+                    <span>Uji Ingatan 3 Soal Cepat (Klik Pertanyaan untuk Cek Jawaban)</span>
                   </div>
                   <div className="mt-4 space-y-4">
                     {guide.quickChecks.map((chk, idx) => {
@@ -555,27 +954,42 @@ export function StudyGuidePage({
 
                 {onPlayStage && (
                   <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-5">
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="text-lg font-extrabold text-slate-900">
-                        Siap menguji pemahaman di Stage {guide.stageNumber}?
+                        Siap menguji pemahaman di Stage {guide.stageNumber} tanpa melihat materi?
                       </div>
                       <p className="mt-1 text-sm text-slate-600 sm:text-base">
                         {canPlay
-                          ? 'Seluruh halaman materi Stage ini sudah selesai dibaca. Langsung masuk ke arena!'
+                          ? 'Konfirmasi bahwa kamu sudah memahami materi Stage ini. Selama di dalam arena, buku materi akan dikunci penuh.'
                           : `Selesaikan Stage ${guide.stageNumber - 1} dengan akun tersimpan untuk membuka Stage ini.`}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={!canPlay}
-                      onClick={() => onPlayStage(activeStage)}
-                      className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg px-6 py-3 text-base font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${theme.accentBg} ${theme.accentHoverBg}`}
-                    >
-                      <Play className="h-4 w-4 shrink-0 fill-current" />
-                      {canPlay
-                        ? `Mulai Stage ${guide.stageNumber}`
-                        : `Stage ${guide.stageNumber} Terkunci`}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {!alreadyUnderstood && onConfirmUnderstood && (
+                        <button
+                          type="button"
+                          onClick={handleMarkUnderstoodOnly}
+                          className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100 whitespace-nowrap shrink-0"
+                        >
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          Tandai Paham
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={!canPlay}
+                        data-confirm-play-stage="true"
+                        onClick={handleConfirmAndPlay}
+                        className={`inline-flex min-h-[48px] items-center gap-2 rounded-lg px-6 py-3 text-base font-bold text-white transition whitespace-nowrap shrink-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 ${theme.accentBg} ${theme.accentHoverBg}`}
+                      >
+                        <Play className="h-4 w-4 shrink-0 fill-current" />
+                        {!canPlay
+                          ? `Stage ${guide.stageNumber} Terkunci`
+                          : alreadyUnderstood
+                            ? `Mulai Stage ${guide.stageNumber}`
+                            : `Saya Sudah Paham — Mulai Stage ${guide.stageNumber}`}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -655,8 +1069,7 @@ export function StudyGuidePage({
 }
 
 /**
- * Full-screen overlay alias used when opening Panduan Materi mid-game
- * inside GameCanvas without unmounting the active canvas state.
+ * Full-screen overlay alias kept for non-gameplay contexts if needed.
  */
 export function StudyGuideModal(props: StudyGuidePageProps) {
   return <StudyGuidePage {...props} overlay />;

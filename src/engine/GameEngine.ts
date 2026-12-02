@@ -48,6 +48,7 @@ import {
   getRightClickSkillMeta,
   getWeaponMoveProfile,
   resolveCombatAction,
+  resolveMidAirSlashVelocity,
   sampleStickmanCombatPose,
   segmentIntersectsAABB,
   type CombatMoveType,
@@ -1399,7 +1400,7 @@ export class GameEngine {
             this.onToast?.(`Energy tidak cukup untuk Long Thrust (${dRes.cost} EN)!`);
           }
         } else {
-          this.onToast?.('Long Thrust aktif di Sword/Katana/Spear · G-Slam di Axe/Hammer · Dual X di Dual Sword!');
+          this.onToast?.('Long Thrust aktif di Needle/Sword/Katana/Spear · G-Slam di Axe/Hammer · Dual X di Dual Sword!');
         }
       }
     }
@@ -1720,11 +1721,12 @@ export class GameEngine {
       }
 
       case 'spin_vertical': {
-        // Jump-Hit Tap ONLY: Acrobatic 360° Vertical Somersault Blade Wheel (+ Pogo Bounce!)
+        // Jump-Hit Tap ONLY: Acrobatic 360° Vertical Somersault Blade Wheel
+        // Keep falling normally under gravity when missing; pogo bounce triggers ONLY on actual hit!
         const dur = Math.max(0.24, 0.32 * profile.speedScale);
         this._meleeAnimDuration = dur;
         this._meleeAnimTimer = dur;
-        p.vy = Math.min(p.vy, -105);
+        p.vy = resolveMidAirSlashVelocity(p.vy);
         this._executeMeleeStrike({
           delay: 0,
           rangeW: Math.round(29 * profile.reachScale),

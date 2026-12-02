@@ -4,15 +4,17 @@
 // ============================================================
 
 import {
-  BookOpen,
   CheckCircle2,
   Compass,
   Home,
   Lock,
+  Music,
   Play,
   RotateCcw,
   Shield,
   Timer,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { StageKey } from '../types';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
@@ -20,9 +22,13 @@ import type { PlayableModeKey } from '../engine/LevelBuilder';
 interface PauseMenuProps {
   currentMode: PlayableModeKey;
   completedStages: StageKey[];
+  bgmEnabled: boolean;
+  bgmVolume: number;
+  bgmTrackTitle: string;
+  onToggleBgm: () => void;
+  onBgmVolumeChange: (v: number) => void;
   onResume: () => void;
   onRestart: () => void;
-  onOpenStudyGuide: () => void;
   onSwitchMode: (mode: PlayableModeKey) => void;
   onExitToTitle: () => void;
 }
@@ -48,9 +54,13 @@ function canOpenMode(key: PlayableModeKey, completedStages: StageKey[]): boolean
 export function PauseMenu({
   currentMode,
   completedStages,
+  bgmEnabled,
+  bgmVolume,
+  bgmTrackTitle,
+  onToggleBgm,
+  onBgmVolumeChange,
   onResume,
   onRestart,
-  onOpenStudyGuide,
   onSwitchMode,
   onExitToTitle,
 }: PauseMenuProps) {
@@ -76,13 +86,71 @@ export function PauseMenu({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenStudyGuide}
-          className="mb-4 min-h-[44px] flex w-full items-center justify-center gap-2 border border-mana-cyan/70 bg-mana-cyan/10 px-3 py-2 text-xs font-bold text-mana-cyan hover:bg-mana-cyan/20"
+        {/* Background Music Controls */}
+        <div
+          data-testid="pause-bgm-controls"
+          className="mb-3 border border-ancient-stone bg-abyss-950/85 p-3 text-xs"
         >
-          <BookOpen className="h-4 w-4" /> Buka Panduan Materi Stage Ini
-        </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Music className="h-4 w-4 shrink-0 text-mana-cyan" />
+              <div>
+                <div className="text-[11px] font-bold text-white">Musik Latar (BGM)</div>
+                <div className="text-[10px] text-slate-400">Lagu aktif: {bgmTrackTitle}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleBgm}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3 py-1 text-[11px] font-bold transition whitespace-nowrap ${
+                bgmEnabled
+                  ? 'border-loot-green bg-loot-green/15 text-loot-green hover:bg-loot-green/25'
+                  : 'border-slate-600 bg-abyss-900 text-slate-400 hover:text-white'
+              }`}
+            >
+              {bgmEnabled ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" /> Aktif
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" /> Mati
+                </>
+              )}
+            </button>
+          </div>
+          <div className="mt-2.5 flex items-center gap-3">
+            <label htmlFor="pause-bgm-volume" className="text-[10px] font-semibold text-slate-400 whitespace-nowrap">
+              Volume
+            </label>
+            <input
+              id="pause-bgm-volume"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(bgmVolume * 100)}
+              onChange={(e) => onBgmVolumeChange(Number(e.target.value) / 100)}
+              aria-label="Volume Musik Latar"
+              className="h-2 flex-1 cursor-pointer accent-[#00F0FF]"
+            />
+            <span className="w-9 text-right font-mono text-[11px] font-bold text-mana-cyan tabular-nums">
+              {Math.round(bgmVolume * 100)}%
+            </span>
+          </div>
+        </div>
+
+        <div
+          data-testid="pause-study-locked-notice"
+          className="mb-4 flex items-start gap-2.5 border border-amber-500/40 bg-abyss-950/90 px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/95"
+        >
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span>
+            <strong className="text-amber-300">Materi terkunci saat bermain:</strong> Panduan materi
+            dan simulasi hanya dapat dibuka dari Lobi sebelum memulai stage agar kamu menjawab
+            soal chest berdasarkan pemahaman sendiri.
+          </span>
+        </div>
 
         <div className="mb-4 border border-ancient-stone bg-abyss-950/80 p-3">
           <div className="mb-2 text-[10px] font-bold tracking-wider text-slate-400">

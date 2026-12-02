@@ -12,6 +12,7 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
+  Clock,
   Cloud,
   CloudOff,
   Compass,
@@ -22,12 +23,18 @@ import {
   Play,
   Shield,
   Swords,
+  Terminal,
   Timer,
   UserCheck,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { StageKey, StudentProgress } from '../types';
 import type { PlayableModeKey } from '../engine/LevelBuilder';
 import { STAGE_STUDY_GUIDES } from '../data/studyGuides';
+import { WORLD_STAGE_LORE } from '../data/worldLore';
+import { hasStudiedStage } from '../engine/flowchartSimRules';
+import { bgmPlayer, type BgmSnapshot } from '../engine/BgmPlayer';
 import {
   clearCustomFirebaseConfig,
   getFirebaseConfig,
@@ -36,8 +43,11 @@ import {
   testFirestoreConnection,
 } from '../services/firebase';
 import { isStageUnlocked, loginOrCreateStudent } from '../services/progressService';
+import { FlowchartSimulatorModal } from './FlowchartSimulator';
 
 import riftboundHeroArt from '../assets/images/riftbound_hero_keyart_1795870107488.jpg';
+
+const COMING_SOON_STAGES = WORLD_STAGE_LORE.filter((entry) => !entry.playableNow);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -46,9 +56,11 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface TitleScreenProps {
   student: StudentProgress | null;
+  studiedStages: StageKey[];
   onStudentUpdate: (profile: StudentProgress) => void;
   onOpenReport: () => void;
-  onOpenStudyGuide: (stage: StageKey) => void;
+  onOpenStudyGuide: (stage: StageKey, requireConfirm?: boolean) => void;
+  onRequestStudyBeforePlay: (stage: StageKey, withLore?: boolean) => void;
   onOpenWorldLore: () => void;
   onBackToAppInfo?: () => void;
   onBackToPlatform: () => void;
@@ -101,9 +113,11 @@ const STAGE_META: Record<
 
 export function TitleScreen({
   student,
+  studiedStages,
   onStudentUpdate,
   onOpenReport,
   onOpenStudyGuide,
+  onRequestStudyBeforePlay,
   onOpenWorldLore,
   onBackToAppInfo,
   onBackToPlatform,
@@ -115,6 +129,10 @@ export function TitleScreen({
   const [classInput, setClassInput] = useState(student?.className ?? '');
   const [loginMsg, setLoginMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showFlowchartCodex, setShowFlowchartCodex] = useState(false);
+  const [bgmState, setBgmState] = useState<BgmSnapshot>(() => bgmPlayer.getSnapshot());
+
+  useEffect(() => bgmPlayer.subscribe(setBgmState), []);
 
   useEffect(() => {
     setUsernameInput(student?.username ?? '');
@@ -277,6 +295,27 @@ export function TitleScreen({
             >
               <BarChart3 className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               Catatan Progres
+            </button>
+            <button
+              type="button"
+              data-testid="lobby-bgm-toggle"
+              aria-label={bgmState.enabled ? 'Matikan Musik Latar' : 'Nyalakan Musik Latar'}
+              onClick={() => bgmPlayer.toggleEnabled()}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                bgmState.enabled
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-800'
+              }`}
+            >
+              {bgmState.enabled ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" /> Musik: ON
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" /> Musik: OFF
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -452,7 +491,15 @@ export function TitleScreen({
                 <button
                   type="button"
                   data-start="true"
-                  onClick={() => ensureStudentThenRun(onStartWithLore)}
+                  onClick={() =>
+                    ensureStudentThenRun(() => {
+                      if (!hasStudiedStage(studiedStages, 'stage_1')) {
+                        onRequestStudyBeforePlay('stage_1', true);
+                      } else {
+                        onStartWithLore();
+                      }
+                    })
+                  }
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 whitespace-nowrap shrink-0"
                 >
                   <Play className="h-4 w-4 shrink-0 fill-current" />
@@ -460,11 +507,28 @@ export function TitleScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ensureStudentThenRun(() => onStartMode('stage_1'))}
+                  onClick={() =>
+                    ensureStudentThenRun(() => {
+                      if (!hasStudiedStage(studiedStages, 'stage_1')) {
+                        onRequestStudyBeforePlay('stage_1', false);
+                      } else {
+                        onStartMode('stage_1');
+                      }
+                    })
+                  }
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-sky-500 hover:text-sky-700 whitespace-nowrap shrink-0"
                 >
                   <Swords className="h-4 w-4 shrink-0 text-sky-600" />
                   Langsung Main Stage 1
+                </button>
+                <button
+                  type="button"
+                  data-open-codex="true"
+                  onClick={() => setShowFlowchartCodex(true)}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-slate-800 bg-[#0B0D14] px-4 py-2.5 text-sm font-bold text-[#00F0FF] transition hover:bg-[#161B29] whitespace-nowrap shrink-0"
+                >
+                  <Terminal className="h-4 w-4 shrink-0" />
+                  Codex / Simulasi Materi
                 </button>
               </div>
             </div>
@@ -606,16 +670,19 @@ export function TitleScreen({
           {loginMsg && <p className="mt-3 text-xs font-semibold text-emerald-700">{loginMsg}</p>}
         </section>
 
-        {/* STEP 2: 3 Stages with Per-Stage Study Guides */}
+        {/* STEP 2: Active Stages (1–3) + Coming Soon Stages (4–9) */}
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                02. Pelajari Materi &amp; Pilih Stage Petualangan
+                02. Pahami Materi &amp; Pilih Stage Petualangan
               </h2>
               <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-                Baca panduan materi tiap stage sebelum bermain agar kamu lancar menjawab 30 chest
-                soal dan menaklukkan Boss.
+                Pelajari dan pahami materi tiap stage sebelum bermain —{' '}
+                <strong className="text-slate-800">
+                  selama di dalam arena, panduan materi dikunci penuh
+                </strong>{' '}
+                agar jawaban chest mencerminkan pemahamanmu sendiri.
               </p>
             </div>
           </div>
@@ -626,6 +693,7 @@ export function TitleScreen({
               const meta = STAGE_META[stageKey];
               const unlocked = isStageUnlocked(student, stageKey);
               const cleared = completedStages.includes(stageKey);
+              const studied = hasStudiedStage(studiedStages, stageKey);
               const bestKills = student?.stageBestKills?.[stageKey];
 
               return (
@@ -645,7 +713,7 @@ export function TitleScreen({
                         <CheckCircle2 className="h-3.5 w-3.5" /> Selesai · Tersimpan
                       </span>
                     ) : unlocked ? (
-                      <span className="font-semibold text-sky-700">Terbuka</span>
+                      <span className="font-semibold text-sky-700">Aktif · Terbuka</span>
                     ) : (
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
                         <Lock className="h-3.5 w-3.5" /> Terkunci
@@ -656,16 +724,24 @@ export function TitleScreen({
                   <h3 className={`mt-2 text-base font-bold ${meta.accentText}`}>
                     {meta.cardTitle}
                   </h3>
-                  <div className="mt-0.5 font-mono text-[11px] font-semibold text-slate-500 tabular-nums">
-                    {meta.depthTag}
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
+                    <span className="font-mono font-semibold tabular-nums">{meta.depthTag}</span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className={
+                        studied ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'
+                      }
+                    >
+                      {studied ? 'Materi dipahami ✓' : 'Belum dipelajari'}
+                    </span>
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-600">
                     {unlocked ? guide.intro : meta.lockHint}
                   </p>
 
                   {/* Key topics preview */}
                   <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                    <div className="font-semibold text-slate-800">Materi di 30 Chest Stage Ini:</div>
+                    <div className="font-semibold text-slate-800">Cakupan Materi Stage Ini:</div>
                     <ul className="space-y-1">
                       {guide.topics.map((t) => (
                         <li key={t.title} className="truncate text-[11px] text-slate-600">
@@ -684,12 +760,12 @@ export function TitleScreen({
                     )}
                   </div>
 
-                  {/* Dual Actions: Study Guide (always openable) + Play Stage */}
+                  {/* Dual Actions: Study Guide + Play Stage (routes to study gate if not yet studied) */}
                   <div className="mt-auto grid grid-cols-2 gap-2.5 pt-4">
                     <button
                       type="button"
                       data-stage-guide={stageKey}
-                      onClick={() => onOpenStudyGuide(stageKey)}
+                      onClick={() => onOpenStudyGuide(stageKey, false)}
                       className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-100 whitespace-nowrap"
                     >
                       <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -698,7 +774,16 @@ export function TitleScreen({
                     <button
                       type="button"
                       disabled={!unlocked}
-                      onClick={() => ensureStudentThenRun(() => onStartMode(stageKey))}
+                      data-stage-play={stageKey}
+                      onClick={() =>
+                        ensureStudentThenRun(() => {
+                          if (!studied) {
+                            onRequestStudyBeforePlay(stageKey, false);
+                          } else {
+                            onStartMode(stageKey);
+                          }
+                        })
+                      }
                       className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 whitespace-nowrap"
                     >
                       {unlocked ? (
@@ -717,6 +802,54 @@ export function TitleScreen({
                 </article>
               );
             })}
+          </div>
+
+          {/* Stage 4–9 Coming Soon Roadmap Shelf */}
+          <div
+            data-testid="coming-soon-stages"
+            className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+                  Stage Lanjutan (Stage 4–9) · Coming Soon
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Materi dan arena bawah tanah lanjutan hingga kedalaman -6.500 m sedang disiapkan
+                  secara bertahap.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                <Clock className="h-3.5 w-3.5" /> 6 Stage Segera Hadir
+              </span>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {COMING_SOON_STAGES.map((entry) => (
+                <div
+                  key={entry.stageNumber}
+                  className="flex flex-col justify-between rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono font-bold text-slate-700 tabular-nums">
+                        STAGE {entry.stageNumber} · {entry.depthLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                        <Lock className="h-3 w-3" /> Coming Soon
+                      </span>
+                    </div>
+                    <div className="mt-1.5 text-sm font-bold text-slate-800">{entry.title}</div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      Topik mendatang: <strong className="text-slate-700">{entry.informaticsTopic}</strong>
+                    </p>
+                  </div>
+                  <div className="mt-3 border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
+                    {entry.environmentLabel}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -771,6 +904,10 @@ export function TitleScreen({
           </div>
         </section>
       </main>
+
+      {showFlowchartCodex && (
+        <FlowchartSimulatorModal onClose={() => setShowFlowchartCodex(false)} />
+      )}
     </div>
   );
 }

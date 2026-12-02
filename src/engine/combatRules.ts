@@ -32,7 +32,22 @@ export function canWeaponAirSlam(weaponId: WeaponId): boolean {
 }
 
 export function canWeaponDashThrust(weaponId: WeaponId): boolean {
-  return weaponId === 'sword' || weaponId === 'katana' || weaponId === 'spear';
+  return (
+    weaponId === 'needle' ||
+    weaponId === 'sword' ||
+    weaponId === 'katana' ||
+    weaponId === 'spear'
+  );
+}
+
+/**
+ * Mid-air slash vertical velocity rule:
+ * Without hitting an enemy, slashing mid-air NEVER lifts the player upward or
+ * cancels downward fall — the Slayer continues falling naturally under gravity.
+ * Upward pogo bounce is only applied on actual enemy/boss/crystal hit.
+ */
+export function resolveMidAirSlashVelocity(currentVy: number): number {
+  return currentVy;
 }
 
 export function canWeaponGroundSlam(weaponId: WeaponId): boolean {
@@ -974,7 +989,7 @@ export function sampleStickmanCombatPose(
       );
     }
 
-    // ── 6. DASH THRUST (Right-Click on Sword/Katana/Spear — Explosive Horizontal Bullet Lunge) ──
+    // ── 6. DASH THRUST (Right-Click on Needle/Sword/Katana/Spear — Explosive Horizontal Bullet Lunge) ──
     case 'dash_thrust': {
       const isCharge = p < 0.14;
       const k = isCharge ? p / 0.14 : easeOutExpo((p - 0.14) / 0.86);

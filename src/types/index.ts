@@ -394,6 +394,8 @@ export interface StudentProgress {
   answeredPuzzleIds: string[];
   modesCleared: GameMode[];
   completedStages: StageKey[];
+  /** Stages whose study material the student has read and confirmed understood before entering */
+  studiedStages?: StageKey[];
   stageBestKills?: Record<string, number>;
   stageBestShards?: Record<string, number>;
   savedGear?: SavedGearState;

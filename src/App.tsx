@@ -24,15 +24,19 @@ import {
 import {
   getActiveStudentLocal,
   isStageUnlocked,
+  loadStudiedStagesLocal,
   logoutStudent,
   recordAppVisit,
   recordModeClear,
   recordPuzzleAttempts,
+  recordStageStudied,
   syncStudentGear,
 } from './services/progressService';
 import { MBsGPlatform } from './components/MBsGPlatform';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import type { PlayableModeKey } from './engine/LevelBuilder';
+import { bgmPlayer } from './engine/BgmPlayer';
+import { resolveBgmDuckFactor, resolveBgmTrack } from './engine/bgmTracks';
 
 // Code-split game modules & pages on-demand so adding many games keeps MBsG lightweight
 const AppProfilePage = lazy(() =>
@@ -97,12 +101,34 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [studyGuideStage, setStudyGuideStage] = useState<StageKey>('stage_1');
   const [studyReturnScreen, setStudyReturnScreen] = useState<'platform' | 'title'>('platform');
+  const [studyRequireConfirmNotice, setStudyRequireConfirmNotice] = useState(false);
+  const [pendingPlayAfterStudy, setPendingPlayAfterStudy] = useState<{
+    stageKey: StageKey;
+    withLore: boolean;
+  } | null>(null);
+  const [studiedStages, setStudiedStages] = useState<StageKey[]>(() => {
+    const active = getActiveStudentLocal();
+    const local = loadStudiedStagesLocal();
+    return Array.from(new Set([...local, ...(active?.studiedStages ?? [])]));
+  });
   const [, setConfigTick] = useState(0);
+
+  useEffect(() => {
+    if (student?.studiedStages && student.studiedStages.length > 0) {
+      setStudiedStages((prev) =>
+        Array.from(new Set([...prev, ...(student.studiedStages ?? [])]))
+      );
+    }
+  }, [student?.studiedStages]);
 
   useEffect(() => {
     document.body.dataset.state = screen;
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+    if (screen !== 'playing') {
+      bgmPlayer.setTrack(resolveBgmTrack({ screen }));
+      bgmPlayer.setDuckFactor(resolveBgmDuckFactor({ screen }));
     }
   }, [screen]);
 
@@ -222,12 +248,47 @@ export default function App() {
   }, [handleRecordAppVisit]);
 
   const handleOpenStudyGuidePage = useCallback(
-    (stage: StageKey, from: 'platform' | 'title') => {
+    (stage: StageKey, from: 'platform' | 'title', requireConfirm = false) => {
       setStudyGuideStage(stage);
       setStudyReturnScreen(from);
+      setStudyRequireConfirmNotice(requireConfirm);
+      if (!requireConfirm) {
+        setPendingPlayAfterStudy(null);
+      }
       setScreen('study_guide');
     },
     []
+  );
+
+  const handleRequestStudyBeforePlay = useCallback((stage: StageKey, withLore = false) => {
+    setPendingPlayAfterStudy({ stageKey: stage, withLore });
+    handleOpenStudyGuidePage(stage, 'title', true);
+  }, [handleOpenStudyGuidePage]);
+
+  const handleConfirmStageUnderstood = useCallback(
+    async (stageKey: StageKey, launchAfter = false) => {
+      const { profile, studiedStages: nextStudied } = await recordStageStudied(
+        studentRef.current,
+        stageKey
+      );
+      if (profile) {
+        studentRef.current = profile;
+        setStudent(profile);
+      }
+      setStudiedStages(nextStudied);
+      setStudyRequireConfirmNotice(false);
+
+      if (launchAfter) {
+        const pending = pendingPlayAfterStudy;
+        setPendingPlayAfterStudy(null);
+        if (pending && pending.stageKey === stageKey && pending.withLore && stageKey === 'stage_1') {
+          setScreen('lore');
+        } else {
+          handleStartMode(stageKey);
+        }
+      }
+    },
+    [pendingPlayAfterStudy, handleStartMode]
   );
 
   return (
@@ -259,13 +320,24 @@ export default function App() {
         {screen === 'study_guide' && (
           <StudyGuidePage
             initialStage={studyGuideStage}
+            studiedStages={studiedStages}
+            requireConfirmNotice={studyRequireConfirmNotice}
             closeLabel={
               studyReturnScreen === 'title'
                 ? 'Kembali ke Riftbound'
                 : 'Kembali ke MBsG'
             }
-            onClose={() => setScreen(studyReturnScreen)}
-            onPlayStage={(stageKey) => handleStartMode(stageKey)}
+            onClose={() => {
+              setStudyRequireConfirmNotice(false);
+              setPendingPlayAfterStudy(null);
+              setScreen(studyReturnScreen);
+            }}
+            onConfirmUnderstood={(stageKey, launchAfter) => {
+              void handleConfirmStageUnderstood(stageKey, launchAfter);
+            }}
+            onPlayStage={(stageKey) => {
+              void handleConfirmStageUnderstood(stageKey, true);
+            }}
             isStagePlayable={(stageKey) => isStageUnlocked(student, stageKey)}
           />
         )}
@@ -304,9 +376,13 @@ export default function App() {
         {screen === 'title' && (
           <TitleScreen
             student={student}
+            studiedStages={studiedStages}
             onStudentUpdate={setStudent}
             onOpenReport={() => setShowReport(true)}
-            onOpenStudyGuide={(stage) => handleOpenStudyGuidePage(stage, 'title')}
+            onOpenStudyGuide={(stage, requireConfirm) =>
+              handleOpenStudyGuidePage(stage, 'title', requireConfirm)
+            }
+            onRequestStudyBeforePlay={handleRequestStudyBeforePlay}
             onOpenWorldLore={() => setScreen('world_lore')}
             onBackToAppInfo={() => {
               setSelectedApp(PLATFORM_GAMES[0]);

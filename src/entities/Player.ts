@@ -561,7 +561,7 @@ export class Player {
     return true;
   }
 
-  /** Right-Click / [K] Dash Thrust — ONLY for Sword, Katana, Spear, and costs Energy */
+  /** Right-Click / [K] Dash Thrust — ONLY for Needle, Sword, Katana, Spear, and costs Energy */
   triggerDashThrust(): {
     ok: boolean;
     reason?: 'not_allowed' | 'cooldown' | 'no_energy';
