@@ -561,11 +561,11 @@ export function TitleScreen({
               </div>
               <div>
                 <dt className="font-mono text-xs font-bold text-amber-700 tabular-nums">
-                  12–17 CHEST SOAL / STAGE
+                  16–18 CHEST SOAL · LIVE ARENA
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Jumlah chest mengikuti tingkat kesulitan stage (12 → 15 → 17). Jawab soal untuk
-                  Upgrade Core senjata, Nano-Vial, &amp; membuka Segel Boss (min. 5–7 Chest).
+                  Bersihkan monster sekitar dulu sebelum buka chest! Buka minimal 10–15 chest (acak
+                  tiap run) untuk memunculkan Boss; tiap chest berpeluang 50% +1 Nano-Vial (maks. 10).
                 </dd>
               </div>
               <div>

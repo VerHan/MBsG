@@ -79,7 +79,7 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
     artworkKey: 'riftbound',
     accentColor: '#0284C7',
     summary:
-      'Jelajahi 3 stage prosedural dengan 12–17 chest soal per stage sesuai tingkat kesulitan (1 materi dibagi 2 stage), kumpulkan Upgrade Core senjata, lalu kalahkan 10 variasi Boss penjaga gerbang.',
+      'Jelajahi 3 stage prosedural dengan 16–18 chest soal (Live Arena — bersihkan mob sekitar dulu), wajib buka 10–15 chest acak untuk memunculkan Boss penjaga gerbang, kumpulkan Upgrade Core & maks. 10 Nano-Vial.',
     learningPurpose:
       'Membantu siswa melatih logika pemrograman dan konsep inti Informatika secara aktif. Siswa perlu memahami materi yang diampu agar mampu membuka peti energi, merancang strategi senjata, dan menuntaskan tantangan permainan tanpa hafalan pasif.',
     cpStatement:
@@ -90,9 +90,9 @@ export const PLATFORM_GAMES: readonly PlatformGameEntry[] = [
       'Menentukan keluaran rangkaian Gerbang Logika (AND, OR, NOT, XOR, NAND, NOR) dan menyederhanakan ekspresi Boolean.',
     ],
     learningTopics: [
-      'Stage 1 (12 Chest · Dasar): Berpikir Komputasional Bag. 1 — 4 Pilar, Flowchart & Pseudocode',
-      'Stage 2 (15 Chest · Menengah): Berpikir Komputasional Bag. 2 — Struktur Kendali, Trace Table & Bubble Sort',
-      'Stage 3 (17 Chest · Lanjutan): Gerbang Logika Bag. 1 — AND, OR, NOT, XOR, Hukum De Morgan & Half Adder',
+      'Stage 1 (16 Chest · Dasar): Berpikir Komputasional Bag. 1 — 4 Pilar, Flowchart & Pseudocode',
+      'Stage 2 (17 Chest · Menengah): Berpikir Komputasional Bag. 2 — Struktur Kendali, Trace Table & Bubble Sort',
+      'Stage 3 (18 Chest · Lanjutan): Gerbang Logika Bag. 1 — AND, OR, NOT, XOR, Hukum De Morgan & Half Adder',
     ],
     gameRules: [
       'Kendalikan karakter untuk bergerak, melompat, menghindar (dash), dan mengalahkan monster menggunakan tombol keyboard (A/D, Space/W, Shift, J/K, E) atau tombol sentuh di layar HP.',

@@ -120,13 +120,13 @@ export const STAGE_STUDY_GUIDES: Record<StageKey, StageStudyGuide> = {
     stageTitle: 'Stage 1 — Permukaan Tercemar & Zona Jatuh Pod',
     subjectTopic: 'Berpikir Komputasional (Bagian 1)',
     chestMission:
-      '12 Chest Soal Live · Level Dasar (Mudah) · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 5 Chest untuk mematahkan Segel Boss',
+      '16 Chest Soal Live · Level Dasar · Upgrade Core & 50% peluang Nano-Vial (maks. 10) · Wajib buka 10–15 Chest acak untuk memunculkan Boss',
     bossNote:
       '1 Boss Acak Penjaga Mulut Goa (drop senjata baru!) · Materi terkunci selama di dalam arena',
     intro:
       'Berpikir Komputasional (Computational Thinking) adalah metode pemecahan masalah secara sistematis, logis, dan terstruktur agar dapat dijalankan efektif oleh manusia maupun komputer. Pada Bagian 1 (Stage 1), kamu akan menguasai Empat Pilar Utama serta cara menyajikan algoritma lewat Flowchart dan Pseudocode.',
     introSecondary:
-      'Materi Berpikir Komputasional dibagi menjadi 2 stage (Stage 1 & Stage 2) agar setiap konsep dipahami lebih matang dengan 12 Chest fokus pada Stage 1. Pahami baik-baik sebelum masuk arena karena selama bermain panduan materi terkunci.',
+      'Materi Berpikir Komputasional dibagi menjadi 2 stage (Stage 1 & Stage 2). Bersihkan monster di sekitar sebelum membuka chest (Live Arena), dan buka minimal 10–15 chest (diacak tiap run) agar Boss muncul. Pahami materi di Lobi karena selama bermain panduan terkunci.',
     topics: [
       {
         title: '1. Empat Pilar Utama Berpikir Komputasional',
@@ -314,13 +314,13 @@ SELESAI`,
     stageTitle: 'Stage 2 — Terowongan Bawah Tanah (-450 m)',
     subjectTopic: 'Berpikir Komputasional (Bagian 2)',
     chestMission:
-      '15 Chest Soal Live · Level Menengah · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 6 Chest untuk mematahkan Segel Boss',
+      '17 Chest Soal Live · Level Menengah · Upgrade Core & 50% peluang Nano-Vial (maks. 10) · Wajib buka 10–15 Chest acak untuk memunculkan Boss',
     bossNote:
       '1 Boss Acak Bawah Tanah (drop senjata baru!) · Materi terkunci selama di dalam arena',
     intro:
       'Melanjutkan Berpikir Komputasional ke Bagian 2 (Stage 2): kini kamu akan menelusuri cara kerja program secara mendalam lewat Tiga Struktur Kendali Dasar (Sekuensial, Percabangan, Perulangan), membaca Trace Table, dan menerapkan algoritma pengurutan Bubble Sort.',
     introSecondary:
-      'Karena tingkat kesulitan naik ke Menengah di Terowongan Bawah Tanah, kapasitas Chest naik menjadi 15 Chest (wajib minimal 6 Chest untuk mematahkan Segel Boss). Pastikan kamu bisa melakukan tracing kode & 1 pass Bubble Sort sebelum turun!',
+      'Di Terowongan Bawah Tanah tersedia 17 Chest (Live Arena — bersihkan mob sekitar dulu). Buka minimal 10–15 chest acak untuk memunculkan Boss. Pastikan kamu bisa melakukan tracing kode & 1 pass Bubble Sort sebelum turun!',
     topics: [
       {
         title: '1. Tiga Struktur Kendali Dasar Algoritma',
@@ -428,7 +428,7 @@ AKHIR ULANGI`,
       {
         title: '3. Simulasi Interaktif: Tracing Keputusan & Variabel',
         summary:
-          'Latih kemampuan penelusuran (tracing) percabanganmu sebelum menghadapi 15 Chest Menengah di Stage 2. Ubah nilai HP dan amati Live Variable Panel di setiap langkah eksekusi.',
+          'Latih kemampuan penelusuran (tracing) percabanganmu sebelum menghadapi 17 Chest Menengah di Stage 2. Ubah nilai HP dan amati Live Variable Panel di setiap langkah eksekusi.',
         keyPoints: [
           'Geser Slider HP ke nilai batas (misal 49, 50, 51) untuk menguji perbedaan syarat hp < 50 secara presisi.',
           'Gunakan tombol Langkah Sebelumnya, Langkah Berikutnya, dan Reset untuk mengecek nilai variabel hp dan status.',
@@ -470,8 +470,8 @@ AKHIR ULANGI`,
       },
     ],
     chestTips: [
-      'Stage 2 memuat 15 Chest soal (Level Menengah) dan membutuhkan minimal 6 Chest untuk mematahkan Segel Boss!',
-      'HP & Energy melanjutkan dari Stage 1: buka chest untuk menambah Nano-Vial, Energy, serta Upgrade Core senjata.',
+      'Stage 2 memuat 17 Chest soal (Live Arena) dan membutuhkan 10–15 Chest acak untuk memunculkan Boss!',
+      'HP & Energy melanjutkan dari Stage 1: tiap chest memberi Upgrade Core & 50% peluang +1 Nano-Vial (kapasitas maks. 10).',
       'Jika melawan Boss Blocker (Aegis Warden), serang dari belakang saat tameng depannya aktif agar masuk Flank Crit 1.25x!',
     ],
   },
@@ -482,13 +482,13 @@ AKHIR ULANGI`,
     stageTitle: 'Stage 3 — Gua Kristal Abyssal (-1.100 m)',
     subjectTopic: 'Gerbang Logika & Aljabar Boolean (Bagian 1)',
     chestMission:
-      '17 Chest Soal Live · Level Lanjutan (Sulit) · Hadiah Upgrade Core, Nano-Vial & Energy · Wajib min. 7 Chest untuk mematahkan Segel Boss',
+      '18 Chest Soal Live · Level Lanjutan · Upgrade Core & 50% peluang Nano-Vial (maks. 10) · Wajib buka 10–15 Chest acak untuk memunculkan Boss',
     bossNote:
       '1 Boss Acak Gua Dalam (drop senjata baru!) · Materi terkunci selama di dalam arena',
     intro:
       'Semua keputusan di dalam prosesor komputer dibangun dari nilai logika 1 (True) dan 0 (False). Kuasai tabel kebenaran 7 gerbang logika, Hukum De Morgan, dan Half Adder di Lobi sebelum turun ke Gua Kristal Abyssal Stage 3.',
     introSecondary:
-      'Stage 3 adalah tantangan Lanjutan dengan kapasitas maksimal 17 Chest (wajib minimal 7 Chest untuk mematahkan Segel Boss). Bagian 2 dari Gerbang Logika akan berlanjut di Stage 4 (Coming Soon).',
+      'Stage 3 adalah tantangan Lanjutan dengan 18 Chest (Live Arena — bersihkan mob dulu; buka 10–15 chest acak untuk memunculkan Boss). Bagian 2 dari Gerbang Logika akan berlanjut di Stage 4 (Coming Soon).',
     topics: [
       {
         title: '1. Gerbang Logika Dasar (AND, OR, NOT)',

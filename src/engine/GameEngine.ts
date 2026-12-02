@@ -58,9 +58,12 @@ import {
   MONSTER_HEALTH_ORB_HEAL,
   NEARBY_ENEMY_DANGER_RADIUS,
   canEnemyRespawnNow,
+  canSpawnBossNow,
   computeBossChestModifier,
   computeStageEntryVitals,
+  rollChestVialDrop,
   rollRegularMonsterDrop,
+  rollRequiredChestsForBoss,
 } from './progressionRules';
 import { Player } from '../entities/Player';
 import {
@@ -349,7 +352,17 @@ export class GameEngine {
   private _bossBombs: BossBomb[] = [];
   private _kills = 0;
   private _chestsOpenedThisStage = 0;
+  private _chestsRequiredForBoss = 10;
+  private _bossLockToastCooldown = 0;
   private _hudSyncCounter = 0;
+  private _renderedWhilePaused = false;
+  private _vignetteGrad: CanvasGradient | null = null;
+  private _cachedMinimapAreas: { name: string; startX: number; endX: number }[] = [];
+  private _cachedMinimapMarkers: {
+    x: number;
+    kind: 'chest' | 'chest_open' | 'shrine' | 'boss' | 'exit';
+  }[] = [];
+  private _minimapMarkersDirty = true;
 
   // Stage 1 Slayer Corps Drop Pod landing & MC exit sequence
   private _dropPod: {
@@ -565,6 +578,18 @@ export class GameEngine {
     this._walkCycle = 0;
     this._kills = 0;
     this._chestsOpenedThisStage = 0;
+    const totalChestsInLevel = built.interactables.filter((i) => i.data.kind === 'chest').length;
+    this._chestsRequiredForBoss =
+      built.requiredChestsForBoss ??
+      rollRequiredChestsForBoss(Math.random(), Math.max(10, totalChestsInLevel));
+    this._bossLockToastCooldown = 0;
+    this._renderedWhilePaused = false;
+    this._cachedMinimapAreas = built.areas.map((a) => ({
+      name: a.name,
+      startX: a.startX,
+      endX: a.endX,
+    }));
+    this._minimapMarkersDirty = true;
     this.isPuzzleOpen = false;
     this._currentAreaId = '';
     this._lastStyleRank = 'D';
@@ -849,9 +874,13 @@ export class GameEngine {
     this._lastTime = now;
 
     if (this.paused) {
-      this._render();
+      if (!this._renderedWhilePaused) {
+        this._render();
+        this._renderedWhilePaused = true;
+      }
       return;
     }
+    this._renderedWhilePaused = false;
 
     if (this._hitstopFrames > 0) {
       this._hitstopFrames--;
@@ -913,8 +942,8 @@ export class GameEngine {
     this._processPendingSpawns(dt);
     this._updateEnemyRespawns(dt);
 
-    // Ambient drifting ash & Mana spores
-    if (Math.random() < 0.35) {
+    // Ambient drifting ash & Mana spores (lightweight rate)
+    if (Math.random() < 0.1) {
       this.particles.emit(
         'mana_dust',
         this.camera.x + Math.random() * GAME_WIDTH,
@@ -923,6 +952,7 @@ export class GameEngine {
       );
     }
 
+    if (this._bossLockToastCooldown > 0) this._bossLockToastCooldown -= dt;
     if (this._manaShieldTimer > 0) this._manaShieldTimer -= dt;
     if (this._spikeIFrame > 0) this._spikeIFrame -= dt;
     if (this._dropThroughTimer > 0) this._dropThroughTimer -= dt;
@@ -1090,7 +1120,7 @@ export class GameEngine {
     }
 
     this._hudSyncCounter++;
-    if (this._hudSyncCounter >= 3) {
+    if (this._hudSyncCounter >= 6) {
       this._hudSyncCounter = 0;
       this._emitHud();
     }
@@ -2724,7 +2754,11 @@ export class GameEngine {
     }
   ) {
     this._bossFlashTimer = 0.09;
-    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
+    const bossMod = computeBossChestModifier(
+      this._chestsOpenedThisStage,
+      this.level?.stageNumber ?? 1,
+      this._chestsRequiredForBoss
+    );
     const scaledAmount = Math.max(1, Math.round(amount * bossMod.bossDamageTakenMult));
     const res = damageBossDetailed(b, scaledAmount, {
       fromX: opts.fromX,
@@ -2787,6 +2821,17 @@ export class GameEngine {
     const p = this.player;
 
     if (!this._bossTriggered && p.x >= bs.triggerX) {
+      if (!canSpawnBossNow(this._chestsOpenedThisStage, this._chestsRequiredForBoss)) {
+        const remaining = this._chestsRequiredForBoss - this._chestsOpenedThisStage;
+        if (this._bossLockToastCooldown <= 0) {
+          this._bossLockToastCooldown = 3.5;
+          this.onToast?.(
+            `BOSS TERKUNCI! Buka ${remaining} Chest lagi (${this._chestsOpenedThisStage}/${this._chestsRequiredForBoss}) agar Boss muncul!`
+          );
+        }
+        return;
+      }
+
       this._bossTriggered = true;
       this.boss = createBoss(bs.id, bs.x, bs.y);
       if (this.boss.archetype !== 'flying') {
@@ -2794,20 +2839,21 @@ export class GameEngine {
       }
       this.sound.play('boss_roar');
       this.triggerShake(5, 0.4);
-      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
-      if (bossMod.penaltyActive) {
+      const bossMod = computeBossChestModifier(
+        this._chestsOpenedThisStage,
+        this.level?.stageNumber ?? 1,
+        this._chestsRequiredForBoss
+      );
+      if (bossMod.masteryActive) {
         this.onToast?.(
-          `SEGEL BOSS AKTIF! Baru buka ${bossMod.chestsOpened}/${bossMod.requiredChests} Chest — ${this.boss.def.name} lebih kebal & serangannya ${Math.round(bossMod.bossAttackDamageMult * 100)}%!`
-        );
-      } else if (bossMod.masteryActive) {
-        this.onToast?.(
-          `SLAYER MASTERY (${bossMod.chestsOpened} Chest)! ${this.boss.def.name} melemah — seranganmu +15% DMG!`
+          `SLAYER MASTERY (${bossMod.chestsOpened} Chest)! ${this.boss.def.name} melemah (+15% DMG)!`
         );
       } else {
         this.onToast?.(
-          `BOSS BANGKIT: ${this.boss.def.name} [${this.boss.def.archetypeLabel}] — ${this.boss.def.title}!`
+          `BOSS BANGKIT: ${this.boss.def.name} [${this.boss.def.archetypeLabel}]!`
         );
       }
+      this._emitHud();
     }
 
     if (!this.boss || this.boss.hp <= 0) return;
@@ -2889,7 +2935,11 @@ export class GameEngine {
       _aabb(b.x + 6, b.y + 4, Math.max(12, b.width - 12), b.height - 4, p.x, p.y, p.width, p.height)
     ) {
       this._bossContactCooldown = 0.85;
-      const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
+      const bossMod = computeBossChestModifier(
+        this._chestsOpenedThisStage,
+        this.level?.stageNumber ?? 1,
+        this._chestsRequiredForBoss
+      );
       this._damagePlayer(Math.max(1, Math.round(b.def.contactDamage * bossMod.bossAttackDamageMult)));
     }
   }
@@ -2972,7 +3022,11 @@ export class GameEngine {
         this.sound.play('boss_roar');
         const dist = Math.hypot(px - bomb.x, py - bomb.y);
         if (dist <= bomb.radius && !p.isInvincible && this._manaShieldTimer <= 0) {
-          const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
+          const bossMod = computeBossChestModifier(
+            this._chestsOpenedThisStage,
+            this.level?.stageNumber ?? 1,
+            this._chestsRequiredForBoss
+          );
           this._damagePlayer(Math.max(1, Math.round(bomb.damage * bossMod.bossAttackDamageMult)));
         }
         this._bossBombs.splice(i, 1);
@@ -3533,8 +3587,11 @@ export class GameEngine {
                 1,
                 Math.round(
                   proj.damage *
-                    computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1)
-                      .bossAttackDamageMult
+                    computeBossChestModifier(
+                      this._chestsOpenedThisStage,
+                      this.level?.stageNumber ?? 1,
+                      this._chestsRequiredForBoss
+                    ).bossAttackDamageMult
                 )
               )
             : proj.damage;
@@ -3705,6 +3762,15 @@ export class GameEngine {
       }
 
       if (item.data.kind === 'gate' && item.data.gateType === 'exit') {
+        if (this.level?.bossSpawn && !this._bossTriggered) {
+          const rem = Math.max(0, this._chestsRequiredForBoss - this._chestsOpenedThisStage);
+          this.onToast?.(
+            rem > 0
+              ? `Terkunci! Buka ${rem} Chest lagi (${this._chestsOpenedThisStage}/${this._chestsRequiredForBoss}) agar Boss muncul!`
+              : 'Kalahkan Boss di Arena terlebih dahulu!'
+          );
+          return;
+        }
         if (this.boss && this.boss.hp > 0) {
           this.onToast?.(`Kalahkan ${this.boss.def.name} terlebih dahulu!`);
           return;
@@ -3740,6 +3806,7 @@ export class GameEngine {
       item.data.opened = true;
       item.used = true;
       this._chestsOpenedThisStage++;
+      this._minimapMarkersDirty = true;
       this.sound.play('chest_open');
       this.particles.emit('chest_open', item.x + 16, item.y + 8);
 
@@ -3772,12 +3839,20 @@ export class GameEngine {
         );
         unlockedNames.push(`+${loot.ammoPacks} Ammo Pack`);
       }
-      if (loot.nanoVials) {
+      // Every opened chest has a 50% chance to grant +1 Nano-Vial (carry cap = 10)
+      const vialDrop = loot.nanoVials ?? rollChestVialDrop(Math.random());
+      if (vialDrop > 0) {
+        const beforeVials = this.player.state.nanoVials;
         this.player.state.nanoVials = Math.min(
           this.player.state.maxNanoVials,
-          this.player.state.nanoVials + loot.nanoVials
+          this.player.state.nanoVials + vialDrop
         );
-        unlockedNames.push(`+${loot.nanoVials} Nano-Vial`);
+        const gained = this.player.state.nanoVials - beforeVials;
+        unlockedNames.push(
+          gained > 0
+            ? `+${gained} Nano-Vial (${this.player.state.nanoVials}/${this.player.state.maxNanoVials})`
+            : `Vial Penuh (${this.player.state.maxNanoVials}/${this.player.state.maxNanoVials})`
+        );
       }
       if (loot.upgradeWeaponId) {
         const upRes = this.player.upgradeWeaponLevel(loot.upgradeWeaponId);
@@ -3811,7 +3886,11 @@ export class GameEngine {
       }
 
       this.saveGear();
-      this.onToast?.(`Chest Terbuka: ${unlockedNames.join(' · ')}`);
+      const unlockNotice =
+        this._chestsOpenedThisStage === this._chestsRequiredForBoss
+          ? ' · SEGEL BOSS TERBUKA!'
+          : '';
+      this.onToast?.(`Chest Terbuka: ${unlockedNames.join(' · ')}${unlockNotice}`);
     }
 
     if (item.data.kind === 'generic' && item.data.subType === 'puzzle_shrine') {
@@ -4153,18 +4232,21 @@ export class GameEngine {
       ctx.fillRect(fx + 126, GAME_HEIGHT - 20, 20, 6);
     }
 
-    // Subtle Silksong radial atmospheric vignette
-    const vig = ctx.createRadialGradient(
-      GAME_WIDTH / 2,
-      GAME_HEIGHT / 2,
-      GAME_HEIGHT * 0.42,
-      GAME_WIDTH / 2,
-      GAME_HEIGHT / 2,
-      GAME_WIDTH * 0.68
-    );
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(4, 6, 12, 0.46)');
-    ctx.fillStyle = vig;
+    // Cached radial atmospheric vignette (zero per-frame gradient allocation)
+    if (!this._vignetteGrad) {
+      const vig = ctx.createRadialGradient(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        GAME_HEIGHT * 0.42,
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2,
+        GAME_WIDTH * 0.68
+      );
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(4, 6, 12, 0.46)');
+      this._vignetteGrad = vig;
+    }
+    ctx.fillStyle = this._vignetteGrad;
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     // Damage / Parry screen-edge flash
@@ -4180,8 +4262,11 @@ export class GameEngine {
 
   private _renderTorches(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 36;
+    const maxVisX = this.camera.x + GAME_WIDTH + 36;
     for (let i = 0; i < this.level.torches.length; i++) {
       const t = this.level.torches[i];
+      if (t.x < minVisX || t.x > maxVisX) continue;
       const flicker = Math.sin(this._animTime * 14 + i * 2) * 2;
       ctx.fillStyle = '#332C28';
       ctx.fillRect(t.x - 1, t.y, 3, 24);
@@ -4199,8 +4284,11 @@ export class GameEngine {
 
   private _renderBouncePads(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 40;
+    const maxVisX = this.camera.x + GAME_WIDTH + 40;
     const pulse = 0.5 + 0.5 * Math.sin(this._animTime * 7);
     for (const pad of this.level.bouncePads) {
+      if (pad.x + pad.w < minVisX || pad.x > maxVisX) continue;
       ctx.fillStyle = '#1E293B';
       ctx.fillRect(pad.x, pad.y + 3, pad.w, pad.h - 3);
       ctx.fillStyle = '#00F0FF';
@@ -4216,8 +4304,16 @@ export class GameEngine {
     const topCapCol = theme === 'ruins' ? '#2D5A47' : theme === 'foundry' ? '#57362A' : '#4C2A6A';
     const trimCol = theme === 'ruins' ? '#4ADE80' : theme === 'foundry' ? '#F97316' : '#F43F5E';
     const brickLineCol = theme === 'ruins' ? '#0D1416' : theme === 'foundry' ? '#140E0E' : '#100A1B';
+    const minVisX = this.camera.x - 32;
+    const maxVisX = this.camera.x + GAME_WIDTH + 32;
 
     for (const plat of platforms) {
+      if (plat.x + plat.w < minVisX || plat.x > maxVisX) continue;
+      const visStartX = Math.max(plat.x, Math.floor(minVisX));
+      const visEndX = Math.min(plat.x + plat.w, Math.ceil(maxVisX));
+      const visW = visEndX - visStartX;
+      if (visW <= 0) continue;
+
       if (plat.kind === 'wall') {
         ctx.fillStyle = bodyCol;
         ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
@@ -4230,47 +4326,57 @@ export class GameEngine {
         }
       } else if (plat.oneWay) {
         ctx.fillStyle = topCapCol;
-        ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+        ctx.fillRect(visStartX, plat.y, visW, plat.h);
         ctx.fillStyle = trimCol;
-        ctx.fillRect(plat.x, plat.y, plat.w, 2);
-        // Decorative underside struts
+        ctx.fillRect(visStartX, plat.y, visW, 2);
+        // Decorative underside struts (culled to viewport)
         ctx.fillStyle = brickLineCol;
-        for (let sx = plat.x + 12; sx < plat.x + plat.w - 8; sx += 24) {
+        const firstStrut =
+          plat.x + 12 + Math.max(0, Math.ceil((visStartX - (plat.x + 12)) / 24)) * 24;
+        for (let sx = firstStrut; sx < Math.min(plat.x + plat.w - 8, visEndX); sx += 24) {
           ctx.fillRect(sx, plat.y + 3, 3, plat.h - 3);
         }
       } else {
         ctx.fillStyle = bodyCol;
-        ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+        ctx.fillRect(visStartX, plat.y, visW, plat.h);
         // Stone / Forge / Obsidian top cap
         ctx.fillStyle = topCapCol;
-        ctx.fillRect(plat.x, plat.y, plat.w, 5);
+        ctx.fillRect(visStartX, plat.y, visW, 5);
         ctx.fillStyle = trimCol;
         ctx.globalAlpha = 0.65;
-        ctx.fillRect(plat.x, plat.y, plat.w, 1);
+        ctx.fillRect(visStartX, plat.y, visW, 1);
         ctx.globalAlpha = 1;
-        // Carved stone brick joints
+        // Carved stone brick joints (strictly clamped to visible X)
         ctx.fillStyle = brickLineCol;
-        for (let bx = plat.x; bx < plat.x + plat.w; bx += 20) {
-          ctx.fillRect(bx, plat.y + 5, 1, Math.min(14, plat.h - 5));
+        const firstBrick = plat.x + Math.max(0, Math.floor((visStartX - plat.x) / 20)) * 20;
+        const brickH = Math.min(14, plat.h - 5);
+        for (let bx = firstBrick; bx < visEndX; bx += 20) {
+          ctx.fillRect(bx, plat.y + 5, 1, brickH);
         }
         if (plat.h > 20) {
-          ctx.fillRect(plat.x, plat.y + 18, plat.w, 1);
+          ctx.fillRect(visStartX, plat.y + 18, visW, 1);
         }
-        // Biome top edge details (hanging moss tufts / ember rivets / crimson runes)
+        // Biome top edge details (strictly clamped to visible X)
         if (theme === 'ruins') {
           ctx.fillStyle = '#34D399';
-          for (let mx = plat.x + 8; mx < plat.x + plat.w - 8; mx += 28) {
+          const firstMoss =
+            plat.x + 8 + Math.max(0, Math.floor((visStartX - (plat.x + 8)) / 28)) * 28;
+          for (let mx = firstMoss; mx < Math.min(plat.x + plat.w - 8, visEndX); mx += 28) {
             ctx.fillRect(mx, plat.y + 4, 5, 3);
             ctx.fillRect(mx + 2, plat.y + 7, 2, 3);
           }
         } else if (theme === 'foundry') {
           ctx.fillStyle = '#F59E0B';
-          for (let rx = plat.x + 10; rx < plat.x + plat.w - 10; rx += 32) {
+          const firstRivet =
+            plat.x + 10 + Math.max(0, Math.floor((visStartX - (plat.x + 10)) / 32)) * 32;
+          for (let rx = firstRivet; rx < Math.min(plat.x + plat.w - 10, visEndX); rx += 32) {
             ctx.fillRect(rx, plat.y + 2, 2, 2);
           }
         } else {
           ctx.fillStyle = '#E879F9';
-          for (let kx = plat.x + 14; kx < plat.x + plat.w - 14; kx += 36) {
+          const firstRune =
+            plat.x + 14 + Math.max(0, Math.floor((visStartX - (plat.x + 14)) / 36)) * 36;
+          for (let kx = firstRune; kx < Math.min(plat.x + plat.w - 14, visEndX); kx += 36) {
             ctx.fillRect(kx, plat.y + 7, 4, 1);
           }
         }
@@ -4280,7 +4386,10 @@ export class GameEngine {
 
   private _renderSpikes(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 24;
+    const maxVisX = this.camera.x + GAME_WIDTH + 24;
     for (const sp of this.level.spikes) {
+      if (sp.x + sp.w < minVisX || sp.x > maxVisX) continue;
       ctx.fillStyle = '#EF4444';
       for (let sx = sp.x; sx < sp.x + sp.w; sx += 8) {
         ctx.beginPath();
@@ -4306,7 +4415,10 @@ export class GameEngine {
 
   private _renderInteractables(ctx: CanvasRenderingContext2D) {
     const bob = Math.sin(this._animTime * 4) * 1.5;
+    const minVisX = this.camera.x - 64;
+    const maxVisX = this.camera.x + GAME_WIDTH + 64;
     for (const item of this.interactables) {
+      if (item.x + item.width < minVisX || item.x > maxVisX) continue;
       if (item.data.kind === 'chest') {
         const pal =
           item.type === 'chest_epic'
@@ -4373,7 +4485,9 @@ export class GameEngine {
         }
       } else if (item.data.kind === 'gate' && item.data.gateType === 'exit') {
         const stageNum = this.level?.stageNumber ?? 1;
-        const bossAlive = Boolean(this.boss && this.boss.hp > 0);
+        const bossAlive = Boolean(
+          (this.boss && this.boss.hp > 0) || (this.level?.bossSpawn && !this._bossTriggered)
+        );
         const pulse = 0.45 + 0.35 * Math.sin(this._animTime * 4);
 
         if (stageNum === 1) {
@@ -4563,8 +4677,11 @@ export class GameEngine {
 
   private _renderMovingAndCrumbling(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 48;
+    const maxVisX = this.camera.x + GAME_WIDTH + 48;
 
     for (const mp of this.level.movingPlatforms) {
+      if (mp.x + mp.w < minVisX || mp.x > maxVisX) continue;
       ctx.fillStyle = '#1E293B';
       ctx.fillRect(Math.round(mp.x), Math.round(mp.y), mp.w, mp.h);
       ctx.fillStyle = '#00F0FF';
@@ -4575,6 +4692,7 @@ export class GameEngine {
     }
 
     for (const cp of this.level.crumblingPlatforms) {
+      if (cp.x + cp.w < minVisX || cp.x > maxVisX) continue;
       if (cp.state === 'broken') {
         ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
         ctx.setLineDash([3, 3]);
@@ -4594,7 +4712,10 @@ export class GameEngine {
 
   private _renderLasers(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 32;
+    const maxVisX = this.camera.x + GAME_WIDTH + 32;
     for (const lz of this.level.lasers) {
+      if (lz.x + lz.w < minVisX || lz.x > maxVisX) continue;
       const phase = (this._animTime + lz.offset) % lz.period;
       const active = phase < lz.activeWindow;
       const telegraph = !active && phase > lz.period - 0.45;
@@ -4620,9 +4741,11 @@ export class GameEngine {
 
   private _renderCrystals(ctx: CanvasRenderingContext2D) {
     if (!this.level) return;
+    const minVisX = this.camera.x - 32;
+    const maxVisX = this.camera.x + GAME_WIDTH + 32;
     const pulse = 0.5 + 0.5 * Math.sin(this._animTime * 8);
     for (const cry of this.level.crystals) {
-      if (cry.exploded) continue;
+      if (cry.exploded || cry.x + cry.w < minVisX || cry.x > maxVisX) continue;
       ctx.fillStyle = `rgba(168, 85, 247, ${0.2 + pulse * 0.25})`;
       ctx.beginPath();
       ctx.arc(cry.x + cry.w / 2, cry.y + cry.h / 2, 13 + pulse * 3, 0, Math.PI * 2);
@@ -4642,7 +4765,10 @@ export class GameEngine {
 
   private _renderGroundDrops(ctx: CanvasRenderingContext2D) {
     const bob = Math.sin(this._animTime * 6) * 2;
+    const minVisX = this.camera.x - 32;
+    const maxVisX = this.camera.x + GAME_WIDTH + 32;
     for (const d of this._groundDrops) {
+      if (d.x < minVisX || d.x > maxVisX) continue;
       const y = Math.round(d.y + bob);
       if (d.kind === 'boss_relic') {
         ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
@@ -4687,8 +4813,10 @@ export class GameEngine {
   private _renderEnemies(ctx: CanvasRenderingContext2D) {
     const walkToggle = Math.floor(this._animTime * 8) % 2 === 1;
     const pulse = 0.55 + 0.45 * Math.sin(this._animTime * 22);
+    const minVisX = this.camera.x - 64;
+    const maxVisX = this.camera.x + GAME_WIDTH + 64;
     for (const e of this.enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || e.x + e.width < minVisX || e.x > maxVisX) continue;
       const flash = e.hitFlashTimer > 0;
       const pal = ENEMY_PALETTES[e.defId] ?? ENEMY_PALETTES.mana_husk;
       const moving = Math.abs(e.vx) > 5;
@@ -5503,6 +5631,12 @@ export class GameEngine {
         return '[E] Aktifkan Barricade Node';
       }
       if (item.data.kind === 'gate' && item.data.gateType === 'exit') {
+        if (this.level?.bossSpawn && !this._bossTriggered) {
+          const rem = Math.max(0, this._chestsRequiredForBoss - this._chestsOpenedThisStage);
+          return rem > 0
+            ? `Terkunci — Buka ${rem} Chest lagi (${this._chestsOpenedThisStage}/${this._chestsRequiredForBoss}) agar Boss muncul`
+            : 'Kalahkan Boss di Arena terlebih dahulu!';
+        }
         if (this.boss && this.boss.hp > 0) {
           return `Terkunci — Kalahkan ${this.boss.def.name} dulu!`;
         }
@@ -5519,25 +5653,51 @@ export class GameEngine {
     return null;
   }
 
+  private _rebuildMinimapMarkersIfDirty() {
+    if (!this._minimapMarkersDirty || !this.level) return;
+    this._minimapMarkersDirty = false;
+    const list: { x: number; kind: 'chest' | 'chest_open' | 'shrine' | 'boss' | 'exit' }[] = [];
+    for (const it of this.interactables) {
+      if (it.data.kind === 'chest') {
+        list.push({ x: it.x, kind: it.data.opened ? 'chest_open' : 'chest' });
+      } else if (it.data.kind === 'generic' && it.data.subType === 'puzzle_shrine') {
+        list.push({ x: it.x, kind: 'shrine' });
+      } else if (it.data.kind === 'gate' && it.data.gateType === 'exit') {
+        list.push({ x: it.x, kind: 'exit' });
+      }
+    }
+    if (this.level.bossSpawn) {
+      list.push({ x: this.level.bossSpawn.x, kind: 'boss' });
+    }
+    this._cachedMinimapMarkers = list;
+  }
+
   private _emitHud() {
     const area = this.level?.areas.find((a) => a.id === this._currentAreaId);
     const progressPct = this.level
       ? Math.min(100, Math.max(0, Math.round((this.player.x / this.level.worldWidth) * 100)))
       : 0;
 
-    const bossMod = computeBossChestModifier(this._chestsOpenedThisStage, this.level?.stageNumber ?? 1);
-    const nearbyEnemyDanger =
-      this.enemies.some(
-        (e) =>
-          e.alive &&
-          Math.hypot(e.x - this.player.x, e.y - this.player.y) <= NEARBY_ENEMY_DANGER_RADIUS
-      ) ||
-      Boolean(
-        this.boss &&
-          this.boss.hp > 0 &&
-          Math.hypot(this.boss.x - this.player.x, this.boss.y - this.player.y) <=
-            NEARBY_ENEMY_DANGER_RADIUS + 40
-      );
+    const bossMod = computeBossChestModifier(
+      this._chestsOpenedThisStage,
+      this.level?.stageNumber ?? 1,
+      this._chestsRequiredForBoss
+    );
+    let nearbyEnemyDanger = false;
+    if (this.isPuzzleOpen) {
+      const rSq = NEARBY_ENEMY_DANGER_RADIUS * NEARBY_ENEMY_DANGER_RADIUS;
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        if (e.hp <= 0) continue;
+        const dx = e.x - this.player.x;
+        const dy = e.y - this.player.y;
+        if (dx * dx + dy * dy <= rSq) {
+          nearbyEnemyDanger = true;
+          break;
+        }
+      }
+    }
+    this._rebuildMinimapMarkersIfDirty();
 
     this.onHudUpdate?.({
       mode: this.mode.state.mode,
@@ -5636,30 +5796,8 @@ export class GameEngine {
           ? {
               worldWidth: this.level.worldWidth,
               playerX: this.player.x + this.player.width / 2,
-              areas: this.level.areas.map((a) => ({
-                name: a.name,
-                startX: a.startX,
-                endX: a.endX,
-              })),
-              markers: [
-                ...this.interactables
-                  .map((it): { x: number; kind: 'chest' | 'chest_open' | 'shrine' | 'boss' | 'exit' } | null => {
-                    if (it.data.kind === 'chest') {
-                      return { x: it.x, kind: it.data.opened ? 'chest_open' : 'chest' };
-                    }
-                    if (it.data.kind === 'generic' && it.data.subType === 'puzzle_shrine') {
-                      return { x: it.x, kind: 'shrine' };
-                    }
-                    if (it.data.kind === 'gate' && it.data.gateType === 'exit') {
-                      return { x: it.x, kind: 'exit' };
-                    }
-                    return null;
-                  })
-                  .filter((m): m is NonNullable<typeof m> => m !== null),
-                ...(this.level.bossSpawn
-                  ? [{ x: this.level.bossSpawn.x, kind: 'boss' as const }]
-                  : []),
-              ],
+              areas: this._cachedMinimapAreas,
+              markers: this._cachedMinimapMarkers,
             }
           : undefined,
     });
@@ -5688,18 +5826,21 @@ export class GameEngine {
 
   pause() {
     this.paused = true;
+    this._renderedWhilePaused = false;
     this.input.setEnabled(false);
     this.onPause?.();
   }
 
   resume() {
     this.paused = false;
+    this._renderedWhilePaused = false;
     this.input.setEnabled(true);
     this._lastTime = performance.now();
     this._accumulator = 0;
   }
 
   enterPuzzleMode() {
+    // Live Arena: world and enemies stay active so students must clear mobs first
     this.isPuzzleOpen = true;
     this.player.setBlocking(false);
     this.input.setEnabled(false);
@@ -5708,20 +5849,20 @@ export class GameEngine {
 
   exitPuzzleMode() {
     this.isPuzzleOpen = false;
-    if (!this.paused) {
-      this.input.setEnabled(true);
-    }
+    this.input.setEnabled(true);
     this._emitHud();
   }
 
   pauseForModal() {
     this.paused = true;
+    this._renderedWhilePaused = false;
     this.input.setEnabled(false);
   }
 
   resumeFromModal() {
     this.paused = false;
     this.isPuzzleOpen = false;
+    this._renderedWhilePaused = false;
     this.input.setEnabled(true);
     this._lastTime = performance.now();
     this._accumulator = 0;

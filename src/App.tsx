@@ -147,13 +147,27 @@ export default function App() {
     studentRef.current = student;
   }, [student]);
 
-  const handleRecordPuzzleLogs = useCallback(async (logs: StudentAnswerLog[]) => {
-    const current = studentRef.current;
-    if (!current || logs.length === 0) return;
-    const { profile } = await recordPuzzleAttempts(current, logs);
-    studentRef.current = profile;
-    setStudent(profile);
-  }, []);
+  const handleRecordPuzzleLogs = useCallback(
+    async (
+      logs: StudentAnswerLog[],
+      stageKey?: StageKey | null,
+      killsDelta = 0,
+      runKillsSnapshot = 0
+    ) => {
+      const current = studentRef.current;
+      if (!current || logs.length === 0) return;
+      const { profile } = await recordPuzzleAttempts(
+        current,
+        logs,
+        stageKey,
+        killsDelta,
+        runKillsSnapshot
+      );
+      studentRef.current = profile;
+      setStudent(profile);
+    },
+    []
+  );
 
   const handleRecordModeClear = useCallback(
     async (
@@ -161,7 +175,8 @@ export default function App() {
       kills: number,
       shards: number,
       stageKey?: StageKey | null,
-      gear?: SavedGearState
+      gear?: SavedGearState,
+      unsyncedKillsDelta?: number
     ): Promise<{ synced: boolean; error?: string }> => {
       const current = studentRef.current;
       if (!current) return { synced: false };
@@ -171,7 +186,8 @@ export default function App() {
         kills,
         shards,
         stageKey,
-        gear
+        gear,
+        unsyncedKillsDelta
       );
       studentRef.current = profile;
       setStudent(profile);

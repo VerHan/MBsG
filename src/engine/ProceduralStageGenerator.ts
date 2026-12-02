@@ -31,7 +31,11 @@ import type {
   TorchProp,
 } from './LevelBuilder';
 import { STAGE_METADATA } from './LevelBuilder';
-import { STAGE_CHEST_BUDGET, STAGE_ENEMY_BUDGET } from './progressionRules';
+import {
+  rollRequiredChestsForBoss,
+  STAGE_CHEST_BUDGET,
+  STAGE_ENEMY_BUDGET,
+} from './progressionRules';
 
 export type RoomArchetype =
   | 'tiered_catwalk'
@@ -268,12 +272,12 @@ function _buildSupplyLoot(rng: SeededRng, stageNumber: 1 | 2 | 3, slotIndex: num
     };
   }
   if (roll === 2) {
-    // Nano-Vial + HP Medkit + Upgrade Core Chest (only source of Nano-Vials!)
+    // Field Medkit + Energy + Upgrade Core Chest (Nano-Vial rolls independently at 50% on EVERY chest!)
     return {
-      hpRestore: 26 + stageNumber * 5,
-      nanoVials: 1,
+      hpRestore: 36 + stageNumber * 6,
+      energyRestore: 38 + stageNumber * 5,
       upgradeCores: 1,
-      shards: shardBase,
+      shards: shardBase + 2,
     };
   }
   // Tactical Supply Bundle (HP + Energy + Reload Pack + Upgrade Core)
@@ -702,6 +706,7 @@ export function generateProceduralStage(
   // New weapons unlock ONLY from defeating each Stage Boss; chests supply Upgrade Cores, Nano-Vials, HP & Energy!
   const chestBudget = STAGE_CHEST_BUDGET[stageNumber];
   const chestCount = Math.min(chestBudget.chestCount, allChestAnchors.length);
+  const requiredChestsForBoss = rollRequiredChestsForBoss(rng.next(), chestCount);
   const forgeVaultIndex = rng.int(Math.floor(chestCount / 2), chestCount - 1);
   const supplyOrder = rng.shuffle(Array.from({ length: chestCount }, (_, i) => i));
 
@@ -715,7 +720,6 @@ export function generateProceduralStage(
           questionsRequired: 2,
           loot: {
             upgradeCores: 2,
-            nanoVials: 1,
             ammoPacks: 1,
             shards: 75 + stageNumber * 25,
             energyRestore: 60,
@@ -810,5 +814,6 @@ export function generateProceduralStage(
       triggerX: bossStartX + 80,
       arenaMinX: bossStartX,
     },
+    requiredChestsForBoss,
   };
 }

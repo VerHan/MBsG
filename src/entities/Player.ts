@@ -33,6 +33,7 @@ import {
 } from '../engine/combatRules';
 import {
   BASE_PLAYER_MAX_HP,
+  MAX_NANO_VIALS,
   MAX_WEAPON_LEVEL,
   computeMaxHp,
   createStage1StarterLoadout,
@@ -130,7 +131,7 @@ export class Player {
       shards: 0,
       upgradeCores: 0,
       nanoVials: 2,
-      maxNanoVials: 5,
+      maxNanoVials: MAX_NANO_VIALS,
       meleeWeapon: starter.meleeWeapon,
       rangedWeapon: starter.rangedWeapon,
       armorId: 'recruit_mk1',
@@ -142,6 +143,11 @@ export class Player {
       ...initialState,
     };
 
+    this.state.maxNanoVials = Math.max(MAX_NANO_VIALS, this.state.maxNanoVials ?? MAX_NANO_VIALS);
+    this.state.nanoVials = Math.max(
+      0,
+      Math.min(this.state.maxNanoVials, Math.floor(this.state.nanoVials ?? 0))
+    );
     this.state.upgradeCores = Math.max(0, Math.floor(this.state.upgradeCores ?? 0));
     this.state.meleeWeapon = { level: 1, ...this.state.meleeWeapon };
     if (this.state.rangedWeapon) {

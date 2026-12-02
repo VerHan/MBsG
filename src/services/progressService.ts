@@ -21,6 +21,7 @@ import type {
   GameProgressRecord,
   SavedGearState,
   StageKey,
+  StageStatsRecord,
   StudentAnswerLog,
   StudentProgress,
 } from '../types';
@@ -77,8 +78,9 @@ function _hydrateProgress(
     studiedStages: Array.isArray(raw.studiedStages) ? raw.studiedStages : [],
     stageBestKills: raw.stageBestKills ?? {},
     stageBestShards: raw.stageBestShards ?? {},
+    stageStats: raw.stageStats ? { ...raw.stageStats } : {},
     savedGear: raw.savedGear,
-    recentAnswers: Array.isArray(raw.recentAnswers) ? raw.recentAnswers : [],
+    recentAnswers: Array.isArray(raw.recentAnswers) ? raw.recentAnswers.slice(0, 40) : [],
     gameRecords: raw.gameRecords ? { ...raw.gameRecords } : {},
     createdAt: raw.createdAt ?? raw.updatedAt ?? Date.now(),
     updatedAt: raw.updatedAt ?? Date.now(),
@@ -115,6 +117,7 @@ export function createEmptyProgress(username: string, className = ''): StudentPr
     studiedStages: [],
     stageBestKills: {},
     stageBestShards: {},
+    stageStats: {},
     recentAnswers: [],
     gameRecords: {},
     createdAt: now,
@@ -285,6 +288,10 @@ export function importStudentsToLocal(entries: StudentProgress[]): number {
         ...incoming,
         completedStages: STAGE_SEQUENCE.filter((s) => mergedStages.includes(s)),
         answeredPuzzleIds: mergedPuzzles,
+        stageStats: {
+          ...(existing?.stageStats ?? {}),
+          ...(incoming.stageStats ?? {}),
+        },
         gameRecords: {
           ...(existing?.gameRecords ?? {}),
           ...(incoming.gameRecords ?? {}),
@@ -439,25 +446,59 @@ export async function recordAppVisit(
 
 export async function recordPuzzleAttempts(
   current: StudentProgress,
-  logs: StudentAnswerLog[]
+  logs: StudentAnswerLog[],
+  stageKey?: StageKey | null,
+  killsDelta = 0,
+  runKillsSnapshot = 0
 ): Promise<{ profile: StudentProgress; synced: boolean; error?: string }> {
+  const now = Date.now();
   const answeredSet = new Set(current.answeredPuzzleIds);
   let correctDelta = 0;
+  const safeKillsDelta = Math.max(0, Math.floor(killsDelta));
+  const safeRunKills = Math.max(0, Math.floor(runKillsSnapshot));
 
-  for (const log of logs) {
+  const taggedLogs: StudentAnswerLog[] = logs.map((log) => {
     if (log.correct) {
       correctDelta++;
       answeredSet.add(log.questionId);
     }
+    return stageKey && !log.stageKey ? { ...log, stageKey } : log;
+  });
+
+  const stageStats: Partial<Record<StageKey, StageStatsRecord>> = {
+    ...(current.stageStats ?? {}),
+  };
+  const stageBestKills = { ...(current.stageBestKills ?? {}) };
+
+  if (stageKey) {
+    const prev = stageStats[stageKey];
+    const nextBest = Math.max(
+      prev?.bestKills ?? 0,
+      stageBestKills[stageKey] ?? 0,
+      safeRunKills
+    );
+    stageBestKills[stageKey] = nextBest;
+    stageStats[stageKey] = {
+      stageKey,
+      puzzlesAttempted: (prev?.puzzlesAttempted ?? 0) + taggedLogs.length,
+      puzzlesCorrect: (prev?.puzzlesCorrect ?? 0) + correctDelta,
+      kills: (prev?.kills ?? 0) + safeKillsDelta,
+      bestKills: nextBest,
+      cleared: Boolean(prev?.cleared) || (current.completedStages ?? []).includes(stageKey),
+      lastPlayedAt: now,
+    };
   }
 
   const draft: StudentProgress = {
     ...current,
-    puzzlesAttempted: current.puzzlesAttempted + logs.length,
+    totalKills: current.totalKills + safeKillsDelta,
+    puzzlesAttempted: current.puzzlesAttempted + taggedLogs.length,
     puzzlesCorrect: current.puzzlesCorrect + correctDelta,
     answeredPuzzleIds: Array.from(answeredSet),
-    recentAnswers: [...logs, ...current.recentAnswers].slice(0, 100),
-    updatedAt: Date.now(),
+    stageBestKills,
+    stageStats,
+    recentAnswers: [...taggedLogs, ...current.recentAnswers].slice(0, 40),
+    updatedAt: now,
   };
   const next = _hydrateProgress({
     ...draft,
@@ -474,34 +515,61 @@ export async function recordPuzzleAttempts(
 export async function recordModeClear(
   current: StudentProgress,
   mode: GameMode,
-  killsDelta: number,
+  totalRunKills: number,
   shardsEarned: number,
   stageKey?: StageKey | null,
-  gear?: SavedGearState
+  gear?: SavedGearState,
+  unsyncedKillsDelta?: number
 ): Promise<{ profile: StudentProgress; synced: boolean; error?: string }> {
+  const now = Date.now();
   const clearedSet = new Set(current.modesCleared);
   clearedSet.add(mode);
+
+  const safeRunKills = Math.max(0, Math.floor(totalRunKills));
+  const killsToAdd = Math.max(
+    0,
+    Math.floor(typeof unsyncedKillsDelta === 'number' ? unsyncedKillsDelta : safeRunKills)
+  );
 
   const completedStageSet = new Set<StageKey>(current.completedStages ?? []);
   const stageBestKills = { ...(current.stageBestKills ?? {}) };
   const stageBestShards = { ...(current.stageBestShards ?? {}) };
+  const stageStats: Partial<Record<StageKey, StageStatsRecord>> = {
+    ...(current.stageStats ?? {}),
+  };
 
   if (stageKey) {
     completedStageSet.add(stageKey);
-    stageBestKills[stageKey] = Math.max(stageBestKills[stageKey] ?? 0, killsDelta);
+    const prev = stageStats[stageKey];
+    const nextBest = Math.max(
+      prev?.bestKills ?? 0,
+      stageBestKills[stageKey] ?? 0,
+      safeRunKills
+    );
+    stageBestKills[stageKey] = nextBest;
     stageBestShards[stageKey] = Math.max(stageBestShards[stageKey] ?? 0, shardsEarned);
+    stageStats[stageKey] = {
+      stageKey,
+      puzzlesAttempted: prev?.puzzlesAttempted ?? 0,
+      puzzlesCorrect: prev?.puzzlesCorrect ?? 0,
+      kills: Math.max(nextBest, (prev?.kills ?? 0) + killsToAdd),
+      bestKills: nextBest,
+      cleared: true,
+      lastPlayedAt: now,
+    };
   }
 
   const draft: StudentProgress = {
     ...current,
-    totalKills: current.totalKills + killsDelta,
+    totalKills: current.totalKills + killsToAdd,
     totalShards: Math.max(current.totalShards, shardsEarned),
     modesCleared: Array.from(clearedSet),
     completedStages: STAGE_SEQUENCE.filter((s) => completedStageSet.has(s)),
     stageBestKills,
     stageBestShards,
+    stageStats,
     savedGear: gear ?? current.savedGear,
-    updatedAt: Date.now(),
+    updatedAt: now,
   };
   const next = _hydrateProgress({
     ...draft,
@@ -545,7 +613,7 @@ export async function getAllStudents(): Promise<{
       const q = query(
         collection(db, FIREBASE_COLLECTIONS.STUDENTS),
         orderBy('updatedAt', 'desc'),
-        limit(200)
+        limit(300)
       );
       const snap = await getDocs(q);
       for (const d of snap.docs) {

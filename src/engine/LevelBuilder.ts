@@ -146,6 +146,7 @@ export interface BuiltLevel {
   spawnPortals: SpawnPortal[];
   pylonPos?: { x: number; y: number };
   bossSpawn?: BossSpawnConfig;
+  requiredChestsForBoss?: number;
   stageSeed?: number;
   layoutPatternName?: string;
   respawnInterval?: number;

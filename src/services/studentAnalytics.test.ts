@@ -7,6 +7,7 @@ import {
   computeStudentScore,
   filterStudentsForAdmin,
   getStageProgressLabel,
+  getStudentStageBreakdown,
   getUniqueClasses,
   parseStudentsImportJson,
   studentsToCsv,
@@ -24,6 +25,26 @@ const SAMPLE_STUDENTS: StudentProgress[] = [
     answeredPuzzleIds: ['s1_1', 's1_2'],
     modesCleared: ['traverse'],
     completedStages: ['stage_1'],
+    stageStats: {
+      stage_1: {
+        stageKey: 'stage_1',
+        puzzlesAttempted: 12,
+        puzzlesCorrect: 11,
+        kills: 18,
+        bestKills: 18,
+        cleared: true,
+        lastPlayedAt: 1730000000000,
+      },
+      stage_2: {
+        stageKey: 'stage_2',
+        puzzlesAttempted: 8,
+        puzzlesCorrect: 7,
+        kills: 6,
+        bestKills: 6,
+        cleared: false,
+        lastPlayedAt: 1730000000000,
+      },
+    },
     recentAnswers: [],
     updatedAt: 1730000000000,
   },
@@ -68,6 +89,21 @@ test('computeStudentScore, computeAccuracy, and getStageProgressLabel compute ac
   assert.equal(getStageProgressLabel(SAMPLE_STUDENTS[1]), 'Tuntas 3/3 Stage');
 });
 
+test('getStudentStageBreakdown computes per-stage chest percentage grade, kills, and predicate', () => {
+  const [s1, s2, s3] = getStudentStageBreakdown(SAMPLE_STUDENTS[0]);
+  assert.equal(s1.gradePercent, 92); // 11/12 = 91.67% -> 92%
+  assert.equal(s1.kills, 18);
+  assert.equal(s1.cleared, true);
+  assert.equal(s1.predicate, 'Sangat Baik');
+
+  assert.equal(s2.gradePercent, 88); // 7/8 = 87.5% -> 88%
+  assert.equal(s2.kills, 6);
+  assert.equal(s2.cleared, false);
+
+  assert.equal(s3.gradePercent, null);
+  assert.equal(s3.predicate, 'Belum Mulai');
+});
+
 test('admin class filter, search query, and per-class summaries work accurately', () => {
   assert.deepEqual(getUniqueClasses(SAMPLE_STUDENTS), ['VIII A', 'VIII B']);
 
@@ -93,12 +129,13 @@ test('admin class filter, search query, and per-class summaries work accurately'
   assert.equal(summaries[1].totalStagesCleared, 3);
 });
 
-test('studentsToCsv and parseStudentsImportJson safely serialize and import records', () => {
+test('studentsToCsv and parseStudentsImportJson safely serialize per-stage grades, kills, and import records', () => {
   const csv = studentsToCsv(SAMPLE_STUDENTS);
   const lines = csv.split('\n');
   assert.equal(lines.length, 4);
-  assert.match(lines[0], /Nama Lengkap,Kelas/);
+  assert.match(lines[0], /Total Kill,Nilai Stage 1 \(%\)/);
   assert.match(lines[1], /Budi Santoso,VIII A/);
+  assert.match(lines[1], /92%,11\/12,18,88%,7\/8,6/);
 
   const imported = parseStudentsImportJson(JSON.stringify({ students: SAMPLE_STUDENTS }));
   assert.equal(imported.length, 3);

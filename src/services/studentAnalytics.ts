@@ -4,7 +4,7 @@
 // scoring, class grouping, filtering, CSV export & JSON merge.
 // ============================================================
 
-import type { GameProgressRecord, StageKey, StudentProgress } from '../types';
+import type { GameProgressRecord, StageKey, StageStatsRecord, StudentProgress } from '../types';
 
 export interface AdminStudentFilter {
   classFilter: string;
@@ -20,11 +20,43 @@ export interface ClassSummaryRow {
   totalStagesCleared: number;
 }
 
-const STAGE_TOPIC_SHORT: Record<StageKey, string> = {
-  stage_1: 'Stage 1 · Berpikir Komputasional',
-  stage_2: 'Stage 2 · Gerbang Logika',
-  stage_3: 'Stage 3 · Sistem Biner',
+export interface StageGradeBreakdown {
+  stageKey: StageKey;
+  stageShort: string;
+  stageTitle: string;
+  topicLabel: string;
+  puzzlesCorrect: number;
+  puzzlesAttempted: number;
+  /** Percentage grade 0..100 for chest answers on this stage, or null if not attempted yet */
+  gradePercent: number | null;
+  kills: number;
+  bestKills: number;
+  cleared: boolean;
+  predicate: string;
+}
+
+const STAGE_META: Record<
+  StageKey,
+  { short: string; title: string; topic: string }
+> = {
+  stage_1: {
+    short: 'S1',
+    title: 'Stage 1',
+    topic: 'Berpikir Komputasional Bag. 1',
+  },
+  stage_2: {
+    short: 'S2',
+    title: 'Stage 2',
+    topic: 'Berpikir Komputasional Bag. 2',
+  },
+  stage_3: {
+    short: 'S3',
+    title: 'Stage 3',
+    topic: 'Gerbang Logika & Boolean Bag. 1',
+  },
 };
+
+const STAGE_KEYS_ORDER: readonly StageKey[] = ['stage_1', 'stage_2', 'stage_3'];
 
 export function computeStudentScore(student: StudentProgress): number {
   const puzzlePoints = (student.puzzlesCorrect ?? 0) * 100;
@@ -38,19 +70,105 @@ export function computeAccuracy(student: StudentProgress): number {
   return Math.round((student.puzzlesCorrect / student.puzzlesAttempted) * 100);
 }
 
+export function getGradePredicate(percent: number | null): string {
+  if (percent === null) return 'Belum Mulai';
+  if (percent >= 85) return 'Sangat Baik';
+  if (percent >= 70) return 'Baik';
+  if (percent >= 55) return 'Cukup';
+  return 'Perlu Bimbingan';
+}
+
+function inferStageFromQuestionId(questionId: string): StageKey | null {
+  const lower = questionId.toLowerCase();
+  if (lower.startsWith('s1_')) return 'stage_1';
+  if (lower.startsWith('s2_')) return 'stage_2';
+  if (lower.startsWith('s3_')) return 'stage_3';
+  return null;
+}
+
+/**
+ * Computes per-stage chest percentage grade (0–100%), chest counts, and kills
+ * for Stage 1, Stage 2, and Stage 3. Falls back cleanly for legacy student records
+ * that were saved before `stageStats` existed.
+ */
+export function getStudentStageBreakdown(student: StudentProgress): StageGradeBreakdown[] {
+  const completedSet = new Set<StageKey>(student.completedStages ?? []);
+  const storedStats = student.stageStats ?? {};
+  const hasAnyStoredStats = Object.keys(storedStats).length > 0;
+
+  // Fallback aggregation from recentAnswers for legacy records without stageStats
+  const legacyByStage: Record<StageKey, { attempted: number; correct: number }> = {
+    stage_1: { attempted: 0, correct: 0 },
+    stage_2: { attempted: 0, correct: 0 },
+    stage_3: { attempted: 0, correct: 0 },
+  };
+  if (!hasAnyStoredStats && Array.isArray(student.recentAnswers) && student.recentAnswers.length > 0) {
+    for (const log of student.recentAnswers) {
+      const sk = log.stageKey ?? inferStageFromQuestionId(log.questionId);
+      if (sk) {
+        legacyByStage[sk].attempted += 1;
+        if (log.correct) legacyByStage[sk].correct += 1;
+      }
+    }
+  }
+
+  return STAGE_KEYS_ORDER.map((stageKey) => {
+    const meta = STAGE_META[stageKey];
+    const rec: StageStatsRecord | undefined = storedStats[stageKey];
+    const cleared = Boolean(rec?.cleared) || completedSet.has(stageKey);
+    const bestKills = Math.max(rec?.bestKills ?? 0, student.stageBestKills?.[stageKey] ?? 0);
+    const kills = Math.max(rec?.kills ?? 0, bestKills);
+
+    let puzzlesAttempted = rec?.puzzlesAttempted ?? 0;
+    let puzzlesCorrect = rec?.puzzlesCorrect ?? 0;
+
+    if (!rec && legacyByStage[stageKey].attempted > 0) {
+      puzzlesAttempted = legacyByStage[stageKey].attempted;
+      puzzlesCorrect = legacyByStage[stageKey].correct;
+    } else if (
+      !hasAnyStoredStats &&
+      stageKey === 'stage_1' &&
+      puzzlesAttempted === 0 &&
+      (student.puzzlesAttempted ?? 0) > 0 &&
+      completedSet.size <= 1
+    ) {
+      // Legacy student who only played Stage 1 before stageStats existed
+      puzzlesAttempted = student.puzzlesAttempted;
+      puzzlesCorrect = student.puzzlesCorrect;
+    }
+
+    const gradePercent =
+      puzzlesAttempted > 0 ? Math.round((puzzlesCorrect / puzzlesAttempted) * 100) : null;
+
+    return {
+      stageKey,
+      stageShort: meta.short,
+      stageTitle: meta.title,
+      topicLabel: meta.topic,
+      puzzlesCorrect,
+      puzzlesAttempted,
+      gradePercent,
+      kills,
+      bestKills,
+      cleared,
+      predicate: getGradePredicate(gradePercent),
+    };
+  });
+}
+
 export function getStageProgressLabel(student: StudentProgress): string {
   const completed = student.completedStages ?? [];
   if (completed.length >= 3) {
     return 'Tuntas 3/3 Stage';
   }
   if (completed.length === 2) {
-    return 'Stage 2/3 · Lanjut Stage 3 (Biner)';
+    return 'Stage 2/3 · Lanjut Stage 3 (Logika)';
   }
   if (completed.length === 1) {
-    return 'Stage 1/3 · Lanjut Stage 2 (Logika)';
+    return 'Stage 1/3 · Lanjut Stage 2 (Komputasi 2)';
   }
   if ((student.puzzlesAttempted ?? 0) > 0 || (student.totalKills ?? 0) > 0) {
-    return STAGE_TOPIC_SHORT.stage_1;
+    return `${STAGE_META.stage_1.title} · ${STAGE_META.stage_1.topic}`;
   }
   return 'Belum Mulai Bermain';
 }
@@ -179,9 +297,19 @@ export function studentsToCsv(students: readonly StudentProgress[]): string {
     'Kelas',
     'Game / Mapel',
     'Progres Stage',
-    'Soal Benar',
+    'Total Kill',
+    'Nilai Stage 1 (%)',
+    'Chest S1 (Benar/Total)',
+    'Kill S1',
+    'Nilai Stage 2 (%)',
+    'Chest S2 (Benar/Total)',
+    'Kill S2',
+    'Nilai Stage 3 (%)',
+    'Chest S3 (Benar/Total)',
+    'Kill S3',
+    'Soal Benar Total',
     'Total Soal',
-    'Akurasi (%)',
+    'Nilai Total (%)',
     'Skor Total',
     'Terakhir Aktif',
   ];
@@ -192,12 +320,23 @@ export function studentsToCsv(students: readonly StudentProgress[]): string {
       games.length > 0
         ? games.map((g) => `${g.appTitle} (${g.subject})`).join('; ')
         : 'Riftbound: Slayer Corps (Informatika)';
+    const [s1, s2, s3] = getStudentStageBreakdown(s);
 
     return [
       s.username,
       getDisplayClassName(s.className),
       gameSummary,
       getStageProgressLabel(s),
+      s.totalKills,
+      s1.gradePercent !== null ? `${s1.gradePercent}%` : '-',
+      `${s1.puzzlesCorrect}/${s1.puzzlesAttempted}`,
+      s1.kills,
+      s2.gradePercent !== null ? `${s2.gradePercent}%` : '-',
+      `${s2.puzzlesCorrect}/${s2.puzzlesAttempted}`,
+      s2.kills,
+      s3.gradePercent !== null ? `${s3.gradePercent}%` : '-',
+      `${s3.puzzlesCorrect}/${s3.puzzlesAttempted}`,
+      s3.kills,
       s.puzzlesCorrect,
       s.puzzlesAttempted,
       computeAccuracy(s),

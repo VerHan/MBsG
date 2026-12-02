@@ -2,17 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BASE_PLAYER_MAX_HP,
+  CHEST_VIAL_DROP_CHANCE,
+  MAX_NANO_VIALS,
+  MAX_RANDOM_BOSS_CHESTS,
   MAX_WEAPON_LEVEL,
-  MIN_CHESTS_FOR_BOSS_WEAKEN,
+  MIN_RANDOM_BOSS_CHESTS,
   MONSTER_HEALTH_ORB_HEAL,
   STAGE_CHEST_BUDGET,
   STAGE_ENEMY_BUDGET,
   canEnemyRespawnNow,
+  canSpawnBossNow,
   computeBossChestModifier,
   computeMaxHp,
   computeStageEntryVitals,
   createStage1StarterLoadout,
+  rollChestVialDrop,
   rollRegularMonsterDrop,
+  rollRequiredChestsForBoss,
   selectStagePuzzlePool,
 } from './progressionRules';
 import { Player } from '../entities/Player';
@@ -79,35 +85,69 @@ test('Stage-to-stage vitals carry over HP & Energy when keepGear is true and res
   assert.deepEqual(fresh, { hp: 150, energy: 100 });
 });
 
-test('Anti-skip Boss modifier scales per stage (min 5 -> 6 -> 7 chests) and rewards mastery', () => {
-  const zero = computeBossChestModifier(0, 1);
-  assert.equal(zero.penaltyActive, true);
-  assert.equal(zero.chestsRemaining, MIN_CHESTS_FOR_BOSS_WEAKEN);
-  assert.equal(zero.bossDamageTakenMult, 0.45);
-  assert.equal(zero.bossAttackDamageMult, 1.6);
+test('Nano-Vial capacity is 10 and every chest rolls a 50% chance for +1 Nano-Vial', () => {
+  assert.equal(MAX_NANO_VIALS, 10);
+  assert.equal(CHEST_VIAL_DROP_CHANCE, 0.5);
 
-  const three = computeBossChestModifier(3, 1);
-  assert.equal(three.penaltyActive, true);
-  assert.equal(three.chestsRemaining, 2);
-  assert.ok(three.bossDamageTakenMult > zero.bossDamageTakenMult);
-  assert.ok(three.bossAttackDamageMult < zero.bossAttackDamageMult);
+  const player = new Player();
+  assert.equal(player.state.maxNanoVials, 10);
 
-  const five = computeBossChestModifier(5, 1);
-  assert.equal(five.penaltyActive, false);
-  assert.equal(five.bossDamageTakenMult, 1.0);
-  assert.equal(five.bossAttackDamageMult, 1.0);
+  // Restoring an old save with maxNanoVials = 5 upgrades capacity to 10
+  const restored = new Player({
+    maxNanoVials: 5,
+    nanoVials: 4,
+  });
+  assert.equal(restored.state.maxNanoVials, 10);
+  assert.equal(restored.state.nanoVials, 4);
 
-  const mastery = computeBossChestModifier(8, 1);
+  // 50% chest drop chance verification
+  assert.equal(rollChestVialDrop(0), 1);
+  assert.equal(rollChestVialDrop(0.499), 1);
+  assert.equal(rollChestVialDrop(0.5), 0);
+  assert.equal(rollChestVialDrop(0.99), 0);
+
+  let drops = 0;
+  for (let i = 0; i < 100; i++) {
+    drops += rollChestVialDrop(i / 100);
+  }
+  assert.equal(drops, 50);
+});
+
+test('Boss requires random 10–15 chests opened before spawning and tracks locked/unlocked status', () => {
+  assert.equal(MIN_RANDOM_BOSS_CHESTS, 10);
+  assert.equal(MAX_RANDOM_BOSS_CHESTS, 15);
+
+  const rolledSet = new Set<number>();
+  for (let i = 0; i < 60; i++) {
+    const req = rollRequiredChestsForBoss(i / 60, 16);
+    assert.ok(req >= 10 && req <= 15, `Rolled requirement ${req} must be in 10..15`);
+    rolledSet.add(req);
+  }
+  assert.deepEqual([...rolledSet].sort((a, b) => a - b), [10, 11, 12, 13, 14, 15]);
+
+  // Hard Boss spawn lock until chestsOpened >= requiredChests
+  assert.equal(canSpawnBossNow(0, 12), false);
+  assert.equal(canSpawnBossNow(11, 12), false);
+  assert.equal(canSpawnBossNow(12, 12), true);
+  assert.equal(canSpawnBossNow(15, 12), true);
+
+  // Modifier respects per-run customRequiredChests
+  const locked = computeBossChestModifier(4, 1, 13);
+  assert.equal(locked.penaltyActive, true);
+  assert.equal(locked.requiredChests, 13);
+  assert.equal(locked.chestsRemaining, 9);
+  assert.equal(locked.statusLabel, 'BOSS TERKUNCI');
+
+  const unlocked = computeBossChestModifier(13, 1, 13);
+  assert.equal(unlocked.penaltyActive, false);
+  assert.equal(unlocked.chestsRemaining, 0);
+  assert.equal(unlocked.statusLabel, 'BOSS TERBUKA');
+
+  const mastery = computeBossChestModifier(16, 1, 13);
   assert.equal(mastery.penaltyActive, false);
   assert.equal(mastery.masteryActive, true);
   assert.ok(mastery.bossDamageTakenMult > 1.0);
   assert.ok(mastery.bossAttackDamageMult < 1.0);
-
-  // Stage 2 requires 6 chests; Stage 3 requires 7 chests
-  assert.equal(computeBossChestModifier(5, 2).penaltyActive, true);
-  assert.equal(computeBossChestModifier(6, 2).penaltyActive, false);
-  assert.equal(computeBossChestModifier(6, 3).penaltyActive, true);
-  assert.equal(computeBossChestModifier(7, 3).penaltyActive, false);
 });
 
 test('Regular monsters drop small HP orbs (+6 HP) or energy/ammo and NEVER drop Nano-Vials', () => {
@@ -139,17 +179,17 @@ test('Upgrade Cores from chests upgrade weapons free of Shards up to MAX_WEAPON_
   assert.equal(overMax.ok, false);
 });
 
-test('Chest counts stay within 10–17 scaling with stage difficulty (12 -> 15 -> 17) while Bosses drop weapons', () => {
+test('Chest counts scale 16 -> 17 -> 18 so random 10–15 Boss targets are always reachable while Bosses drop weapons', () => {
   assert.ok(STAGE_ENEMY_BUDGET[1].initialEnemyCount < STAGE_ENEMY_BUDGET[2].initialEnemyCount);
   assert.ok(STAGE_ENEMY_BUDGET[2].initialEnemyCount < STAGE_ENEMY_BUDGET[3].initialEnemyCount);
 
-  assert.equal(STAGE_CHEST_BUDGET[1].chestCount, 12);
-  assert.equal(STAGE_CHEST_BUDGET[2].chestCount, 15);
-  assert.equal(STAGE_CHEST_BUDGET[3].chestCount, 17);
+  assert.equal(STAGE_CHEST_BUDGET[1].chestCount, 16);
+  assert.equal(STAGE_CHEST_BUDGET[2].chestCount, 17);
+  assert.equal(STAGE_CHEST_BUDGET[3].chestCount, 18);
 
   for (const stage of [1, 2, 3] as const) {
     const budget = STAGE_CHEST_BUDGET[stage];
-    assert.ok(budget.chestCount >= 10 && budget.chestCount <= 17, `Stage ${stage} chestCount must be in 10..17`);
+    assert.ok(budget.chestCount >= 16 && budget.chestCount <= 18, `Stage ${stage} chestCount must be in 16..18`);
     const chunkSum = budget.perChunkCounts.reduce((a, b) => a + b, 0);
     assert.equal(chunkSum, budget.chestCount, `Stage ${stage} perChunkCounts must sum to chestCount`);
   }
@@ -163,12 +203,19 @@ test('Chest counts stay within 10–17 scaling with stage difficulty (12 -> 15 -
   assert.equal(s3.enemies.length, STAGE_ENEMY_BUDGET[3].initialEnemyCount);
 
   for (const [lvl, expectedChests] of [
-    [s1, 12],
-    [s2, 15],
-    [s3, 17],
+    [s1, 16],
+    [s2, 17],
+    [s3, 18],
   ] as const) {
     const chests = lvl.interactables.filter((i) => i.data.kind === 'chest');
     assert.equal(chests.length, expectedChests);
+    assert.ok(
+      typeof lvl.requiredChestsForBoss === 'number' &&
+        lvl.requiredChestsForBoss >= 10 &&
+        lvl.requiredChestsForBoss <= 15 &&
+        lvl.requiredChestsForBoss <= chests.length,
+      `requiredChestsForBoss (${lvl.requiredChestsForBoss}) must be in 10..15 and <= ${chests.length}`
+    );
     for (const c of chests) {
       if (c.data.kind === 'chest') {
         assert.equal(c.data.chest.loot.weaponId, undefined, 'Regular chests must not drop weapons');

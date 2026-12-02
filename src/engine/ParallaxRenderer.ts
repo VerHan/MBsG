@@ -36,13 +36,15 @@ export class ParallaxRenderer {
   private _layers: ParallaxLayer[] = [];
   private _theme: ParallaxTheme = 'ruins';
   private _motes: AmbientMote[] = [];
+  private _hazeGrad: CanvasGradient | null = null;
+  private _hazeGradTheme: ParallaxTheme | null = null;
 
   constructor() {
     this._initMotes();
   }
 
   private _initMotes() {
-    this._motes = Array.from({ length: 28 }, (_, i) => ({
+    this._motes = Array.from({ length: 14 }, (_, i) => ({
       x: (i * 47 + 19) % GAME_WIDTH,
       y: (i * 31 + 11) % GAME_HEIGHT,
       speedX: (i % 3 === 0 ? -1 : 1) * (4 + (i % 5) * 2.2),
@@ -54,6 +56,8 @@ export class ParallaxRenderer {
 
   setTheme(theme: ParallaxTheme) {
     this._theme = theme;
+    this._hazeGrad = null;
+    this._hazeGradTheme = null;
     this._layers = [];
 
     const layerConfigs = [
@@ -136,11 +140,15 @@ export class ParallaxRenderer {
         ctx.fillRect(Math.round(bx), by, 2, 2);
       }
 
-      // Surface Mana fog drifting near ground
-      const fogGrad = ctx.createLinearGradient(0, GAME_HEIGHT - 46, 0, GAME_HEIGHT);
-      fogGrad.addColorStop(0, 'rgba(74, 222, 128, 0)');
-      fogGrad.addColorStop(1, 'rgba(34, 197, 94, 0.10)');
-      ctx.fillStyle = fogGrad;
+      // Surface Mana fog drifting near ground (cached gradient — zero per-frame allocation)
+      if (!this._hazeGrad || this._hazeGradTheme !== 'ruins') {
+        const fogGrad = ctx.createLinearGradient(0, GAME_HEIGHT - 46, 0, GAME_HEIGHT);
+        fogGrad.addColorStop(0, 'rgba(74, 222, 128, 0)');
+        fogGrad.addColorStop(1, 'rgba(34, 197, 94, 0.10)');
+        this._hazeGrad = fogGrad;
+        this._hazeGradTheme = 'ruins';
+      }
+      ctx.fillStyle = this._hazeGrad;
       ctx.fillRect(0, GAME_HEIGHT - 46, GAME_WIDTH, 46);
     } else if (this._theme === 'foundry') {
       // Stage 2 Subterranean Tunnel: foreground dark cavern ceiling rim + pulsing blue/amber seepage
@@ -153,12 +161,15 @@ export class ParallaxRenderer {
         ctx.fillRect(offset + 3, 14 + Math.floor(toothH * 0.55), 7, Math.ceil(toothH * 0.45));
       }
 
-      // Warm subterranean extractor haze near tunnel floor
-      const glow = 0.11 + 0.05 * Math.sin(animTime * 2.7);
-      const grad = ctx.createLinearGradient(0, GAME_HEIGHT - 50, 0, GAME_HEIGHT);
-      grad.addColorStop(0, 'rgba(14, 165, 233, 0)');
-      grad.addColorStop(1, `rgba(14, 165, 233, ${glow})`);
-      ctx.fillStyle = grad;
+      // Warm subterranean extractor haze near tunnel floor (cached gradient)
+      if (!this._hazeGrad || this._hazeGradTheme !== 'foundry') {
+        const grad = ctx.createLinearGradient(0, GAME_HEIGHT - 50, 0, GAME_HEIGHT);
+        grad.addColorStop(0, 'rgba(14, 165, 233, 0)');
+        grad.addColorStop(1, 'rgba(14, 165, 233, 0.14)');
+        this._hazeGrad = grad;
+        this._hazeGradTheme = 'foundry';
+      }
+      ctx.fillStyle = this._hazeGrad;
       ctx.fillRect(0, GAME_HEIGHT - 50, GAME_WIDTH, 50);
     } else {
       // Stage 3 Deep Abyssal Cavern: heavy obsidian roof overhang + pulsing Abyssal crystal veins

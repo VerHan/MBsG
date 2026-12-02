@@ -16,6 +16,7 @@ import {
   FileSpreadsheet,
   RefreshCw,
   Search,
+  Swords,
   Trash2,
   Upload,
   Users,
@@ -38,6 +39,7 @@ import {
   getDisplayClassName,
   getStageProgressLabel,
   getStudentGameList,
+  getStudentStageBreakdown,
   getUniqueClasses,
   parseStudentsImportJson,
   studentsToCsv,
@@ -74,6 +76,15 @@ function formatLastActive(ts: number): string {
   }
 }
 
+const PAGE_SIZE = 25;
+
+function gradeToneClass(percent: number | null): string {
+  if (percent === null) return 'border-slate-200 bg-slate-50 text-slate-400';
+  if (percent >= 80) return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  if (percent >= 60) return 'border-amber-200 bg-amber-50 text-amber-800';
+  return 'border-rose-200 bg-rose-50 text-rose-700';
+}
+
 export function AdminDashboardModal({
   activeStudent,
   onClose,
@@ -84,6 +95,7 @@ export function AdminDashboardModal({
   const [loading, setLoading] = useState(true);
   const [classFilter, setClassFilter] = useState('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedStudentKey, setSelectedStudentKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -119,6 +131,10 @@ export function AdminDashboardModal({
     refreshData();
   }, [activeStudent]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [classFilter, searchQuery]);
+
   const classes = useMemo(() => getUniqueClasses(students), [students]);
   const classSummaries = useMemo(() => computeClassSummaries(students), [students]);
 
@@ -131,6 +147,13 @@ export function AdminDashboardModal({
     [students, classFilter, searchQuery]
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedStudents = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredStudents.slice(start, start + PAGE_SIZE);
+  }, [filteredStudents, safePage]);
+
   const selectedStudent = useMemo(
     () => filteredStudents.find((s) => s.usernameKey === selectedStudentKey) ?? null,
     [filteredStudents, selectedStudentKey]
@@ -138,18 +161,13 @@ export function AdminDashboardModal({
 
   // Aggregate metrics for currently filtered view
   const totalCount = filteredStudents.length;
-  const avgScore =
-    totalCount > 0
-      ? Math.round(
-          filteredStudents.reduce((acc, s) => acc + computeStudentScore(s), 0) / totalCount
-        )
-      : 0;
   const avgAccuracy =
     totalCount > 0
       ? Math.round(
           filteredStudents.reduce((acc, s) => acc + computeAccuracy(s), 0) / totalCount
         )
       : 0;
+  const totalKillsAll = filteredStudents.reduce((acc, s) => acc + (s.totalKills ?? 0), 0);
   const totalStagesCleared = filteredStudents.reduce(
     (acc, s) => acc + (s.completedStages?.length ?? 0),
     0
@@ -564,15 +582,15 @@ export function AdminDashboardModal({
               </dd>
             </div>
             <div className="pb-3 pl-4 sm:border-r sm:border-slate-200 sm:px-5 sm:pb-0">
-              <dt className="text-xs font-medium text-slate-500">Rata-Rata Skor</dt>
-              <dd className="mt-1 font-mono text-2xl font-extrabold text-sky-700 tabular-nums">
-                {avgScore}
+              <dt className="text-xs font-medium text-slate-500">Rata-Rata Nilai Chest</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
+                {avgAccuracy}%
               </dd>
             </div>
             <div className="border-r border-t border-slate-200 pt-3 pr-4 sm:border-t-0 sm:px-5 sm:pt-0">
-              <dt className="text-xs font-medium text-slate-500">Rata-Rata Akurasi</dt>
-              <dd className="mt-1 font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
-                {avgAccuracy}%
+              <dt className="text-xs font-medium text-slate-500">Total Kill Monster</dt>
+              <dd className="mt-1 font-mono text-2xl font-extrabold text-rose-700 tabular-nums">
+                {totalKillsAll}
               </dd>
             </div>
             <div className="border-t border-slate-200 pt-3 pl-4 sm:border-t-0 sm:pl-5 sm:pt-0">
@@ -675,9 +693,34 @@ export function AdminDashboardModal({
 
           {/* Main Student Accounts Table */}
           <div>
-            <h3 className="mb-2 text-xs font-bold text-slate-700">
-              Daftar Akun &amp; Progres Peserta
-            </h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-slate-700">
+                Daftar Progres Peserta, Kill &amp; Nilai Chest per Stage (%)
+              </h3>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2 text-[11px] text-slate-600 tabular-nums">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold hover:border-sky-600 disabled:opacity-40"
+                  >
+                    ‹ Prev
+                  </button>
+                  <span>
+                    Hal. {safePage}/{totalPages} ({filteredStudents.length} siswa)
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded border border-slate-300 bg-white px-2 py-0.5 font-semibold hover:border-sky-600 disabled:opacity-40"
+                  >
+                    Next ›
+                  </button>
+                </div>
+              )}
+            </div>
             {loading ? (
               <div className="rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
                 Memuat data peserta...
@@ -689,7 +732,7 @@ export function AdminDashboardModal({
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   Minta siswa masuk menggunakan nama lengkap dan kelas di halaman depan MBsG agar
-                  progres dan skornya otomatis muncul di sini.
+                  progres, kill, dan nilai chest per stage otomatis muncul di sini.
                 </p>
               </div>
             ) : (
@@ -697,22 +740,19 @@ export function AdminDashboardModal({
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="px-4 py-2.5 font-semibold">Nama Lengkap</th>
-                      <th className="px-4 py-2.5 font-semibold">Kelas</th>
-                      <th className="px-4 py-2.5 font-semibold">Game &amp; Mapel</th>
-                      <th className="px-4 py-2.5 font-semibold">Progres Materi</th>
-                      <th className="px-4 py-2.5 font-semibold">Soal / Akurasi</th>
-                      <th className="px-4 py-2.5 font-semibold">Skor</th>
-                      <th className="px-4 py-2.5 font-semibold">Aktif Terakhir</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">Aksi</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Nama &amp; Kelas</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Progres Stage</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Kill</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Nilai Chest per Stage (%)</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Nilai Total</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Aktif</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 tabular-nums">
-                    {filteredStudents.map((s) => {
-                      const score = computeStudentScore(s);
+                    {paginatedStudents.map((s) => {
                       const acc = computeAccuracy(s);
-                      const games = getStudentGameList(s);
-                      const primaryGame = games[0];
+                      const breakdown = getStudentStageBreakdown(s);
                       const isSelected = selectedStudentKey === s.usernameKey;
 
                       return (
@@ -722,43 +762,69 @@ export function AdminDashboardModal({
                             isSelected ? 'bg-sky-50/80' : 'hover:bg-slate-50'
                           }`}
                         >
-                          <td className="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">
-                            {s.username}
+                          <td className="px-3.5 py-3 whitespace-nowrap">
+                            <div className="font-bold text-slate-900">{s.username}</div>
+                            <div className="text-[11px] font-medium text-slate-500">
+                              {getDisplayClassName(s.className)}
+                            </div>
                           </td>
-                          <td className="px-4 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            {getDisplayClassName(s.className)}
+                          <td className="px-3.5 py-3 text-slate-700">
+                            <div className="font-semibold text-slate-900">
+                              {s.completedStages.length}/3 Stage Tuntas
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {getStageProgressLabel(s)}
+                            </div>
                           </td>
-                          <td className="px-4 py-3 text-slate-700">
-                            {primaryGame ? (
-                              <div>
-                                <div className="font-semibold text-slate-900">
-                                  {primaryGame.appTitle}
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  {primaryGame.subject}
-                                  {games.length > 1 ? ` · +${games.length - 1} app lain` : ''}
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-slate-400">Belum memilih game</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-slate-700">
-                            {getStageProgressLabel(s)}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="font-mono font-semibold text-slate-900">
-                              {s.puzzlesCorrect}/{s.puzzlesAttempted}
+                          <td className="px-3.5 py-3 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 font-mono font-bold text-rose-700">
+                              <Swords className="h-3.5 w-3.5 shrink-0" />
+                              {s.totalKills}
                             </span>
-                            <span className="ml-1.5 font-semibold text-emerald-700">({acc}%)</span>
                           </td>
-                          <td className="px-4 py-3 font-mono font-bold text-sky-700 whitespace-nowrap">
-                            {score}
+                          <td className="px-3.5 py-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {breakdown.map((st) => (
+                                <span
+                                  key={st.stageKey}
+                                  title={`${st.stageTitle} (${st.topicLabel}) · ${st.puzzlesCorrect}/${st.puzzlesAttempted} benar · ${st.kills} kill`}
+                                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${gradeToneClass(
+                                    st.gradePercent
+                                  )}`}
+                                >
+                                  <span>{st.stageShort}:</span>
+                                  <span>
+                                    {st.gradePercent !== null ? `${st.gradePercent}%` : '—'}
+                                  </span>
+                                  {st.cleared && (
+                                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" />
+                                  )}
+                                </span>
+                              ))}
+                            </div>
                           </td>
-                          <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                          <td className="px-3.5 py-3 whitespace-nowrap">
+                            <div
+                              className={`font-mono text-sm font-extrabold ${
+                                s.puzzlesAttempted === 0
+                                  ? 'text-slate-400'
+                                  : acc >= 80
+                                    ? 'text-emerald-700'
+                                    : acc >= 60
+                                      ? 'text-amber-700'
+                                      : 'text-rose-700'
+                              }`}
+                            >
+                              {s.puzzlesAttempted > 0 ? `${acc}%` : '—'}
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-500">
+                              {s.puzzlesCorrect}/{s.puzzlesAttempted} chest
+                            </div>
+                          </td>
+                          <td className="px-3.5 py-3 text-slate-500 whitespace-nowrap">
                             {formatLastActive(s.updatedAt)}
                           </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <td className="px-3.5 py-3 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-2">
                               <button
                                 type="button"
@@ -767,7 +833,7 @@ export function AdminDashboardModal({
                                 }
                                 className="font-semibold text-sky-700 hover:underline"
                               >
-                                {isSelected ? 'Tutup' : 'Detail'}
+                                {isSelected ? 'Tutup' : 'Rapor'}
                               </button>
                               <button
                                 type="button"
@@ -794,13 +860,18 @@ export function AdminDashboardModal({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200/70 pb-3">
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">
-                    Detail Progres: {selectedStudent.username} ({getDisplayClassName(selectedStudent.className)})
+                    Rapor Penilaian: {selectedStudent.username} ({getDisplayClassName(selectedStudent.className)})
                   </h4>
                   <p className="text-xs text-slate-600">
-                    Total Skor: <strong className="font-mono text-sky-700">{computeStudentScore(selectedStudent)}</strong> · Stage Selesai:{' '}
-                    <strong>{selectedStudent.completedStages.length}/3</strong> · Kills:{' '}
-                    <strong>{selectedStudent.totalKills}</strong> · Shards:{' '}
-                    <strong>{selectedStudent.totalShards}</strong>
+                    Nilai Total Chest:{' '}
+                    <strong className="font-mono text-emerald-700">
+                      {selectedStudent.puzzlesAttempted > 0
+                        ? `${computeAccuracy(selectedStudent)}% (${selectedStudent.puzzlesCorrect}/${selectedStudent.puzzlesAttempted})`
+                        : 'Belum ada jawaban'}
+                    </strong>{' '}
+                    · Stage Tuntas: <strong>{selectedStudent.completedStages.length}/3</strong> ·
+                    Total Kill: <strong className="text-rose-700">{selectedStudent.totalKills}</strong> ·
+                    Skor: <strong className="font-mono text-sky-700">{computeStudentScore(selectedStudent)}</strong>
                   </p>
                 </div>
                 <button
@@ -808,8 +879,71 @@ export function AdminDashboardModal({
                   onClick={() => setSelectedStudentKey(null)}
                   className="text-xs font-semibold text-slate-500 hover:text-slate-900"
                 >
-                  Tutup Detail
+                  Tutup Rapor
                 </button>
+              </div>
+
+              {/* Per-Stage Chest Percentage Grade & Kill Breakdown */}
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-bold text-slate-800">
+                  Nilai Chest (%) &amp; Kill Monster per Stage
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-3.5 py-2 font-semibold">Stage &amp; Materi</th>
+                        <th className="px-3.5 py-2 font-semibold">Status</th>
+                        <th className="px-3.5 py-2 font-semibold">Kill Monster</th>
+                        <th className="px-3.5 py-2 font-semibold">Jawaban Chest</th>
+                        <th className="px-3.5 py-2 font-semibold">Nilai (%)</th>
+                        <th className="px-3.5 py-2 font-semibold">Predikat</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 tabular-nums">
+                      {getStudentStageBreakdown(selectedStudent).map((st) => (
+                        <tr key={st.stageKey}>
+                          <td className="px-3.5 py-2.5">
+                            <div className="font-bold text-slate-900">{st.stageTitle}</div>
+                            <div className="text-[11px] text-slate-500">{st.topicLabel}</div>
+                          </td>
+                          <td className="px-3.5 py-2.5 whitespace-nowrap">
+                            {st.cleared ? (
+                              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Tuntas
+                              </span>
+                            ) : st.puzzlesAttempted > 0 || st.kills > 0 ? (
+                              <span className="font-semibold text-amber-700">Berjalan</span>
+                            ) : (
+                              <span className="text-slate-400">Belum Mulai</span>
+                            )}
+                          </td>
+                          <td className="px-3.5 py-2.5 font-mono font-semibold text-rose-700 whitespace-nowrap">
+                            {st.kills} kill
+                            {st.bestKills > 0 && st.bestKills !== st.kills
+                              ? ` (best ${st.bestKills})`
+                              : ''}
+                          </td>
+                          <td className="px-3.5 py-2.5 font-mono text-slate-800 whitespace-nowrap">
+                            {st.puzzlesCorrect}/{st.puzzlesAttempted} benar
+                          </td>
+                          <td className="px-3.5 py-2.5 whitespace-nowrap">
+                            <span
+                              className={`inline-block rounded border px-2 py-0.5 font-mono text-xs font-extrabold ${gradeToneClass(
+                                st.gradePercent
+                              )}`}
+                            >
+                              {st.gradePercent !== null ? `${st.gradePercent}%` : '—'}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2.5 text-slate-600 whitespace-nowrap">
+                            {st.predicate}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -858,6 +992,7 @@ export function AdminDashboardModal({
                               <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
                             )}
                             <span>
+                              {log.stageKey ? `[${log.stageKey.replace('stage_', 'S')}] ` : ''}
                               {log.questionId} · {log.category}
                             </span>
                           </span>

@@ -58,8 +58,8 @@ const PRESET_CONFIGS: Record<EmitterPreset, {
     life: [0.2, 0.6], gravity: 150, spread: Math.PI, fadeAlpha: true,
   },
   mana_dust: {
-    count: 3, color: ['#00F0FF', '#A855F7'], size: [1, 2], speed: [5, 20],
-    life: [0.5, 1.5], gravity: -15, spread: Math.PI, fadeAlpha: true,
+    count: 1, color: ['#00F0FF', '#A855F7'], size: [1, 2], speed: [5, 18],
+    life: [0.45, 1.2], gravity: -15, spread: Math.PI, fadeAlpha: true,
   },
   chest_open: {
     count: 20, color: ['#FACC15', '#22C55E', '#FFFFFF'], size: [1, 3], speed: [30, 100],
@@ -83,6 +83,8 @@ const PRESET_CONFIGS: Record<EmitterPreset, {
   },
 };
 
+const MAX_PARTICLES = 120;
+
 export class ParticleSystem {
   private _particles: Particle[] = [];
   private _pool: Particle[] = []; // object pool to reduce GC
@@ -91,8 +93,10 @@ export class ParticleSystem {
   emit(preset: EmitterPreset, x: number, y: number, angle = 0) {
     const cfg = PRESET_CONFIGS[preset];
     const colors = Array.isArray(cfg.color) ? cfg.color : [cfg.color];
+    const budget = Math.min(cfg.count, MAX_PARTICLES - this._particles.length);
+    if (budget <= 0) return;
 
-    for (let i = 0; i < cfg.count; i++) {
+    for (let i = 0; i < budget; i++) {
       const p = this._pool.pop() ?? ({} as Particle);
       const a = angle + (Math.random() - 0.5) * cfg.spread * 2;
       const spd = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
@@ -113,16 +117,19 @@ export class ParticleSystem {
     }
   }
 
-  /** Update all particles */
+  /** Update all particles with O(1) swap-pop removal */
   update(dt: number) {
     for (let i = this._particles.length - 1; i >= 0; i--) {
       const p = this._particles[i];
       p.life -= dt;
 
       if (p.life <= 0) {
-        // Return to pool
         this._pool.push(p);
-        this._particles.splice(i, 1);
+        const lastIdx = this._particles.length - 1;
+        if (i !== lastIdx) {
+          this._particles[i] = this._particles[lastIdx];
+        }
+        this._particles.pop();
         continue;
       }
 

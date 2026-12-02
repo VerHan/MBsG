@@ -1579,8 +1579,6 @@ export function drawWeaponPixelArt(
   const glowColor = WEAPON_GLOW_COLOR[weaponId] ?? '#00F0FF';
   if (weaponLevel >= 2 && weaponId !== 'dual_sword') {
     const pulse = 0.65 + 0.35 * Math.sin(animTime * 9);
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = weaponLevel === 3 ? 11 : 6;
     const glowLen =
       weaponId === 'dagger'
         ? 6
@@ -1593,11 +1591,10 @@ export function drawWeaponPixelArt(
               : weaponId === 'axe' || weaponId === 'hammer'
                 ? 16
                 : 12;
-    ctx.fillStyle =
-      weaponLevel === 3
-        ? `rgba(255, 255, 255, ${0.26 + pulse * 0.18})`
-        : `rgba(0, 240, 255, ${0.18 + pulse * 0.15})`;
-    ctx.fillRect(1, weaponLevel === 3 ? -3 : -2, glowLen, weaponLevel === 3 ? 6 : 4);
+    ctx.globalAlpha = 0.22 + pulse * 0.16;
+    ctx.fillStyle = glowColor;
+    ctx.fillRect(0, weaponLevel >= 3 ? -3 : -2, glowLen + 2, weaponLevel >= 3 ? 6 : 4);
+    ctx.globalAlpha = 1;
   }
 
   switch (weaponId) {

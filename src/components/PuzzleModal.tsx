@@ -219,11 +219,9 @@ export function PuzzleModal({
     >
       <div
         data-testid="puzzle-modal-card"
-        className={`flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden border-2 bg-abyss-900/95 shadow-2xl scanlines ${
-          nearbyDanger ? 'border-slayer-red' : 'border-mana-cyan'
-        }`}
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden border-2 border-mana-cyan bg-abyss-900/95 shadow-2xl"
       >
-        {/* Pinned Header + Live Arena Status (never shifts scroll body height) */}
+        {/* Pinned Header + Paused Status */}
         <div className="shrink-0 border-b border-ancient-stone px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-mana-cyan">
@@ -240,20 +238,24 @@ export function PuzzleModal({
             </div>
           </div>
 
-          {/* Live Arena Warning & Real-Time HP Bar (NO PAUSE!) — single-row fixed height */}
+          {/* Live Arena Warning & Current HP */}
           <div
-            className={`flex h-8 items-center justify-between gap-2 border px-2.5 text-[11px] tabular-nums ${
+            className={`flex h-8 items-center justify-between gap-2 border px-2.5 text-[11px] tabular-nums transition-colors ${
               nearbyDanger
-                ? 'border-slayer-red/80 bg-slayer-red/15 text-rose-200 animate-pulse'
-                : 'border-amber-500/50 bg-amber-500/10 text-amber-200'
+                ? 'border-slayer-red bg-slayer-red/20 text-red-100'
+                : 'border-amber-500/45 bg-amber-500/10 text-amber-100'
             }`}
           >
-            <span className="flex min-w-0 items-center gap-1.5 font-bold">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+              <AlertTriangle
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  nearbyDanger ? 'text-slayer-red animate-pulse' : 'text-amber-400'
+                }`}
+              />
               <span className="truncate">
                 {nearbyDanger
-                  ? 'AWAS! MUSUH MENDEKAT — JAWAB ATAU TUTUP!'
-                  : 'LIVE ARENA · Musuh tetap aktif (Tidak Pause)'}
+                  ? 'AWAS! Musuh mendekat — tekan ESC untuk bertarung!'
+                  : 'LIVE ARENA · Bersihkan monster sekitar sebelum menjawab'}
               </span>
             </span>
             <div className="flex shrink-0 items-center gap-2">
@@ -263,7 +265,7 @@ export function PuzzleModal({
               </span>
               <div className="h-2 w-14 border border-ancient-stone bg-abyss-950 sm:w-16">
                 <div
-                  className="h-full bg-gradient-to-r from-slayer-red to-slayer-orange transition-all duration-100"
+                  className="h-full bg-slayer-red"
                   style={{ width: `${hpPct}%` }}
                 />
               </div>
@@ -347,7 +349,7 @@ export function PuzzleModal({
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-ancient-stone/70 bg-abyss-950/60 px-4 py-2.5 text-[11px] sm:px-5">
           <span className="flex items-center gap-1 text-slate-300">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-slayer-orange" />
-            Bersihkan musuh sekitar dulu · Hadiah: Upgrade Core &amp; Supply
+            Hadiah: Upgrade Core, Shards &amp; 50% peluang +1 Nano-Vial
           </span>
           <div className="flex gap-2">
             {!answered && (
@@ -356,7 +358,7 @@ export function PuzzleModal({
                 onClick={onClose}
                 className="border border-ancient-stone px-3 py-1.5 text-slate-200 hover:border-slayer-orange hover:text-white"
               >
-                Tutup &amp; Lawan [ESC]
+                Tutup &amp; Bertarung [ESC]
               </button>
             )}
             {answered && (

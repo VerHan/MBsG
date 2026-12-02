@@ -12,8 +12,12 @@ import type { PuzzleQuestion, WeaponInstance } from '../types';
 
 export const BASE_PLAYER_MAX_HP = 150;
 export const MAX_WEAPON_LEVEL = 5;
-export const MIN_CHESTS_FOR_BOSS_WEAKEN = 5;
-export const MASTERY_CHESTS_FOR_BOSS_BONUS = 8;
+export const MAX_NANO_VIALS = 10;
+export const CHEST_VIAL_DROP_CHANCE = 0.5;
+export const MIN_RANDOM_BOSS_CHESTS = 10;
+export const MAX_RANDOM_BOSS_CHESTS = 15;
+export const MIN_CHESTS_FOR_BOSS_WEAKEN = MIN_RANDOM_BOSS_CHESTS;
+export const MASTERY_CHESTS_FOR_BOSS_BONUS = MAX_RANDOM_BOSS_CHESTS;
 export const MONSTER_HEALTH_ORB_HEAL = 6;
 export const NEARBY_ENEMY_DANGER_RADIUS = 165;
 
@@ -28,37 +32,63 @@ export interface StageChestBudget {
 }
 
 /**
- * Capacity of chests per stage (capped to 10–17) scaling with stage level & difficulty:
- *   - Stage 1 (Dasar / Mudah — Berpikir Komputasional Bag. 1): 12 chests (min. 5 Boss Seal)
- *   - Stage 2 (Menengah — Berpikir Komputasional Bag. 2):      15 chests (min. 6 Boss Seal)
- *   - Stage 3 (Lanjutan / Sulit — Gerbang Logika Bag. 1):      17 chests (min. 7 Boss Seal)
+ * Capacity of chests per stage (16–18 total) so every random Boss unlock target
+ * (10–15 chests per run) is comfortably achievable with spare chests:
+ *   - Stage 1 (Dasar / Mudah — Berpikir Komputasional Bag. 1): 16 chests
+ *   - Stage 2 (Menengah — Berpikir Komputasional Bag. 2):      17 chests
+ *   - Stage 3 (Lanjutan / Sulit — Gerbang Logika Bag. 1):      18 chests
  */
 export const STAGE_CHEST_BUDGET: Record<1 | 2 | 3, StageChestBudget> = {
   1: {
-    chestCount: 12,
-    minChestsForBoss: 5,
-    masteryChestsForBoss: 8,
-    perChunkCounts: [2, 2, 2, 2, 2, 2],
+    chestCount: 16,
+    minChestsForBoss: 10,
+    masteryChestsForBoss: 15,
+    perChunkCounts: [3, 3, 2, 3, 2, 3],
     difficultyLabel: 'Dasar (Mudah)',
     topicPartLabel: 'Berpikir Komputasional · Bagian 1',
   },
   2: {
-    chestCount: 15,
-    minChestsForBoss: 6,
-    masteryChestsForBoss: 10,
-    perChunkCounts: [2, 3, 2, 3, 2, 3],
+    chestCount: 17,
+    minChestsForBoss: 12,
+    masteryChestsForBoss: 16,
+    perChunkCounts: [3, 3, 3, 3, 2, 3],
     difficultyLabel: 'Menengah',
     topicPartLabel: 'Berpikir Komputasional · Bagian 2',
   },
   3: {
-    chestCount: 17,
-    minChestsForBoss: 7,
-    masteryChestsForBoss: 12,
-    perChunkCounts: [3, 3, 3, 3, 2, 3],
+    chestCount: 18,
+    minChestsForBoss: 13,
+    masteryChestsForBoss: 17,
+    perChunkCounts: [3, 3, 3, 3, 3, 3],
     difficultyLabel: 'Lanjutan (Sulit)',
     topicPartLabel: 'Gerbang Logika & Boolean · Bagian 1',
   },
 };
+
+/** Every opened chest has a 50% chance to grant +1 Nano-Vial (capped at MAX_NANO_VIALS = 10). */
+export function rollChestVialDrop(roll01: number): number {
+  return roll01 < CHEST_VIAL_DROP_CHANCE ? 1 : 0;
+}
+
+/**
+ * Rolls the random minimum chest requirement (10–15 inclusive) needed before the
+ * Stage Boss can appear, preventing players from rushing straight to the Boss.
+ */
+export function rollRequiredChestsForBoss(roll01: number, maxAvailableChests?: number): number {
+  const clampedRoll = Math.max(0, Math.min(0.999999, roll01));
+  const span = MAX_RANDOM_BOSS_CHESTS - MIN_RANDOM_BOSS_CHESTS + 1;
+  const rolled = MIN_RANDOM_BOSS_CHESTS + Math.floor(clampedRoll * span);
+  if (typeof maxAvailableChests === 'number' && maxAvailableChests > 0) {
+    return Math.min(rolled, Math.floor(maxAvailableChests));
+  }
+  return rolled;
+}
+
+/** Returns true only when the player has opened at least the required number of chests to summon the Boss. */
+export function canSpawnBossNow(chestsOpened: number, requiredChests: number): boolean {
+  const req = Math.max(1, Math.floor(requiredChests));
+  return Math.max(0, Math.floor(chestsOpened)) >= req;
+}
 
 export interface StageEnemyBudget {
   initialEnemyCount: number;
@@ -145,12 +175,16 @@ export function computeStageEntryVitals(params: {
 
 export function computeBossChestModifier(
   chestsOpened: number,
-  stageNumber: 1 | 2 | 3 = 1
+  stageNumber: 1 | 2 | 3 = 1,
+  customRequiredChests?: number
 ): BossChestModifier {
   const opened = Math.max(0, Math.floor(chestsOpened));
   const budget = STAGE_CHEST_BUDGET[stageNumber] ?? STAGE_CHEST_BUDGET[1];
-  const required = budget.minChestsForBoss;
-  const mastery = budget.masteryChestsForBoss;
+  const required =
+    typeof customRequiredChests === 'number' && customRequiredChests > 0
+      ? Math.floor(customRequiredChests)
+      : budget.minChestsForBoss;
+  const mastery = Math.max(required + 2, budget.masteryChestsForBoss);
 
   if (opened < required) {
     const deficit = (required - opened) / required;
@@ -162,7 +196,7 @@ export function computeBossChestModifier(
       masteryActive: false,
       bossDamageTakenMult: Number((1 - deficit * 0.55).toFixed(2)),
       bossAttackDamageMult: Number((1 + deficit * 0.6).toFixed(2)),
-      statusLabel: 'SEGEL ABYSSAL AKTIF',
+      statusLabel: 'BOSS TERKUNCI',
     };
   }
 
@@ -187,7 +221,7 @@ export function computeBossChestModifier(
     masteryActive: false,
     bossDamageTakenMult: 1.0,
     bossAttackDamageMult: 1.0,
-    statusLabel: 'SEGEL BOSS TERBUKA',
+    statusLabel: 'BOSS TERBUKA',
   };
 }
 

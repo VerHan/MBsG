@@ -51,13 +51,19 @@ import { TouchControls } from './TouchControls';
 interface GameCanvasProps {
   initialMode: PlayableModeKey;
   student: StudentProgress | null;
-  onRecordPuzzleLogs: (logs: StudentAnswerLog[]) => void;
+  onRecordPuzzleLogs: (
+    logs: StudentAnswerLog[],
+    stageKey?: StageKey | null,
+    killsDelta?: number,
+    runKillsSnapshot?: number
+  ) => void;
   onRecordModeClear: (
     mode: GameMode,
     kills: number,
     shards: number,
     stageKey?: StageKey | null,
-    gear?: SavedGearState
+    gear?: SavedGearState,
+    unsyncedKillsDelta?: number
   ) => Promise<{ synced: boolean; error?: string }>;
   onGearChange: (gear: SavedGearState) => void;
   onOpenReport: () => void;
@@ -164,6 +170,8 @@ export function GameCanvas({
   const isCompactMobile = viewport.w < 920 || viewport.h < 500;
 
   const puzzleStatsRef = useRef({ attempted: 0, correct: 0 });
+  const latestRunKillsRef = useRef(0);
+  const syncedRunKillsRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
   const areaTimerRef = useRef<number | null>(null);
   const modeKeyRef = useRef<PlayableModeKey>(initialMode);
@@ -189,10 +197,9 @@ export function GameCanvas({
   useEffect(() => {
     if (gameOverReason) document.body.dataset.state = 'gameover';
     else if (clearSummary) document.body.dataset.state = 'clear';
-    else if (puzzleReq) document.body.dataset.state = 'puzzle_live';
     else if (isPaused || showInventory) document.body.dataset.state = 'paused';
     else document.body.dataset.state = 'playing';
-  }, [gameOverReason, clearSummary, isPaused, showInventory, puzzleReq]);
+  }, [gameOverReason, clearSummary, isPaused, showInventory]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -204,7 +211,10 @@ export function GameCanvas({
     const curStudent = studentRef.current;
     engine.setStudentKey(curStudent?.usernameKey ?? null);
 
-    engine.onHudUpdate = (snap) => setHud(snap);
+    engine.onHudUpdate = (snap) => {
+      latestRunKillsRef.current = snap.kills;
+      setHud(snap);
+    };
     engine.onToast = showToast;
     engine.onAreaChange = showAreaBanner;
     engine.onGearChange = (gear) => onGearChangeRef.current(gear);
@@ -222,6 +232,9 @@ export function GameCanvas({
       const stageKey = toStageKey(k);
       const gear = engine.player.exportSavedGear();
       engine.saveGear();
+
+      const unsyncedKillsDelta = Math.max(0, kills - syncedRunKillsRef.current);
+      syncedRunKillsRef.current = Math.max(syncedRunKillsRef.current, kills);
 
       if (!studentRef.current) {
         setClearSummary({
@@ -242,7 +255,14 @@ export function GameCanvas({
         saveStatus: 'saving',
       });
 
-      const res = await onRecordModeClear(recordedMode, kills, shards, stageKey, gear);
+      const res = await onRecordModeClear(
+        recordedMode,
+        kills,
+        shards,
+        stageKey,
+        gear,
+        unsyncedKillsDelta
+      );
       setClearSummary((prev) =>
         prev
           ? {
@@ -277,6 +297,27 @@ export function GameCanvas({
     engineRef.current?.input.setAnalogAxis(x, y, dropDown);
   }, []);
 
+  const handleToggleBgm = useCallback(() => {
+    bgmPlayer.toggleEnabled();
+  }, []);
+
+  const handleToggleTouchControls = useCallback(() => {
+    userToggledTouchRef.current = true;
+    setShowTouchControls((v) => !v);
+  }, []);
+
+  const handleOpenInventory = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.pauseForModal();
+    setPlayerSnapshot({ ...engine.player.state });
+    setShowInventory(true);
+  }, []);
+
+  const handlePause = useCallback(() => {
+    engineRef.current?.pause();
+  }, []);
+
   const switchMode = (nextMode: PlayableModeKey, keepGear = false) => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -287,6 +328,8 @@ export function GameCanvas({
     setPuzzleReq(null);
     setShowInventory(false);
     puzzleStatsRef.current = { attempted: 0, correct: 0 };
+    latestRunKillsRef.current = 0;
+    syncedRunKillsRef.current = 0;
     const runSeed = `${studentRef.current?.usernameKey ?? 'guest'}_${nextMode}_${Date.now()}`;
     engine.loadPlayableMode(
       nextMode,
@@ -305,7 +348,11 @@ export function GameCanvas({
     puzzleStatsRef.current.attempted += stats.attempted;
     puzzleStatsRef.current.correct += stats.correct;
     if (stats.logs.length > 0) {
-      onRecordPuzzleLogs(stats.logs);
+      const stageKey = toStageKey(modeKeyRef.current);
+      const runKills = latestRunKillsRef.current;
+      const killsDelta = Math.max(0, runKills - syncedRunKillsRef.current);
+      syncedRunKillsRef.current = Math.max(syncedRunKillsRef.current, runKills);
+      onRecordPuzzleLogs(stats.logs, stageKey, killsDelta, runKills);
     }
     const engine = engineRef.current;
     setPuzzleReq(null);
@@ -412,19 +459,10 @@ export function GameCanvas({
             showTouchControls={showTouchControls}
             bgmEnabled={bgmState.enabled}
             compactMobile={isCompactMobile}
-            onToggleBgm={() => bgmPlayer.toggleEnabled()}
-            onToggleTouchControls={() => {
-              userToggledTouchRef.current = true;
-              setShowTouchControls((v) => !v);
-            }}
-            onOpenInventory={() => {
-              const engine = engineRef.current;
-              if (!engine) return;
-              engine.pauseForModal();
-              setPlayerSnapshot({ ...engine.player.state });
-              setShowInventory(true);
-            }}
-            onPause={() => engineRef.current?.pause()}
+            onToggleBgm={handleToggleBgm}
+            onToggleTouchControls={handleToggleTouchControls}
+            onOpenInventory={handleOpenInventory}
+            onPause={handlePause}
           />
         )}
 

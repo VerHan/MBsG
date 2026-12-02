@@ -352,7 +352,18 @@ export interface StudentAnswerLog {
   category: string;
   difficulty: PuzzleDifficulty;
   correct: boolean;
+  stageKey?: StageKey;
   timestamp: number;
+}
+
+export interface StageStatsRecord {
+  stageKey: StageKey;
+  puzzlesAttempted: number;
+  puzzlesCorrect: number;
+  kills: number;
+  bestKills: number;
+  cleared: boolean;
+  lastPlayedAt: number;
 }
 
 export type StageKey = 'stage_1' | 'stage_2' | 'stage_3';
@@ -398,6 +409,8 @@ export interface StudentProgress {
   studiedStages?: StageKey[];
   stageBestKills?: Record<string, number>;
   stageBestShards?: Record<string, number>;
+  /** Per-stage chest accuracy & kill breakdown for Admin grading */
+  stageStats?: Partial<Record<StageKey, StageStatsRecord>>;
   savedGear?: SavedGearState;
   recentAnswers: StudentAnswerLog[];
   gameRecords?: Record<string, GameProgressRecord>;

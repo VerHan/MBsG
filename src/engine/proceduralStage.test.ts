@@ -10,15 +10,22 @@ function getChests(interactables: InteractableInstance[]) {
   return interactables.filter((i) => i.data.kind === 'chest');
 }
 
-describe('ProceduralStageGenerator & Scaled 10-17 Chest System', () => {
-  it('generates 12/15/17 chests per stage (10-17 cap) with 1 Forge Vault (+2 Cores) and supply/core chests', () => {
+describe('ProceduralStageGenerator & 16-18 Chest / Random 10-15 Boss Lock System', () => {
+  it('generates 16/17/18 chests per stage with random 10-15 Boss requirement, 1 Forge Vault (+2 Cores), and supply/core chests', () => {
     for (const stage of [1, 2, 3] as const) {
       const level = generateProceduralStage(stage, `student_test_stage_${stage}`);
       const chests = getChests(level.interactables);
       const expectedCount = STAGE_CHEST_BUDGET[stage].chestCount;
 
-      assert.ok(expectedCount >= 10 && expectedCount <= 17, `Stage ${stage} chest budget must be 10..17`);
+      assert.ok(expectedCount >= 16 && expectedCount <= 18, `Stage ${stage} chest budget must be 16..18`);
       assert.equal(chests.length, expectedCount, `Stage ${stage} must have exactly ${expectedCount} chests`);
+      assert.ok(
+        typeof level.requiredChestsForBoss === 'number' &&
+          level.requiredChestsForBoss >= 10 &&
+          level.requiredChestsForBoss <= 15 &&
+          level.requiredChestsForBoss <= chests.length,
+        `Stage ${stage} requiredChestsForBoss (${level.requiredChestsForBoss}) must be in 10..15`
+      );
 
       const forgeVaults = chests.filter(
         (c) => c.data.kind === 'chest' && (c.data.chest.loot.upgradeCores ?? 0) >= 2
@@ -34,13 +41,13 @@ describe('ProceduralStageGenerator & Scaled 10-17 Chest System', () => {
         const loot = sc.data.chest.loot;
         assert.equal(loot.weaponId, undefined, 'Regular chests must not drop weapons (Bosses unlock weapons)');
         assert.equal(loot.armorId, undefined, 'Regular chests must not drop armor');
+        assert.equal(loot.nanoVials, undefined, 'Nano-Vials must be rolled dynamically (50% chance) on chest open');
         assert.ok((loot.upgradeCores ?? 0) >= 1, 'Every chest must reward at least 1 Upgrade Core');
         const hasUsefulSupply =
           Boolean(loot.hpRestore) ||
           Boolean(loot.energyRestore) ||
-          Boolean(loot.nanoVials) ||
           Boolean(loot.ammoPacks);
-        assert.ok(hasUsefulSupply, 'Every chest must grant HP, Energy, Nano-Vial, or Reload Pack');
+        assert.ok(hasUsefulSupply, 'Every chest must grant HP, Energy, or Reload Pack alongside Upgrade Core');
       }
     }
   });

@@ -8,7 +8,7 @@
 // Zero cramped mis-clicks in both Portrait Deck & Landscape Overlay.
 // ============================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   ArrowUpLeft,
@@ -394,7 +394,7 @@ function VirtualAnalogStick({
   );
 }
 
-export function TouchControls({
+export const TouchControls = memo(function TouchControls({
   onAction,
   onAnalogChange,
   layoutMode,
@@ -754,4 +754,4 @@ export function TouchControls({
       </div>
     </div>
   );
-}
+});
