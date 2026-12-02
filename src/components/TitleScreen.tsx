@@ -471,7 +471,7 @@ export function TitleScreen({
                   </svg>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-sky-700">
-                      Lobi &amp; Panduan Game · Informatika MBsG
+                      Lobi &amp; Panduan Game · Media Belajar Multi-Materi MBsG
                     </div>
                     <h1 className="mt-1 font-pixel text-sm leading-snug text-slate-900 sm:text-lg">
                       RIFTBOUND: <span className="text-sky-600">SLAYER CORPS</span>
@@ -480,11 +480,12 @@ export function TitleScreen({
                 </div>
 
                 <p className="mt-4 text-sm leading-relaxed text-slate-600">
-                  Selamat datang di panduan isi permainan{' '}
-                  <strong className="text-slate-900">Riftbound: Slayer Corps</strong>. Pilih salah
-                  satu stage di bawah, baca{' '}
-                  <strong className="text-slate-900">Panduan Materi</strong> per halaman sebelum
-                  masuk arena, lalu mulai petualanganmu!
+                  Selamat datang di{' '}
+                  <strong className="text-slate-900">Riftbound: Slayer Corps</strong>. Setiap stage
+                  memuat <strong className="text-slate-900">materi pembelajaran secara ringkas dan menarik</strong>{' '}
+                  serta dilengkapi <strong className="text-slate-900">kustomisasi senjata dan armor</strong>{' '}
+                  agar kamu bisa belajar berbagai materi dan mengerjakan soal dengan seru sambil
+                  bermain!
                 </p>
               </div>
 
@@ -552,38 +553,38 @@ export function TitleScreen({
             <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <dt className="font-mono text-xs font-bold text-sky-700 tabular-nums">
-                  1 MATERI = 2 STAGE
+                  MATERI RINGKAS PER STAGE
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Materi Berpikir Komputasional dibagi ke Stage 1 (Bagian 1) &amp; Stage 2 (Bagian 2)
-                  agar lebih fokus sebelum masuk Gerbang Logika di Stage 3.
+                  Setiap stage memuat ringkasan materi yang menarik dan mudah dipahami—dimulai dari
+                  3 stage awal dan siap menampung beragam materi pembelajaran baru ke depannya.
                 </dd>
               </div>
               <div>
                 <dt className="font-mono text-xs font-bold text-amber-700 tabular-nums">
-                  16–18 CHEST SOAL · LIVE ARENA
+                  CHEST SOAL &amp; CLUE INTERAKTIF
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Bersihkan monster sekitar dulu sebelum buka chest! Buka minimal 10–15 chest (acak
-                  tiap run) untuk memunculkan Boss; tiap chest berpeluang 50% +1 Nano-Vial (maks. 10).
+                  Buka peti berisi soal materi sambil beraksi di arena. Jawaban salah tidak
+                  membocorkan kunci jawaban, melainkan memberi clue agar kamu tetap belajar aktif.
                 </dd>
               </div>
               <div>
                 <dt className="font-mono text-xs font-bold text-rose-700 tabular-nums">
-                  10 VARIASI BOSS PENJAGA
+                  KUSTOMISASI SENJATA &amp; ARMOR
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Mulai Stage 1 dengan Dagger + Pistol (150 HP). Kalahkan Boss di akhir stage untuk
-                  membuka senjata baru; HP &amp; Energi berlanjut ke stage berikutnya!
+                  Kumpulkan Upgrade Core, dapatkan senjata baru dari Boss penjaga, dan ganti armor
+                  untuk membangun gaya bertarung yang seru dan tangguh di tiap stage.
                 </dd>
               </div>
               <div>
                 <dt className="font-mono text-xs font-bold text-emerald-700 tabular-nums">
-                  2 MODE LATIHAN ARENA
+                  MODE LATIHAN &amp; REKAP NILAI
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Dilengkapi Mode Survival (45 detik) dan Hold the Fort untuk melatih refleks
-                  bertarung sekaligus mengulang soal inti.
+                  Tersedia Mode Survival &amp; Hold the Fort untuk latihan cepat, serta pencatatan
+                  progres stage dan nilai akurasi soal yang tersimpan otomatis.
                 </dd>
               </div>
             </dl>
@@ -823,11 +824,11 @@ export function TitleScreen({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                  Stage Lanjutan (Stage 4–9) · Coming Soon
+                  Stage Lanjutan (Stage 4–9) · Slot Materi Berikutnya
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-600">
-                  Materi dan arena bawah tanah lanjutan hingga kedalaman -6.500 m sedang disiapkan
-                  secara bertahap.
+                  Berbagai materi pembelajaran tambahan dan arena baru akan terus ditambahkan ke
+                  stage-stage berikutnya agar kamu bisa belajar makin banyak topik sambil bermain.
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500 tabular-nums">

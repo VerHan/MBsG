@@ -126,7 +126,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Terowongan Saluran Kuno Bawah Tanah',
     exitLandmark: 'Pintu Air Bawah Bumi',
-    informaticsTopic: 'Gerbang Logika & Aljabar Boolean · Bag. 2 (Segera Hadir)',
+    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 4 (Segera Hadir)',
     mcBelief: 'Menguji hipotesis apakah polusi Mana berasal dari kebocoran, bukan serangan monster.',
     loreSummary:
       'Terowongan panjang berisi aliran Mana yang mengkristal akibat kelebihan muatan selama dua abad. Saluran kuno yang dulu mengalirkan kelebihan Mana ke sarang Naga kini tersumbat total.',
@@ -144,7 +144,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'subterranean_tunnel',
     environmentLabel: 'Kompleks Industri Bawah Tanah',
     exitLandmark: 'Terowongan Rel Bawah',
-    informaticsTopic: 'Sistem Bilangan Biner & Heksadesimal · Bag. 1 (Segera Hadir)',
+    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 5 (Segera Hadir)',
     mcBelief: 'Yakin bahwa teknologi kebanggaan Pulau Awan berdiri di atas tubuh makhluk yang mereka kutuk.',
     loreSummary:
       'Laboratorium rahasia generasi pertama Slayer Corps di kedalaman bumi. Di sini fragmen sisik dan tulang Naga Abyssal dipotong menjadi reaktor Core agar manusia bisa menyerap dan mengendalikan energi tanpa kehadiran Hero.',
@@ -162,7 +162,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'deep_cavern',
     environmentLabel: 'Makam Batu Bawah Tanah',
     exitLandmark: 'Gerbang Monumen Perang',
-    informaticsTopic: 'Sistem Biner, ASCII & Bitwise · Bag. 2 (Segera Hadir)',
+    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 6 (Segera Hadir)',
     mcBelief: 'Mempertanyakan mengapa manusia zaman dulu mampu memakai sihir tanpa mesin Core.',
     loreSummary:
       'Makam para penyihir manusia dari masa 200 tahun lalu. Ukiran batu memperlihatkan manusia bertarung berdampingan dengan Hero yang memancarkan aura Mana lembut seperti matahari kedua.',
@@ -180,7 +180,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'deep_cavern',
     environmentLabel: 'Jurang Tektonik Bawah Bumi',
     exitLandmark: 'Tangga Spiral Menuju Inti',
-    informaticsTopic: 'Materi Informatika Lanjutan (Segera Hadir)',
+    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 7 (Segera Hadir)',
     mcBelief: 'Mulai melihat Hero dan Naga Abyssal bukan sebagai kebaikan melawan kejahatan, melainkan dua kutub alam.',
     loreSummary:
       'Jurang raksasa tempat gravitasi dan arus Mana saling bertabrakan. Batu-batu melayang liar ke segala arah—fenomena yang persis sama dengan bagaimana Pulau Awan tercipta ketika keseimbangan dunia pecah.',
@@ -198,7 +198,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'abyssal_core',
     environmentLabel: 'Lorong Rantai Rune Bawah Inti',
     exitLandmark: 'Gerbang Ruang Segel Utama',
-    informaticsTopic: 'Materi Informatika Lanjutan (Segera Hadir)',
+    informaticsTopic: 'Slot Materi Pembelajaran Baru · Stage 8 (Segera Hadir)',
     mcBelief: 'Mengetahui pilihan keliru sang Hero di akhir perang dua abad silam.',
     loreSummary:
       'Rantai cahaya kolosal membentang di langit-langit gua yang gelap pekat, menambatkan aura gelap yang masih berdenyut lemah. Rekaman memori terakhir sang Hero tersimpan di pilar penjaga koridor.',
@@ -216,7 +216,7 @@ export const WORLD_STAGE_LORE: readonly WorldStageLoreEntry[] = [
     environment: 'abyssal_core',
     environmentLabel: 'Kubah Inti Terdalam Bawah Bumi',
     exitLandmark: 'Kebenaran Akhir Dunia Riftbound',
-    informaticsTopic: 'Stage Puncak Cerita (Segera Hadir)',
+    informaticsTopic: 'Stage Puncak & Tantangan Lintas Materi (Segera Hadir)',
     mcBelief: 'Doktrin Hero runtuh total: bukan Naga Abyssal penyebab polusi Mana, melainkan terputusnya keseimbangan alam.',
     loreSummary:
       'Di dasar terdalam bumi, MC berdiri di hadapan ruang segel Naga Abyssal yang tubuhnya retak dan fragmennya diambil menjadi Core manusia. Di sinilah seluruh kebenaran 200 tahun lalu terungkap sepenuhnya.',
@@ -256,7 +256,7 @@ export const PROLOGUE_CHAPTERS: readonly PrologueChapter[] = [
     chapterCode: 'ARSIP 04 · MISI PENURUNAN',
     altitudeLabel: 'Stage 1 (Permukaan) → Stage 2–9 (Bawah Tanah)',
     title: 'BERTAHAN, BUKA CHEST, UNGKAP KEBENARAN',
-    body: 'Bekali dirimu dengan memecahkan 12–17 Chest soal Informatika di tiap lapisan (sesuai tingkat kesulitannya) untuk mengumpulkan Upgrade Core, memulihkan energi, dan mematahkan Segel Boss penjaga Mulut Goa agar bisa turun menembus terowongan bawah tanah.',
+    body: 'Bekali dirimu dengan memecahkan Chest soal materi pembelajaran di tiap lapisan untuk mengumpulkan Upgrade Core, memulihkan energi, mengustomisasi senjata & armor, dan mematahkan Segel Boss penjaga Mulut Goa agar bisa melaju lebih dalam.',
     highlight: 'Bersiaplah—Drop Pod siap menghantam permukaan!',
   },
 ];
