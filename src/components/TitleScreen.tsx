@@ -939,6 +939,35 @@ export function TitleScreen({
             </p>
           </div>
         </section>
+
+        {/* Institutional Partner Credit Strip */}
+        <footer
+          data-testid="riftbound-partner-logos"
+          className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500"
+        >
+          <span>
+            <strong className="text-slate-800">Riftbound: Slayer Corps</strong> · Bagian dari
+            Platform MBsG
+          </span>
+          <div className="flex flex-wrap items-center gap-5">
+            <div className="inline-flex items-center gap-2">
+              <img
+                src="/assets/aistudio/Logo_SMK_e7069864.png"
+                alt="Logo SMK Muhammadiyah 04 Bangsri"
+                referrerPolicy="no-referrer"
+                className="h-9 w-auto object-contain"
+              />
+              <span className="font-semibold text-slate-700">SMK Muhammadiyah 04 Bangsri</span>
+            </div>
+            <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 sm:inline-block" />
+            <img
+              src="/assets/aistudio/Gema_Foundation_e3286aaf.png"
+              alt="Logo GEMA Foundation — Gaeni Moentari Nusantara"
+              referrerPolicy="no-referrer"
+              className="h-7 w-auto object-contain"
+            />
+          </div>
+        </footer>
       </main>
 
       {showFlowchartCodex && (

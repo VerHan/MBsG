@@ -99,26 +99,39 @@ export function MBsGPlatform({
 
   return (
     <div className="min-h-[100dvh] w-full bg-white text-slate-900">
-      {/* 3-Zone Top Bar Contract — Crisp White MBsG Header */}
+      {/* Crisp White MBsG Header with SMK Muhammadiyah 04 Bangsri (Left) & GEMA Foundation (Right) */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-5 py-3.5 sm:px-8">
-          {/* Zone 1: Single clean brand wordmark */}
-          <a
-            href="#top"
-            className="inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 sm:text-lg"
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-6 sm:px-8 sm:py-3.5">
+          {/* Left: MBsG Logo + SMK Muhammadiyah 04 Bangsri Logo */}
+          <div
+            data-testid="header-brand-smk"
+            className="flex items-center gap-2.5 shrink-0 sm:gap-3"
           >
+            <a
+              href="#top"
+              className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 sm:gap-2.5 sm:text-lg"
+            >
+              <img
+                src="/icon-192.png"
+                alt="Logo MBsG"
+                className="h-7 w-7 rounded-lg shrink-0"
+              />
+              MBsG
+            </a>
+            <span aria-hidden="true" className="h-6 w-px bg-slate-200 shrink-0" />
             <img
-              src="/icon-192.png"
-              alt="Logo MBsG"
-              className="h-7 w-7 rounded-lg"
+              src="/assets/aistudio/Logo_SMK_e7069864.png"
+              alt="Logo SMK Muhammadiyah 04 Bangsri"
+              title="SMK Muhammadiyah 04 Bangsri"
+              referrerPolicy="no-referrer"
+              className="h-7 w-auto object-contain shrink-0 sm:h-9"
             />
-            MBsG
-          </a>
+          </div>
 
-          {/* Zone 2: 4 concise single-line text nav links */}
+          {/* Center: 4 concise single-line text nav links */}
           <nav
             aria-label="Navigasi utama MBsG"
-            className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex"
+            className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex"
           >
             <a
               href="#katalog"
@@ -147,16 +160,27 @@ export function MBsGPlatform({
             </button>
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="shrink-0">
+          {/* Right: Primary Action + GEMA Foundation Logo */}
+          <div
+            data-testid="header-right-gema"
+            className="flex items-center gap-2.5 shrink-0 sm:gap-3.5"
+          >
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700 whitespace-nowrap shrink-0 sm:text-sm"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700 whitespace-nowrap shrink-0 sm:min-h-[40px] sm:gap-2 sm:px-4 sm:text-sm"
             >
               <Upload className="h-3.5 w-3.5 shrink-0" />
-              Unggah Media
+              <span>Unggah Media</span>
             </button>
+            <span aria-hidden="true" className="h-6 w-px bg-slate-200 shrink-0" />
+            <img
+              src="/assets/aistudio/Gema_Foundation_e3286aaf.png"
+              alt="Logo GEMA Foundation — Gaeni Moentari Nusantara"
+              title="GEMA Foundation — Gaeni Moentari Nusantara"
+              referrerPolicy="no-referrer"
+              className="h-5 w-auto object-contain shrink-0 sm:h-7"
+            />
           </div>
         </div>
       </header>
@@ -167,7 +191,7 @@ export function MBsGPlatform({
           <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
             <div className="max-w-3xl">
               <p className="text-xs font-semibold text-sky-700 sm:text-sm">
-                MBsG · Mari Belajar sambil Gaming
+                MBsG · Mari Belajar sambil Gaming · SMK Muhammadiyah 04 Bangsri
               </p>
               <h1
                 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12]"
@@ -261,7 +285,7 @@ export function MBsGPlatform({
                   </span>
                   <span>
                     Stage:{' '}
-                    <strong className="text-emerald-700">{student.completedStages.length}/3</strong>
+                    <strong className="text-emerald-700">{student.completedStages.length}/5</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-4">
@@ -508,14 +532,31 @@ export function MBsGPlatform({
 
       {/* Clean White Footer */}
       <footer className="border-t border-slate-200 bg-[#F8FAFC]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8">
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-8">
+          <div className="flex flex-wrap items-center gap-3">
             <img src="/icon-192.png" alt="" aria-hidden="true" className="h-5 w-5 rounded" />
             <span>
               <strong className="text-slate-800">MBsG</strong> — Mari Belajar sambil Gaming
             </span>
+            <span aria-hidden="true" className="text-slate-300">
+              ·
+            </span>
+            <div className="inline-flex items-center gap-2.5">
+              <img
+                src="/assets/aistudio/Logo_SMK_e7069864.png"
+                alt="SMK Muhammadiyah 04 Bangsri"
+                referrerPolicy="no-referrer"
+                className="h-6 w-auto object-contain"
+              />
+              <img
+                src="/assets/aistudio/Gema_Foundation_e3286aaf.png"
+                alt="GEMA Foundation"
+                referrerPolicy="no-referrer"
+                className="h-5 w-auto object-contain"
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
               onClick={() => onSelectApp(PLATFORM_GAMES[0])}
